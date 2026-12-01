@@ -1,0 +1,44 @@
+extends PanelContainer
+
+var _gold: Label
+var _wave: Label
+var _bet: Label
+var _reel: Label
+var _status: Label
+
+func _ready() -> void:
+	custom_minimum_size.y = 70
+	add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL, UITheme.BORDER, 0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	add_child(row)
+	var brand := UITheme.label("♠  КАЗИНО АРМИЙ", 23, UITheme.GOLD)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(brand)
+	_status = UITheme.label("ПОДГОТОВКА", 13, UITheme.MUTED)
+	row.add_child(_status)
+	_wave = UITheme.label("", 17)
+	row.add_child(_wave)
+	_gold = UITheme.label("", 19, UITheme.GOLD)
+	row.add_child(_gold)
+	_bet = UITheme.label("", 15, UITheme.MUTED)
+	row.add_child(_bet)
+	_reel = UITheme.label("", 15, UITheme.MUTED)
+	row.add_child(_reel)
+	EventBus.gold_changed.connect(func(_value: int) -> void: refresh())
+	EventBus.wave_changed.connect(func(_value: int) -> void: refresh())
+	EventBus.bet_changed.connect(func(_stake: int, _multiplier: int) -> void: refresh())
+	EventBus.reel_changed.connect(refresh)
+	refresh()
+
+func refresh() -> void:
+	if _gold == null:
+		return
+	_gold.text = "●  %d" % RunState.gold
+	_wave.text = "ЗАБЕГ %d  •  ВОЛНА %d / 10" % [RunState.run_number, RunState.wave]
+	_bet.text = "Без ставки  •  50% награды" if RunState.stake == 0 else "Залог  %d  •  ×%d" % [RunState.stake, RunState.multiplier]
+	_reel.text = "Лента  %d / 20  •  Армия  %d" % [RunState.reel.size(), RunState.army_roster.size()]
+
+func set_status(text: String, color: Color = UITheme.MUTED) -> void:
+	_status.text = text
+	_status.add_theme_color_override("font_color", color)

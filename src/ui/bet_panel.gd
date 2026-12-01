@@ -1,0 +1,41 @@
+extends PanelContainer
+
+signal bet_selected(stake: int)
+
+var _buttons: Array = []
+var _locked: bool = false
+var _row: HBoxContainer
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL))
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 10)
+	add_child(_row)
+	rebuild()
+
+func rebuild() -> void:
+	for child in _row.get_children():
+		child.queue_free()
+	_buttons.clear()
+	var title := UITheme.label("СТАВКА", 12, UITheme.MUTED)
+	_row.add_child(title)
+	var reward := int(BalanceData.wave_data(RunState.wave)["reward"])
+	_add_option(0, 1, reward)
+	for bet in BalanceData.get_data()["bets"]:
+		_add_option(int(bet["stake"]), int(bet["multiplier"]), reward)
+
+func _add_option(stake: int, multiplier: int, reward: int) -> void:
+	var free_reward := floori(float(reward) * float(BalanceData.get_data()["run"]["free_reward_multiplier"]))
+	var text := "БЕСПЛАТНО  •  50%%\nНаграда %d" % free_reward if stake == 0 else "%d  •  ×%d\nВыигрыш %d + залог" % [stake, multiplier, reward * multiplier]
+	var option := UITheme.button(text, UITheme.GOLD if multiplier == 1 else UITheme.BLUE)
+	option.add_theme_font_size_override("font_size", 14)
+	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option.disabled = _locked or stake > RunState.gold
+	option.pressed.connect(func() -> void: bet_selected.emit(stake))
+	_row.add_child(option)
+	_buttons.append(option)
+
+func lock() -> void:
+	_locked = true
+	for option in _buttons:
+		option.disabled = true

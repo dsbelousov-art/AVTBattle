@@ -1,0 +1,92 @@
+{
+  "run": {
+    "starting_gold": 50,
+    "starting_army": ["guardian", "archer", "healer"],
+    "spins_per_wave": 3,
+    "spin_costs": [0, 25, 100],
+    "free_reward_multiplier": 0.5,
+    "min_reel_size": 6,
+    "max_reel_size": 20,
+    "starting_reel": ["guardian", "guardian", "guardian", "guardian", "guardian", "archer", "archer", "archer", "healer", "healer", "gold", "charge"],
+    "factory_starting_reel": ["guardian", "guardian", "guardian", "guardian", "guardian", "archer", "archer", "archer", "healer", "healer", "gold", "charge"]
+  },
+  "progression": {
+    "xp_base": 80,
+    "xp_step": 60,
+    "xp_gain_multiplier": 0.1,
+    "hp_growth": 0.15,
+    "damage_growth": 0.12,
+    "attack_speed_growth": 0.03,
+    "speed_growth": 0.02
+  },
+  "run_scaling": {
+    "enemy_count_multiplier": 4,
+    "enemy_levels_per_run": 3,
+    "extra_enemies_per_run": 2,
+    "max_enemy_level": 100,
+    "max_extra_enemies": 40
+  },
+  "bets": [
+    {"stake": 10, "multiplier": 1},
+    {"stake": 30, "multiplier": 2},
+    {"stake": 60, "multiplier": 3}
+  ],
+  "symbols": {
+    "guardian": {"name": "Страж", "short": "Щ", "effect": "unit", "color": "#58a6ff"},
+    "archer": {"name": "Стрелок", "short": "➤", "effect": "unit", "color": "#f2cc60"},
+    "healer": {"name": "Знахарь", "short": "+", "effect": "unit", "color": "#73d99f"},
+    "gold": {"name": "Золото", "short": "●", "effect": "gold", "amount": 15, "color": "#f2cc60"},
+    "charge": {"name": "Заряд", "short": "↑", "effect": "charge", "amount": 0.25, "color": "#c793ff"},
+    "empty": {"name": "Пусто", "short": "—", "effect": "empty", "color": "#64748b"}
+  },
+  "allies": {
+    "guardian": {"name": "Страж", "role": "Танк", "hp": 140, "damage": 10, "attacks_per_second": 1.0, "range": 48, "speed": 78, "color": "#58a6ff", "short": "Щ"},
+    "archer": {"name": "Стрелок", "role": "Дамагер", "hp": 60, "damage": 12, "attacks_per_second": 2.0, "range": 300, "speed": 72, "color": "#f2cc60", "short": "➤"},
+    "healer": {"name": "Знахарь", "role": "Саппорт", "hp": 60, "damage": 3, "attacks_per_second": 1.0, "range": 250, "speed": 68, "heal_per_second": 8, "color": "#73d99f", "short": "+"}
+  },
+  "enemies": {
+    "swarmer": {"name": "Роевик", "xp_reward": 10, "hp": 30, "damage": 4, "attacks_per_second": 1.0, "range": 46, "speed": 105, "color": "#ef6a6a", "short": "Р"},
+    "runner": {"name": "Бегун", "xp_reward": 16, "hp": 50, "damage": 8, "attacks_per_second": 1.0, "range": 46, "speed": 155, "target": "farthest_non_tank", "color": "#ff9f68", "short": "Б"},
+    "armored": {"name": "Броневик", "xp_reward": 25, "hp": 150, "damage": 8, "attacks_per_second": 1.0, "range": 48, "speed": 48, "armor": 0.2, "color": "#a68bd4", "short": "БР"},
+    "bruiser": {"name": "Громила", "xp_reward": 75, "hp": 450, "damage": 15, "attacks_per_second": 0.8, "range": 56, "speed": 43, "aoe_interval": 5.0, "aoe_damage": 12, "aoe_radius": 145, "color": "#dc5a78", "short": "Г"},
+    "dealer": {"name": "Крупье", "xp_reward": 200, "hp": 1300, "damage": 22, "attacks_per_second": 0.8, "range": 56, "speed": 70, "summon_interval": 8.0, "summon_unit": "swarmer", "summon_count": 2, "enrage_threshold": 0.5, "enrage_attack_speed": 1.5, "color": "#e9c46a", "short": "К"},
+    "enemy_archer": {"name": "Стрелок", "xp_reward": 12, "hp": 45, "damage": 7, "attacks_per_second": 1.5, "range": 260, "speed": 65, "color": "#ef8f6a", "short": "С"}
+  },
+  "waves": [
+    {"wave": 1, "reward": 24, "enemies": {"swarmer": 3}},
+    {"wave": 2, "reward": 30, "enemies": {"swarmer": 5}},
+    {"wave": 3, "reward": 36, "enemies": {"swarmer": 4, "runner": 1}},
+    {"wave": 4, "reward": 42, "enemies": {"armored": 1, "swarmer": 3}},
+    {"wave": 5, "reward": 60, "enemies": {"bruiser": 1, "swarmer": 2}},
+    {"wave": 6, "reward": 54, "enemies": {"runner": 2, "swarmer": 4}},
+    {"wave": 7, "reward": 60, "enemies": {"armored": 2, "swarmer": 2}},
+    {"wave": 8, "reward": 72, "enemies": {"armored": 2, "runner": 2, "swarmer": 3}},
+    {"wave": 9, "reward": 84, "enemies": {"armored": 3, "runner": 2, "swarmer": 4}},
+    {"wave": 10, "reward": 120, "enemies": {"dealer": 1}}
+  ],
+  "shop": {
+    "offers": 3,
+    "symbol_prices": {"guardian": 25, "archer": 25, "healer": 25, "charge": 15, "gold": 10},
+    "offer_pool": ["guardian", "archer", "healer", "charge", "gold"],
+    "remove_base": 20,
+    "remove_step": 10,
+    "reroll": 5
+  },
+  "battle": {
+    "tick_seconds": 0.1,
+    "max_seconds": 90,
+    "field_width": 900,
+    "field_height": 340,
+    "melee_radius": 24,
+    "collision_radius": 22,
+    "boss_collision_radius": 29,
+    "ranged_enemy_ratio": 0.3333333,
+    "archer_backline_distance": 60
+  },
+  "timing": {
+    "spin_seconds": 0.85,
+    "spin_column_delay": 0.14,
+    "result_delay": 0.8,
+    "estimated_decision_seconds_per_wave": 50
+  }
+}

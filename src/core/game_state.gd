@@ -1,0 +1,38 @@
+extends Node
+
+var meta_save := ArmySaveSystem.new()
+var _session_started: bool = false
+var _highest_run_number: int = 0
+
+func show_run() -> void:
+	_change_scene("res://scenes/screens/run_screen.tscn")
+
+func show_shop() -> void:
+	_change_scene("res://scenes/screens/shop_screen.tscn")
+
+func show_game_over() -> void:
+	_change_scene("res://scenes/screens/game_over_screen.tscn")
+
+func start_new_run(requested_seed: int = 0) -> void:
+	if RunState.finished and not RunState.won:
+		_session_started = false
+		_highest_run_number = 0
+	var next_run: int = 1
+	var inherited: Array = BalanceData.get_data()["run"]["starting_army"].duplicate()
+	if _session_started:
+		next_run = meta_save.begin_run()
+		inherited.append_array(meta_save.load_army())
+	else:
+		_session_started = true
+		meta_save.reset_progress()
+		inherited = BalanceData.get_data()["run"]["starting_army"].duplicate()
+	RunState.start_run(requested_seed)
+	next_run = maxi(next_run, _highest_run_number + 1)
+	_highest_run_number = next_run
+	RunState.run_number = next_run
+	RunState.inherited_army = inherited
+	RunState.army_roster = inherited.duplicate(true)
+	show_run()
+
+func _change_scene(path: String) -> void:
+	get_tree().call_deferred("change_scene_to_file", path)
