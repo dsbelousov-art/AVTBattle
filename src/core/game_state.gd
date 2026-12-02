@@ -3,6 +3,14 @@ extends Node
 var meta_save := ArmySaveSystem.new()
 var _session_started: bool = false
 var _highest_run_number: int = 0
+var _configured_seed: int = 0
+
+func show_balance(requested_seed: int = 0) -> void:
+	_configured_seed = requested_seed
+	_change_scene("res://scenes/screens/balance_screen.tscn")
+
+func start_configured_run() -> void:
+	start_new_run(_configured_seed)
 
 func show_run() -> void:
 	_change_scene("res://scenes/screens/run_screen.tscn")

@@ -13,6 +13,7 @@ var history: Array = []
 var finished: bool = false
 var won: bool = false
 var run_number: int = 0
+var reroll_used: bool = false
 var inherited_army: Array = []
 var army_roster: Array = []
 var final_army: Array = []
@@ -31,6 +32,7 @@ func start_run(requested_seed: int = 0) -> void:
 	finished = false
 	won = false
 	run_number = 0
+	reroll_used = false
 	inherited_army = data["run"]["starting_army"].duplicate()
 	army_roster = data["run"]["starting_army"].duplicate()
 	final_army = []
@@ -83,6 +85,7 @@ func reset_wave() -> void:
 	multiplier = 1
 	spins_left = int(BalanceData.get_data()["run"]["spins_per_wave"])
 	damage_bonus = 0.0
+	reroll_used = false
 	Services.events().bet_changed.emit(stake, multiplier)
 
 func record_wave(result: BattleResult, reward_delta: int) -> void:
@@ -117,6 +120,7 @@ func serialize() -> Dictionary:
 		"stake": stake,
 		"multiplier": multiplier,
 		"spins_left": spins_left,
+		"reroll_used": reroll_used,
 		"damage_bonus": damage_bonus,
 		"removals": removals,
 		"history": history.duplicate(true),

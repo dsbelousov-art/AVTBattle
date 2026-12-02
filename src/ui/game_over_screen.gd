@@ -47,9 +47,9 @@ func _ready() -> void:
 	var again := UITheme.button("", UITheme.GREEN)
 	again.text = "СЛЕДУЮЩИЙ ЗАБЕГ" if RunState.won else "НОВАЯ ПОПЫТКА"
 	again.custom_minimum_size = Vector2(260, 54)
-	again.pressed.connect(func() -> void: GameState.start_new_run())
+	again.pressed.connect(func() -> void: GameState.show_balance())
 	buttons.add_child(again)
 	var same_seed := UITheme.button("ПОВТОРИТЬ СИД", UITheme.BLUE)
 	same_seed.custom_minimum_size = Vector2(240, 54)
-	same_seed.pressed.connect(func() -> void: GameState.start_new_run(RunState.seed))
+	same_seed.pressed.connect(func() -> void: GameState.show_balance(RunState.seed))
 	buttons.add_child(same_seed)

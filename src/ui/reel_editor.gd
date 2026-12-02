@@ -43,7 +43,7 @@ func refresh() -> void:
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item.pressed.connect(_select.bind(index))
 		_grid.add_child(item)
-	_count.text = "ЛЕНТА БАРАБАНА   %d / 20" % RunState.reel.size()
+	_count.text = "ЛЕНТА БАРАБАНА   %d / %d" % [RunState.reel.size(), int(BalanceData.get_data()["run"]["max_reel_size"])]
 	var counts: Dictionary = {}
 	for symbol_id in RunState.reel:
 		counts[symbol_id] = int(counts.get(symbol_id, 0)) + 1

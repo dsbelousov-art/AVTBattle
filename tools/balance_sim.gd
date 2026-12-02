@@ -98,7 +98,7 @@ func _simulate_strategy(strategy: String, run_number: int = 1, inherited_army: A
 				print("      бой завершён: %.1f сек" % result.duration)
 			RunState.spins_left = 0
 			RunState.army_roster = _army_save.snapshot(allies)
-			var reward := int(BalanceData.wave_data(wave)["reward"])
+			var reward := BalanceData.wave_reward(wave)
 			var gold_delta := _bets.resolve(RunState.stake, RunState.multiplier, reward, result.victory)
 			RunState.add_gold(gold_delta)
 			RunState.record_wave(result, gold_delta)
@@ -230,6 +230,8 @@ func _print_summary(strategy: String, data: Dictionary) -> void:
 	print("")
 
 func _self_check() -> void:
+	var initial_reel: Array = BalanceData.get_data()["run"]["starting_reel"]
+	assert(initial_reel.size() == 10 and not initial_reel.has("gold") and not initial_reel.has("charge"))
 	var expected_rewards := [24, 30, 36, 42, 60, 54, 60, 72, 84, 120]
 	for wave_index in range(10):
 		assert(int(BalanceData.wave_data(wave_index + 1)["reward"]) == expected_rewards[wave_index])
@@ -256,12 +258,24 @@ func _self_check() -> void:
 	var vertical := ["guardian", "empty", "empty", "guardian", "empty", "empty", "guardian", "empty", "empty"]
 	var vertical_wins := _reel.evaluate(vertical)
 	assert(vertical_wins.size() == 1 and vertical_wins[0]["line"] == 5)
+	var column_result := _reel.spin_column(vertical, 1, RunState.reel)
+	for cell_index in range(9):
+		if cell_index % 3 != 1:
+			assert(column_result.grid[cell_index] == vertical[cell_index])
+	var no_duplicate_effects := _summons.resolve(column_result, [])
+	assert(no_duplicate_effects["units"].is_empty() and no_duplicate_effects["gold"] == 0 and no_duplicate_effects["damage_bonus"] == 0.0)
+	RunState.reroll_used = true
+	RunState.reset_wave()
+	assert(not RunState.reroll_used)
 	RunState.start_run(1)
-	assert(RunState.next_spin_cost() == 0 and RunState.pay_spin() and RunState.gold == 50)
+	var spin_costs: Array = BalanceData.get_data()["run"]["spin_costs"]
+	assert(RunState.next_spin_cost() == int(spin_costs[0]) and RunState.pay_spin())
 	RunState.spins_left = 2
-	assert(RunState.next_spin_cost() == 25 and RunState.pay_spin() and RunState.gold == 25)
+	var gold_before: int = RunState.gold
+	assert(RunState.next_spin_cost() == int(spin_costs[1]) and RunState.pay_spin() and RunState.gold == gold_before - int(spin_costs[1]))
 	RunState.spins_left = 1
-	assert(RunState.next_spin_cost() == 100 and not RunState.pay_spin() and RunState.gold == 25)
+	RunState.gold = int(spin_costs[2]) - 1
+	assert(RunState.next_spin_cost() == int(spin_costs[2]) and not RunState.pay_spin() and RunState.gold == int(spin_costs[2]) - 1)
 	RunState.start_run(1)
 	assert(RunState.choose_bet(0) and RunState.stake == 0 and RunState.gold == 50)
 	assert(_bets.resolve(0, 1, 12, true) == 6 and _bets.resolve(0, 1, 12, false) == 0)
@@ -299,10 +313,15 @@ func _self_check() -> void:
 	assert(packed[0].attack_direction >= 0 and packed[0].attack_direction < 8)
 	var base_enemies := _waves.create_enemies(1, 1)
 	var scaled_enemies := _waves.create_enemies(1, 5)
-	assert(base_enemies.size() == 16 and scaled_enemies.size() == 59)
+	var scaling: Dictionary = BalanceData.get_data()["run_scaling"]
+	var multiplier := int(scaling["enemy_count_multiplier"])
+	var extra := mini(int(scaling["max_extra_enemies"]), 4 * int(scaling["extra_enemies_per_run"]))
+	var base_ranged := roundi(float(3 * multiplier) * float(BalanceData.get_data()["battle"]["ranged_enemy_ratio"]))
+	var scaled_ranged := roundi(float((3 + extra) * multiplier) * float(BalanceData.get_data()["battle"]["ranged_enemy_ratio"]))
+	assert(base_enemies.size() == 3 * multiplier + base_ranged and scaled_enemies.size() == (3 + extra) * multiplier + scaled_ranged)
 	assert(scaled_enemies[0].level == 13 and scaled_enemies[0].data.max_hp > base_enemies[0].data.max_hp)
-	assert(base_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == 4)
-	assert(scaled_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == 15)
+	assert(base_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == base_ranged)
+	assert(scaled_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == scaled_ranged)
 	var formation := _summons.create_allies(["guardian", "archer"])
 	formation[1].position.x = formation[0].position.x + 10.0
 	var formation_battle := BattleSystem.new()
@@ -317,4 +336,15 @@ func _self_check() -> void:
 	archer_battle.record_events = false
 	var archer_result := archer_battle.simulate(five_archers, _waves.create_enemies(10, 5))
 	assert(not archer_result.victory, "Пять Стрелков 5-го уровня не должны побеждать боссов 5-го забега")
+	var default_reward := BalanceData.wave_reward(1)
+	BalanceData.write_value(["run", "reward_multiplier"], 2.0)
+	assert(BalanceData.wave_reward(1) == default_reward * 2)
+	BalanceData.write_value(["run", "spin_costs", 0], 7)
+	assert(int(BalanceData.read_value(["run", "spin_costs", 0])) == 7)
+	BalanceData.reset_to_defaults()
+	assert(BalanceData.wave_reward(1) == default_reward and int(BalanceData.read_value(["run", "spin_costs", 0])) == 0)
+	var balance_screen: Node = load("res://scenes/screens/balance_screen.tscn").instantiate()
+	root.add_child(balance_screen)
+	assert(balance_screen.get_child_count() > 0)
+	balance_screen.queue_free()
 	assert(not JSON.stringify(RunState.serialize()).is_empty())

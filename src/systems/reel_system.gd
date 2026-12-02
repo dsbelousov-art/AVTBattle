@@ -19,6 +19,14 @@ func spin(strip: Array) -> SpinResult:
 		grid.append(strip[Services.rng().index(strip.size())])
 	return SpinResult.new(grid, evaluate(grid))
 
+func spin_column(grid: Array, column: int, strip: Array) -> SpinResult:
+	assert(grid.size() == 9 and column >= 0 and column < 3 and not strip.is_empty())
+	var rerolled := grid.duplicate()
+	for row in range(3):
+		var index := column + row * 3
+		rerolled[index] = strip[Services.rng().index(strip.size())]
+	return SpinResult.new(rerolled, evaluate(rerolled))
+
 func evaluate(grid: Array) -> Array:
 	assert(grid.size() == 9)
 	var wins: Array = []

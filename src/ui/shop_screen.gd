@@ -89,10 +89,11 @@ func _refresh() -> void:
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.add_child(name_label)
 		var buy := UITheme.button("КУПЛЕНО" if offer["purchased"] else "%d ЗОЛОТА" % int(offer["price"]), symbol.color)
-		buy.disabled = offer["purchased"] or RunState.gold < int(offer["price"]) or RunState.reel.size() >= 20
+		buy.disabled = offer["purchased"] or RunState.gold < int(offer["price"]) or RunState.reel.size() >= int(BalanceData.get_data()["run"]["max_reel_size"])
 		buy.pressed.connect(_buy.bind(index))
 		card.add_child(buy)
 	_refresh_remove()
+	_reroll_button.text = "ОБНОВИТЬ 3 ПРЕДЛОЖЕНИЯ  •  %d ЗОЛОТА" % int(BalanceData.get_data()["shop"]["reroll"])
 	_reroll_button.disabled = RunState.gold < int(BalanceData.get_data()["shop"]["reroll"])
 
 func _refresh_remove() -> void:
@@ -101,7 +102,7 @@ func _refresh_remove() -> void:
 		_remove_button.disabled = true
 	else:
 		_remove_button.text = "УДАЛИТЬ ВЫБРАННЫЙ  •  %d ЗОЛОТА" % _shop.removal_cost()
-		_remove_button.disabled = RunState.gold < _shop.removal_cost() or RunState.reel.size() <= 6
+		_remove_button.disabled = RunState.gold < _shop.removal_cost() or RunState.reel.size() <= int(BalanceData.get_data()["run"]["min_reel_size"])
 
 func _buy(index: int) -> void:
 	var result := _shop.buy_offer(index)

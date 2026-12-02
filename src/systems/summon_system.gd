@@ -1,12 +1,13 @@
 class_name SummonSystem
 extends RefCounted
 
-func resolve(result: SpinResult) -> Dictionary:
+func resolve(result: SpinResult, lines_override: Variant = null) -> Dictionary:
 	var summoned: Array = []
 	var gold: int = 0
 	var bonus: float = 0.0
 	var line_units: Dictionary = {}
-	for line in result.winning_lines:
+	var lines: Array = result.winning_lines if lines_override == null else lines_override
+	for line in lines:
 		match line["effect"]:
 			"unit":
 				summoned.append(line["symbol"])

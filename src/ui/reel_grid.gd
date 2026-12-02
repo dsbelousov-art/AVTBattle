@@ -12,6 +12,7 @@ var _spinning: bool = false
 var _elapsed: float = 0.0
 var _frame: int = 0
 var _frame_clock: float = 0.0
+var _reroll_column: int = -1
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(360, 324)
@@ -48,12 +49,17 @@ func _ready() -> void:
 func animate_spin(result: SpinResult, strip: Array) -> void:
 	_result = result
 	_strip = strip.duplicate()
+	_reroll_column = -1
 	_spinning = true
 	_elapsed = 0.0
 	_frame = 0
 	_frame_clock = 0.0
 	for cell in _cells:
 		cell.add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, UITheme.BORDER))
+
+func animate_column(result: SpinResult, column: int, strip: Array) -> void:
+	animate_spin(result, strip)
+	_reroll_column = column
 
 func _process(delta: float) -> void:
 	if not _spinning:
@@ -66,7 +72,9 @@ func _process(delta: float) -> void:
 	var duration := float(BalanceData.get_data()["timing"]["spin_seconds"])
 	var delay := float(BalanceData.get_data()["timing"]["spin_column_delay"])
 	for index in range(9):
-		var stop_time := duration - float(2 - index % 3) * delay
+		if _reroll_column >= 0 and index % 3 != _reroll_column:
+			continue
+		var stop_time := duration if _reroll_column >= 0 else duration - float(2 - index % 3) * delay
 		if _elapsed < stop_time:
 			_set_cell(index, _strip[(_frame * 2 + index * 3 + _frame / 3) % _strip.size()])
 		elif not _result.grid.is_empty():

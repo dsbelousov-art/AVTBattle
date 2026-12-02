@@ -11,7 +11,7 @@ func create_enemies(wave: int, run_number: int = 1) -> Array:
 	var counts: Dictionary = {}
 	var regular_count: int = 0
 	for unit_id in wave_info["enemies"]:
-		var count := (int(wave_info["enemies"][unit_id]) + extra) * int(scaling["enemy_count_multiplier"])
+		var count := maxi(0, roundi((int(wave_info["enemies"][unit_id]) + extra) * float(scaling["enemy_count_multiplier"])))
 		counts[unit_id] = count
 		regular_count += count
 	var ranged_count := maxi(1, roundi(float(regular_count) * float(BalanceData.get_data()["battle"]["ranged_enemy_ratio"])))

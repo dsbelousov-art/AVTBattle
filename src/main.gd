@@ -2,6 +2,6 @@ extends Control
 
 func _ready() -> void:
 	if RunState.reel.is_empty():
-		GameState.start_new_run()
+		GameState.show_balance()
 	else:
 		GameState.show_run()

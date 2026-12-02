@@ -3,315 +3,326 @@
 	"runs_per_strategy": 1000,
 	"strategies": {
 		"random": {
-			"average_estimated_minutes": 1.62013,
-			"average_reached_wave": 1.421,
+			"average_estimated_minutes": 3.84410000000001,
+			"average_reached_wave": 3.535,
 			"reached_wave_distribution": {
-				"1": 631,
-				"2": 328,
-				"3": 36,
-				"4": 2,
-				"5": 2,
-				"8": 1
+				"10": 15,
+				"2": 298,
+				"3": 254,
+				"4": 224,
+				"5": 168,
+				"6": 13,
+				"7": 14,
+				"8": 11,
+				"9": 3
 			},
-			"run_win_rate": 0.0,
+			"run_win_rate": 0.013,
 			"waves": [
 				{
 					"attempts": 1000,
-					"average_battle_seconds": 18.3788999999999,
-					"average_gold": 35.816,
-					"losses_per_battle": 2.594,
-					"units_lost": 2594,
+					"average_battle_seconds": 10.9815,
+					"average_gold": 58.696,
+					"losses_per_battle": 0.606,
+					"units_lost": 606,
 					"wave": 1,
-					"win_rate": 0.369
-				},
-				{
-					"attempts": 369,
-					"average_battle_seconds": 14.7406504065041,
-					"average_gold": 20.8970189701897,
-					"losses_per_battle": 4.60162601626016,
-					"units_lost": 1698,
-					"wave": 2,
-					"win_rate": 0.111111111111111
-				},
-				{
-					"attempts": 41,
-					"average_battle_seconds": 12.0317073170732,
-					"average_gold": 24.8536585365854,
-					"losses_per_battle": 3.8780487804878,
-					"units_lost": 159,
-					"wave": 3,
-					"win_rate": 0.121951219512195
-				},
-				{
-					"attempts": 5,
-					"average_battle_seconds": 12.58,
-					"average_gold": 62.4,
-					"losses_per_battle": 2.6,
-					"units_lost": 13,
-					"wave": 4,
-					"win_rate": 0.6
-				},
-				{
-					"attempts": 3,
-					"average_battle_seconds": 16.7333333333333,
-					"average_gold": 49.6666666666667,
-					"losses_per_battle": 5.66666666666667,
-					"units_lost": 17,
-					"wave": 5,
-					"win_rate": 0.333333333333333
-				},
-				{
-					"attempts": 1,
-					"average_battle_seconds": 8.99999999999998,
-					"average_gold": 149.0,
-					"losses_per_battle": 1.0,
-					"units_lost": 1,
-					"wave": 6,
 					"win_rate": 1.0
 				},
 				{
-					"attempts": 1,
-					"average_battle_seconds": 13.4,
-					"average_gold": 304.0,
-					"losses_per_battle": 3.0,
-					"units_lost": 3,
-					"wave": 7,
-					"win_rate": 1.0
-				},
-				{
-					"attempts": 1,
-					"average_battle_seconds": 17.6,
-					"average_gold": 119.0,
-					"losses_per_battle": 9.0,
-					"units_lost": 9,
-					"wave": 8,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 9,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 10,
-					"win_rate": 0.0
-				}
-			]
-		},
-		"x1": {
-			"average_estimated_minutes": 1.76038,
-			"average_reached_wave": 1.55,
-			"reached_wave_distribution": {
-				"1": 514,
-				"2": 429,
-				"3": 51,
-				"4": 5,
-				"5": 1
-			},
-			"run_win_rate": 0.0,
-			"waves": [
-				{
 					"attempts": 1000,
-					"average_battle_seconds": 17.9610999999999,
-					"average_gold": 31.629,
-					"losses_per_battle": 2.373,
-					"units_lost": 2373,
-					"wave": 1,
-					"win_rate": 0.486
-				},
-				{
-					"attempts": 486,
-					"average_battle_seconds": 14.8049382716049,
-					"average_gold": 18.5061728395062,
-					"losses_per_battle": 4.67901234567901,
-					"units_lost": 2274,
+					"average_battle_seconds": 14.0668,
+					"average_gold": 49.361,
+					"losses_per_battle": 3.752,
+					"units_lost": 3752,
 					"wave": 2,
-					"win_rate": 0.117283950617284
+					"win_rate": 0.702
 				},
 				{
-					"attempts": 57,
-					"average_battle_seconds": 12.038596491228,
-					"average_gold": 23.3157894736842,
-					"losses_per_battle": 3.75438596491228,
-					"units_lost": 214,
+					"attempts": 702,
+					"average_battle_seconds": 13.208547008547,
+					"average_gold": 45.457264957265,
+					"losses_per_battle": 3.22364672364672,
+					"units_lost": 2263,
 					"wave": 3,
-					"win_rate": 0.105263157894737
+					"win_rate": 0.638176638176638
 				},
 				{
-					"attempts": 6,
-					"average_battle_seconds": 14.0666666666666,
-					"average_gold": 13.6666666666667,
-					"losses_per_battle": 3.83333333333333,
-					"units_lost": 23,
-					"wave": 4,
-					"win_rate": 0.166666666666667
-				},
-				{
-					"attempts": 1,
-					"average_battle_seconds": 14.8,
-					"average_gold": 22.0,
-					"losses_per_battle": 5.0,
-					"units_lost": 5,
-					"wave": 5,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 6,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 7,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 8,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 9,
-					"win_rate": 0.0
-				},
-				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
-					"wave": 10,
-					"win_rate": 0.0
-				}
-			]
-		},
-		"x3": {
-			"average_estimated_minutes": 1.43433,
-			"average_reached_wave": 1.254,
-			"reached_wave_distribution": {
-				"1": 766,
-				"2": 218,
-				"3": 14,
-				"4": 1,
-				"6": 1
-			},
-			"run_win_rate": 0.0,
-			"waves": [
-				{
-					"attempts": 1000,
-					"average_battle_seconds": 18.6972999999999,
-					"average_gold": 38.232,
-					"losses_per_battle": 2.842,
-					"units_lost": 2842,
-					"wave": 1,
-					"win_rate": 0.234
-				},
-				{
-					"attempts": 234,
-					"average_battle_seconds": 14.0602564102564,
-					"average_gold": 24.025641025641,
-					"losses_per_battle": 4.43162393162393,
-					"units_lost": 1037,
-					"wave": 2,
-					"win_rate": 0.0683760683760684
-				},
-				{
-					"attempts": 16,
-					"average_battle_seconds": 13.55625,
-					"average_gold": 43.375,
-					"losses_per_battle": 4.0625,
-					"units_lost": 65,
-					"wave": 3,
-					"win_rate": 0.125
-				},
-				{
-					"attempts": 2,
-					"average_battle_seconds": 14.85,
-					"average_gold": 126.5,
-					"losses_per_battle": 3.5,
-					"units_lost": 7,
+					"attempts": 448,
+					"average_battle_seconds": 16.8399553571428,
+					"average_gold": 42.5758928571429,
+					"losses_per_battle": 4.79464285714286,
+					"units_lost": 2148,
 					"wave": 4,
 					"win_rate": 0.5
 				},
 				{
-					"attempts": 1,
-					"average_battle_seconds": 20.7,
-					"average_gold": 327.0,
-					"losses_per_battle": 10.0,
-					"units_lost": 10,
+					"attempts": 224,
+					"average_battle_seconds": 18.8330357142858,
+					"average_gold": 36.7767857142857,
+					"losses_per_battle": 6.84821428571429,
+					"units_lost": 1534,
 					"wave": 5,
+					"win_rate": 0.25
+				},
+				{
+					"attempts": 56,
+					"average_battle_seconds": 10.4285714285714,
+					"average_gold": 103.785714285714,
+					"losses_per_battle": 2.80357142857143,
+					"units_lost": 157,
+					"wave": 6,
+					"win_rate": 0.767857142857143
+				},
+				{
+					"attempts": 43,
+					"average_battle_seconds": 13.9139534883721,
+					"average_gold": 124.046511627907,
+					"losses_per_battle": 3.53488372093023,
+					"units_lost": 152,
+					"wave": 7,
+					"win_rate": 0.674418604651163
+				},
+				{
+					"attempts": 29,
+					"average_battle_seconds": 15.3931034482759,
+					"average_gold": 161.068965517241,
+					"losses_per_battle": 4.27586206896552,
+					"units_lost": 124,
+					"wave": 8,
+					"win_rate": 0.620689655172414
+				},
+				{
+					"attempts": 18,
+					"average_battle_seconds": 14.2833333333333,
+					"average_gold": 319.444444444444,
+					"losses_per_battle": 4.44444444444444,
+					"units_lost": 80,
+					"wave": 9,
+					"win_rate": 0.833333333333333
+				},
+				{
+					"attempts": 15,
+					"average_battle_seconds": 24.6200000000001,
+					"average_gold": 482.466666666667,
+					"losses_per_battle": 2.6,
+					"units_lost": 39,
+					"wave": 10,
+					"win_rate": 0.866666666666667
+				}
+			]
+		},
+		"x1": {
+			"average_estimated_minutes": 4.31944749999999,
+			"average_reached_wave": 3.959,
+			"reached_wave_distribution": {
+				"10": 13,
+				"2": 132,
+				"3": 308,
+				"4": 250,
+				"5": 228,
+				"6": 22,
+				"7": 18,
+				"8": 18,
+				"9": 11
+			},
+			"run_win_rate": 0.012,
+			"waves": [
+				{
+					"attempts": 1000,
+					"average_battle_seconds": 10.5231,
+					"average_gold": 34.0,
+					"losses_per_battle": 0.506,
+					"units_lost": 506,
+					"wave": 1,
 					"win_rate": 1.0
 				},
 				{
-					"attempts": 1,
-					"average_battle_seconds": 20.5,
-					"average_gold": 92.0,
-					"losses_per_battle": 8.0,
-					"units_lost": 8,
+					"attempts": 1000,
+					"average_battle_seconds": 13.3821,
+					"average_gold": 43.72,
+					"losses_per_battle": 3.436,
+					"units_lost": 3436,
+					"wave": 2,
+					"win_rate": 0.868
+				},
+				{
+					"attempts": 868,
+					"average_battle_seconds": 13.2756912442396,
+					"average_gold": 40.4746543778802,
+					"losses_per_battle": 3.46774193548387,
+					"units_lost": 3010,
+					"wave": 3,
+					"win_rate": 0.645161290322581
+				},
+				{
+					"attempts": 560,
+					"average_battle_seconds": 16.7825,
+					"average_gold": 33.4821428571429,
+					"losses_per_battle": 4.95,
+					"units_lost": 2772,
+					"wave": 4,
+					"win_rate": 0.553571428571429
+				},
+				{
+					"attempts": 310,
+					"average_battle_seconds": 19.8745161290323,
+					"average_gold": 24.6290322580645,
+					"losses_per_battle": 6.90645161290323,
+					"units_lost": 2141,
+					"wave": 5,
+					"win_rate": 0.264516129032258
+				},
+				{
+					"attempts": 82,
+					"average_battle_seconds": 10.9170731707317,
+					"average_gold": 57.1829268292683,
+					"losses_per_battle": 2.79268292682927,
+					"units_lost": 229,
 					"wave": 6,
-					"win_rate": 0.0
+					"win_rate": 0.731707317073171
 				},
 				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
+					"attempts": 60,
+					"average_battle_seconds": 16.455,
+					"average_gold": 54.6666666666667,
+					"losses_per_battle": 3.53333333333333,
+					"units_lost": 212,
 					"wave": 7,
-					"win_rate": 0.0
+					"win_rate": 0.7
 				},
 				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
+					"attempts": 42,
+					"average_battle_seconds": 16.5071428571428,
+					"average_gold": 54.7619047619048,
+					"losses_per_battle": 5.16666666666667,
+					"units_lost": 217,
 					"wave": 8,
-					"win_rate": 0.0
+					"win_rate": 0.571428571428571
 				},
 				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
+					"attempts": 24,
+					"average_battle_seconds": 20.9625,
+					"average_gold": 62.0416666666667,
+					"losses_per_battle": 8.125,
+					"units_lost": 195,
 					"wave": 9,
-					"win_rate": 0.0
+					"win_rate": 0.541666666666667
 				},
 				{
-					"attempts": 0,
-					"average_battle_seconds": 0.0,
-					"average_gold": 0.0,
-					"losses_per_battle": 0.0,
-					"units_lost": 0,
+					"attempts": 13,
+					"average_battle_seconds": 35.5000000000002,
+					"average_gold": 152.384615384615,
+					"losses_per_battle": 1.46153846153846,
+					"units_lost": 19,
 					"wave": 10,
-					"win_rate": 0.0
+					"win_rate": 0.923076923076923
+				}
+			]
+		},
+		"x3": {
+			"average_estimated_minutes": 3.28953666666667,
+			"average_reached_wave": 3.02,
+			"reached_wave_distribution": {
+				"10": 5,
+				"2": 455,
+				"3": 263,
+				"4": 175,
+				"5": 77,
+				"6": 7,
+				"7": 8,
+				"8": 2,
+				"9": 8
+			},
+			"run_win_rate": 0.004,
+			"waves": [
+				{
+					"attempts": 1000,
+					"average_battle_seconds": 11.7254,
+					"average_gold": 83.0,
+					"losses_per_battle": 0.724,
+					"units_lost": 724,
+					"wave": 1,
+					"win_rate": 1.0
+				},
+				{
+					"attempts": 1000,
+					"average_battle_seconds": 14.638,
+					"average_gold": 47.51,
+					"losses_per_battle": 3.935,
+					"units_lost": 3935,
+					"wave": 2,
+					"win_rate": 0.545
+				},
+				{
+					"attempts": 545,
+					"average_battle_seconds": 13.5,
+					"average_gold": 52.3376146788991,
+					"losses_per_battle": 3.41284403669725,
+					"units_lost": 1860,
+					"wave": 3,
+					"win_rate": 0.51743119266055
+				},
+				{
+					"attempts": 282,
+					"average_battle_seconds": 17.0177304964539,
+					"average_gold": 54.0815602836879,
+					"losses_per_battle": 5.14893617021277,
+					"units_lost": 1452,
+					"wave": 4,
+					"win_rate": 0.379432624113475
+				},
+				{
+					"attempts": 107,
+					"average_battle_seconds": 20.5084112149533,
+					"average_gold": 83.3177570093458,
+					"losses_per_battle": 6.33644859813084,
+					"units_lost": 678,
+					"wave": 5,
+					"win_rate": 0.280373831775701
+				},
+				{
+					"attempts": 30,
+					"average_battle_seconds": 13.7233333333333,
+					"average_gold": 268.166666666667,
+					"losses_per_battle": 3.36666666666667,
+					"units_lost": 101,
+					"wave": 6,
+					"win_rate": 0.766666666666667
+				},
+				{
+					"attempts": 23,
+					"average_battle_seconds": 16.6260869565217,
+					"average_gold": 328.608695652174,
+					"losses_per_battle": 3.56521739130435,
+					"units_lost": 82,
+					"wave": 7,
+					"win_rate": 0.652173913043478
+				},
+				{
+					"attempts": 15,
+					"average_battle_seconds": 17.0333333333333,
+					"average_gold": 547.666666666667,
+					"losses_per_battle": 4.4,
+					"units_lost": 66,
+					"wave": 8,
+					"win_rate": 0.866666666666667
+				},
+				{
+					"attempts": 13,
+					"average_battle_seconds": 18.9923076923077,
+					"average_gold": 604.461538461538,
+					"losses_per_battle": 7.07692307692308,
+					"units_lost": 92,
+					"wave": 9,
+					"win_rate": 0.384615384615385
+				},
+				{
+					"attempts": 5,
+					"average_battle_seconds": 25.6800000000001,
+					"average_gold": 1065.4,
+					"losses_per_battle": 2.0,
+					"units_lost": 10,
+					"wave": 10,
+					"win_rate": 0.8
 				}
 			]
 		}

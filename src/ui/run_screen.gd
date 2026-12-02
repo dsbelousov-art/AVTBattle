@@ -16,12 +16,15 @@ var _reel_grid: Control
 var _field: Control
 var _spin_button: Button
 var _fight_button: Button
+var _reroll_buttons: Array = []
 var _continue_button: Button
 var _spins_label: Label
 var _event_label: Label
 var _allies: Array = []
 var _enemies: Array = []
 var _pending_result: SpinResult
+var _is_reroll: bool = false
+var _reroll_new_lines: Array = []
 var _battle: BattleSystem
 var _battle_result: BattleResult
 var _battle_active: bool = false
@@ -83,6 +86,20 @@ func _build_ui() -> void:
 	_reel_grid = ReelGridScene.instantiate()
 	_reel_grid.spin_finished.connect(_on_spin_finished)
 	slot_content.add_child(_reel_grid)
+	var reroll_hint := UITheme.label("ДОКРУТКА КОЛОНКИ  •  1 РАЗ ЗА ВОЛНУ", 11, UITheme.MUTED)
+	reroll_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot_content.add_child(reroll_hint)
+	var reroll_row := HBoxContainer.new()
+	reroll_row.add_theme_constant_override("separation", 7)
+	slot_content.add_child(reroll_row)
+	for column in range(3):
+		var reroll := UITheme.button("↻  %d" % (column + 1), UITheme.BLUE)
+		reroll.custom_minimum_size.y = 38
+		reroll.add_theme_font_size_override("font_size", 14)
+		reroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reroll.pressed.connect(_on_reroll.bind(column))
+		reroll_row.add_child(reroll)
+		_reroll_buttons.append(reroll)
 	var lines_hint := UITheme.label("8 линий: 3 горизонтали + 3 вертикали + 2 диагонали\nОдинаковый символ на линии активирует эффект", 12, UITheme.MUTED)
 	lines_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slot_content.add_child(lines_hint)
@@ -133,7 +150,6 @@ func _update_scout() -> void:
 	var scout := find_child("Scout", true, false)
 	var text: Label = scout.find_child("Text", true, false)
 	var special: Label = scout.find_child("Special", true, false)
-	var wave_info := BalanceData.wave_data(RunState.wave)
 	var parts: Array = []
 	var groups: Dictionary = {}
 	var order: Array = []
@@ -146,7 +162,7 @@ func _update_scout() -> void:
 	for unit_id in order:
 		var group: Dictionary = groups[unit_id]
 		parts.append("%d× %s Ур.%d (%d HP)" % [group["count"], group["name"], group["level"], group["hp"]])
-	text.text = "  •  ".join(parts) + "     |     Награда: %d" % int(wave_info["reward"])
+	text.text = "  •  ".join(parts) + "     |     Награда: %d" % BalanceData.wave_reward(RunState.wave)
 	special.text = _wave_system.special_description(RunState.wave)
 
 func _on_bet_selected(stake: int) -> void:
@@ -156,32 +172,57 @@ func _on_bet_selected(stake: int) -> void:
 	_bet_panel.lock()
 	_hud.set_status("ПРИЗЫВ АРМИИ", UITheme.BLUE)
 	_field.show_message("Крутите барабан или начните бой после любого спина")
-	_add_log("Залог %d золота • множитель награды ×%d" % [RunState.stake, RunState.multiplier] if RunState.stake > 0 else "Без ставки • 50% базовой награды при победе")
-	_add_log("Стоимость спинов: первый 0 • второй 25 • третий 100 золота")
+	var free_percent := int(float(BalanceData.get_data()["run"]["free_reward_multiplier"]) * 100.0)
+	_add_log("Залог %d золота • множитель награды ×%d" % [RunState.stake, RunState.multiplier] if RunState.stake > 0 else "Без ставки • %d%% базовой награды при победе" % free_percent)
+	_add_log("Стоимость спинов: %s золота" % " • ".join(BalanceData.get_data()["run"]["spin_costs"].map(func(cost: int) -> String: return str(cost))))
 	_refresh_controls()
 
 func _on_spin() -> void:
 	if _phase != "spin" or RunState.spins_left <= 0 or not RunState.pay_spin():
 		return
 	_pending_result = _reel_system.spin(RunState.reel)
+	_is_reroll = false
+	_reroll_new_lines.clear()
 	RunState.spins_left -= 1
 	_phase = "spinning"
 	_reel_grid.animate_spin(_pending_result, RunState.reel)
 	_hud.set_status("БАРАБАН ВРАЩАЕТСЯ", UITheme.GOLD)
 	_refresh_controls()
 
+func _on_reroll(column: int) -> void:
+	if _phase != "spin" or RunState.reroll_used or _pending_result == null:
+		return
+	var previous_keys: Array = []
+	for line in _pending_result.winning_lines:
+		previous_keys.append("%d:%s" % [line["line"], line["symbol"]])
+	var previous := _pending_result
+	_pending_result = _reel_system.spin_column(previous.grid, column, RunState.reel)
+	_reroll_new_lines.clear()
+	for line in _pending_result.winning_lines:
+		var key := "%d:%s" % [line["line"], line["symbol"]]
+		if not previous_keys.has(key):
+			_reroll_new_lines.append(line)
+	RunState.reroll_used = true
+	_is_reroll = true
+	_phase = "spinning"
+	_reel_grid.animate_column(_pending_result, column, RunState.reel)
+	_hud.set_status("ДОКРУТКА КОЛОНКИ %d" % (column + 1), UITheme.GOLD)
+	_add_log("Докручивается колонка %d. Остальные ячейки сохранены." % (column + 1))
+	_refresh_controls()
+
 func _on_spin_finished() -> void:
 	_phase = "spin"
-	var effects := _summon_system.resolve(_pending_result)
+	var lines_to_apply: Array = _reroll_new_lines if _is_reroll else _pending_result.winning_lines
+	var effects := _summon_system.resolve(_pending_result, lines_to_apply)
 	var summoned := _summon_system.create_allies(effects["units"], _allies)
 	_allies.append_array(summoned)
 	RunState.damage_bonus += float(effects["damage_bonus"])
 	RunState.add_gold(int(effects["gold"]))
 	_field.set_units(_allies, _enemies)
-	if _pending_result.winning_lines.is_empty():
-		_add_log("Спин без линий. Измените ленту после волны, чтобы повысить шансы.")
+	if lines_to_apply.is_empty():
+		_add_log("Докрутка не дала новых линий." if _is_reroll else "Спин без линий. Измените ленту после волны, чтобы повысить шансы.")
 	else:
-		for line in _pending_result.winning_lines:
+		for line in lines_to_apply:
 			var symbol := ReelSymbol.new(line["symbol"])
 			var effect_text := ""
 			match line["effect"]:
@@ -194,16 +235,22 @@ func _on_spin_finished() -> void:
 			_add_log("Линия %d: %s → %s" % [int(line["line"]) + 1, symbol.display_name, effect_text])
 	if RunState.damage_bonus > 0:
 		_add_log("Общий заряд армии: +%d%% урона" % int(RunState.damage_bonus * 100))
+	_is_reroll = false
+	_reroll_new_lines.clear()
 	_hud.set_status("ПРИЗЫВ АРМИИ", UITheme.BLUE)
 	var cannot_afford := RunState.spins_left > 0 and RunState.gold < RunState.next_spin_cost()
-	if cannot_afford:
+	var wait_for_reroll := not RunState.reroll_used and (RunState.spins_left == 0 or cannot_afford)
+	if wait_for_reroll:
+		_hud.set_status("ДОКРУТКА ДОСТУПНА", UITheme.GOLD)
+		_field.show_message("Спины недоступны. Можно докрутить одну колонку или начать бой досрочно.", UITheme.GOLD)
+	elif cannot_afford:
 		_hud.set_status("СПИН НЕДОСТУПЕН", UITheme.RED)
 		_field.show_message("Недостаточно золота для следующего спина. Бой начинается автоматически.", UITheme.GOLD)
 		_add_log("Следующий спин стоит %d золота — доступно %d. Автоматический бой." % [RunState.next_spin_cost(), RunState.gold])
 	elif RunState.spins_left > 0:
 		_field.show_message("Армия ждёт: осталось спинов — %d. Используйте их или нажмите «В БОЙ ДОСРОЧНО»." % RunState.spins_left, UITheme.GOLD)
 	_refresh_controls()
-	if RunState.spins_left == 0 or cannot_afford:
+	if (RunState.spins_left == 0 or cannot_afford) and not wait_for_reroll:
 		await get_tree().create_timer(float(BalanceData.get_data()["timing"]["result_delay"])).timeout
 		if _phase == "spin":
 			_start_battle()
@@ -249,7 +296,7 @@ func _finish_after_delay() -> void:
 
 func _resolve_battle() -> void:
 	_phase = "result"
-	var reward := int(BalanceData.wave_data(RunState.wave)["reward"])
+	var reward := int(BalanceData.wave_reward(RunState.wave))
 	var gold_delta := _bet_system.resolve(RunState.stake, RunState.multiplier, reward, _battle_result.victory)
 	RunState.add_gold(gold_delta)
 	RunState.record_wave(_battle_result, gold_delta)
@@ -280,7 +327,7 @@ func _continue() -> void:
 		GameState.show_shop()
 
 func _refresh_controls() -> void:
-	_spins_label.text = "СПИНЫ  %d / 3" % RunState.spins_left
+	_spins_label.text = "СПИНЫ  %d / %d" % [RunState.spins_left, int(BalanceData.get_data()["run"]["spins_per_wave"])]
 	var spin_number := int(BalanceData.get_data()["run"]["spins_per_wave"]) - RunState.spins_left + 1
 	var cost := RunState.next_spin_cost()
 	_spin_button.text = "СПИН %d  •  %s" % [spin_number, "БЕСПЛАТНО" if cost == 0 else "%d ЗОЛОТА" % cost]
@@ -289,6 +336,9 @@ func _refresh_controls() -> void:
 	_spin_button.disabled = _phase != "spin" or RunState.spins_left <= 0 or RunState.gold < cost
 	_spin_button.tooltip_text = "Нужно %d золота; можно начать бой досрочно" % cost if RunState.gold < cost else ""
 	_fight_button.disabled = _phase != "spin" or (RunState.spins_left == int(BalanceData.get_data()["run"]["spins_per_wave"]) and _allies.is_empty())
+	for reroll in _reroll_buttons:
+		reroll.disabled = _phase != "spin" or RunState.reroll_used or RunState.spins_left == int(BalanceData.get_data()["run"]["spins_per_wave"])
+		reroll.tooltip_text = "Докрутка уже использована в этой волне" if RunState.reroll_used else "Перекрутить три ячейки этой колонки"
 	_bet_panel.visible = _phase == "bet"
 
 func _add_log(text: String) -> void:

@@ -29,7 +29,7 @@ func buy_offer(index: int) -> Dictionary:
 	if offer["purchased"]:
 		return _failure("Уже куплено")
 	if _state().reel.size() >= int(BalanceData.get_data()["run"]["max_reel_size"]):
-		return _failure("Лента заполнена: максимум 20 символов")
+		return _failure("Лента заполнена: максимум %d символов" % int(BalanceData.get_data()["run"]["max_reel_size"]))
 	var price := int(offer["price"])
 	if _state().gold < price:
 		return _failure("Недостаточно золота")
@@ -45,7 +45,7 @@ func removal_cost() -> int:
 
 func remove_symbol(index: int) -> Dictionary:
 	if _state().reel.size() <= int(BalanceData.get_data()["run"]["min_reel_size"]):
-		return _failure("Минимальный размер ленты — 6 символов")
+		return _failure("Минимальный размер ленты — %d символов" % int(BalanceData.get_data()["run"]["min_reel_size"]))
 	if index < 0 or index >= _state().reel.size():
 		return _failure("Сначала выберите символ")
 	var cost := removal_cost()
