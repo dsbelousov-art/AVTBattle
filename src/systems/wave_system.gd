@@ -12,7 +12,10 @@ func create_enemies(wave: int, run_number: int = 1) -> Array:
 	var regular_count: int = 0
 	for unit_id in wave_info["enemies"]:
 		var count := maxi(0, roundi((int(wave_info["enemies"][unit_id]) + extra) * float(scaling["enemy_count_multiplier"])))
-		counts[unit_id] = count
+		var selected_id := _boss_id(wave, current_run)
+		if selected_id.is_empty():
+			selected_id = unit_id
+		counts[selected_id] = count
 		regular_count += count
 	var ranged_count := maxi(1, roundi(float(regular_count) * float(BalanceData.get_data()["battle"]["ranged_enemy_ratio"])))
 	var index: int = 0
@@ -31,12 +34,19 @@ func total_hp(wave: int, run_number: int = 1) -> int:
 		result += roundi(unit.data.max_hp)
 	return result
 
-func special_description(wave: int) -> String:
+func special_description(wave: int, run_number: int = 1) -> String:
+	var boss_id := _boss_id(wave, run_number)
+	if not boss_id.is_empty():
+		var data := BalanceData.enemy_data(boss_id)
+		var abilities: Array = []
+		if data.has("aoe_interval"):
+			abilities.append("AoE каждые %.1f сек" % float(data["aoe_interval"]))
+		if data.has("summon_interval"):
+			abilities.append("призыв каждые %.1f сек" % float(data["summon_interval"]))
+		if data.has("enrage_threshold"):
+			abilities.append("ярость при HP ниже %d%%" % roundi(float(data["enrage_threshold"]) * 100.0))
+		return "%s: %s" % [data["name"], ", ".join(abilities)]
 	match wave:
-		5:
-			return "Громила: каждые 5 сек бьёт по области рядом с собой."
-		10:
-			return "Крупье: призывает Роевиков каждые 8 сек; ниже 50% HP атакует в 1,5 раза чаще."
 		3, 6:
 			return "Бегуны обходят Стражей и атакуют дальнюю цель. Стрелки атакуют с расстояния."
 		4, 7:
@@ -45,6 +55,12 @@ func special_description(wave: int) -> String:
 			return "Бегуны обходят Стражей. Броневики получают на 20% меньше урона. Стрелки атакуют с расстояния."
 		_:
 			return "Роевики сближаются, а вражеские Стрелки атакуют с расстояния."
+
+func _boss_id(wave: int, run_number: int) -> String:
+	var variants: Array = BalanceData.get_data()["boss_variants"].get(str(wave), [])
+	if variants.is_empty():
+		return ""
+	return variants[clampi(run_number - 1, 0, variants.size() - 1)]
 
 func _create_enemy(unit_id: String, index: int, enemy_level: int) -> UnitInstance:
 	var row := index % 6

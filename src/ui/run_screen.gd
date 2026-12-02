@@ -163,7 +163,7 @@ func _update_scout() -> void:
 		var group: Dictionary = groups[unit_id]
 		parts.append("%d× %s Ур.%d (%d HP)" % [group["count"], group["name"], group["level"], group["hp"]])
 	text.text = "  •  ".join(parts) + "     |     Награда: %d" % BalanceData.wave_reward(RunState.wave)
-	special.text = _wave_system.special_description(RunState.wave)
+	special.text = _wave_system.special_description(RunState.wave, RunState.run_number)
 
 func _on_bet_selected(stake: int) -> void:
 	if _phase != "bet" or not RunState.choose_bet(stake):
@@ -316,7 +316,16 @@ func _resolve_battle() -> void:
 		_add_log("%s. Забег окончен; залог сгорел." % _battle_result.reason)
 	_continue_button.text = "К ИТОГАМ ЗАБЕГА" if RunState.finished else "В МАГАЗИН  •  НАСТРОИТЬ ЛЕНТУ"
 	_continue_button.visible = true
+	if RunState.won and RunState.wave == 10 and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"]):
+		_continue_button.visible = false
+		_add_log("Уровень пройден. Следующий забег начинается автоматически.")
+		_auto_next_run()
 	_refresh_controls()
+
+func _auto_next_run() -> void:
+	await get_tree().create_timer(float(BalanceData.get_data()["timing"]["result_delay"]) * 2.0).timeout
+	if _phase == "result" and RunState.won and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"]):
+		GameState.start_new_run()
 
 func _continue() -> void:
 	if _phase != "result":

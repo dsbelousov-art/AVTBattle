@@ -4,7 +4,7 @@
 			"attacks_per_second": 2.0,
 			"color": "#f2cc60",
 			"damage": 12.0,
-			"hp": 30,
+			"hp": 30.0,
 			"name": "Стрелок",
 			"range": 300.0,
 			"role": "Дамагер",
@@ -36,9 +36,11 @@
 		}
 	},
 	"battle": {
-		"archer_backline_distance": 40,
+		"archer_backline_distance": 40.0,
 		"boss_collision_radius": 29.0,
 		"collision_radius": 22.0,
+		"full_scale_unit_count": 18,
+		"min_unit_scale": 0.45,
 		"field_height": 340.0,
 		"field_width": 900.0,
 		"max_seconds": 90.0,
@@ -60,6 +62,11 @@
 			"stake": 60.0
 		}
 	],
+	"boss_variants": {
+		"5": ["bruiser", "ravager", "berserker", "juggernaut", "colossus"],
+		"10": ["dealer", "banker", "puppeteer", "collector", "casino_king"]
+	},
+	"campaign": {"max_runs": 5},
 	"enemies": {
 		"armored": {
 			"armor": 0.2,
@@ -78,6 +85,8 @@
 			"aoe_interval": 5.0,
 			"aoe_radius": 145.0,
 			"attacks_per_second": 0.8,
+			"boss": true,
+			"texture": "bruiser",
 			"color": "#dc5a78",
 			"damage": 15.0,
 			"hp": 450.0,
@@ -89,6 +98,8 @@
 		},
 		"dealer": {
 			"attacks_per_second": 0.8,
+			"boss": true,
+			"texture": "dealer",
 			"color": "#e9c46a",
 			"damage": 22.0,
 			"enrage_attack_speed": 1.5,
@@ -103,13 +114,21 @@
 			"summon_unit": "swarmer",
 			"xp_reward": 200.0
 		},
+		"ravager": {"boss": true, "texture": "bruiser", "name": "Опустошитель", "hp": 650, "damage": 18, "attacks_per_second": 0.9, "range": 56, "speed": 46, "aoe_interval": 4.5, "aoe_damage": 16, "aoe_radius": 155, "color": "#e76f51", "short": "О", "xp_reward": 100},
+		"banker": {"boss": true, "texture": "dealer", "name": "Банкир", "hp": 1700, "damage": 24, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 9.0, "summon_unit": "armored", "summon_count": 1, "enrage_threshold": 0.5, "enrage_attack_speed": 1.4, "color": "#e9c46a", "short": "Б", "xp_reward": 250},
+		"berserker": {"boss": true, "texture": "bruiser", "name": "Берсерк", "hp": 800, "damage": 20, "attacks_per_second": 0.9, "range": 56, "speed": 50, "summon_interval": 7.0, "summon_unit": "runner", "summon_count": 1, "enrage_threshold": 0.6, "enrage_attack_speed": 1.5, "color": "#d62828", "short": "БЕ", "xp_reward": 130},
+		"puppeteer": {"boss": true, "texture": "dealer", "name": "Кукловод", "hp": 1900, "damage": 24, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 8.0, "summon_unit": "runner", "summon_count": 2, "enrage_threshold": 0.5, "enrage_attack_speed": 1.5, "color": "#b892ff", "short": "КУ", "xp_reward": 300},
+		"juggernaut": {"boss": true, "texture": "bruiser", "name": "Джаггернаут", "hp": 1050, "damage": 22, "attacks_per_second": 0.75, "range": 58, "speed": 40, "armor": 0.25, "aoe_interval": 5.5, "aoe_damage": 18, "aoe_radius": 165, "color": "#7f8c8d", "short": "ДЖ", "xp_reward": 170},
+		"collector": {"boss": true, "texture": "dealer", "name": "Сборщик", "hp": 2100, "damage": 26, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 9.0, "summon_unit": "enemy_archer", "summon_count": 2, "enrage_threshold": 0.5, "enrage_attack_speed": 1.5, "color": "#80ed99", "short": "СБ", "xp_reward": 350},
+		"colossus": {"boss": true, "texture": "bruiser", "name": "Колосс", "hp": 1350, "damage": 26, "attacks_per_second": 0.75, "range": 60, "speed": 38, "armor": 0.2, "aoe_interval": 4.5, "aoe_damage": 22, "aoe_radius": 180, "color": "#9b5de5", "short": "КО", "xp_reward": 220},
+		"casino_king": {"boss": true, "texture": "dealer", "name": "Король казино", "hp": 2600, "damage": 30, "attacks_per_second": 0.9, "range": 60, "speed": 75, "summon_interval": 7.0, "summon_unit": "armored", "summon_count": 1, "enrage_threshold": 0.6, "enrage_attack_speed": 1.6, "color": "#ffd166", "short": "КК", "xp_reward": 500},
 		"enemy_archer": {
 			"attacks_per_second": 1.7,
 			"color": "#ef8f6a",
 			"damage": 8.5,
-			"hp": 30,
+			"hp": 30.0,
 			"name": "Стрелок",
-			"range": 300,
+			"range": 300.0,
 			"short": "С",
 			"speed": 65.0,
 			"xp_reward": 12.0
@@ -144,7 +163,7 @@
 		"hp_growth": 0.15,
 		"speed_growth": 0.02,
 		"xp_base": 80.0,
-		"xp_gain_multiplier": 0.1,
+		"xp_gain_multiplier": 0.25,
 		"xp_step": 60.0
 	},
 	"run": {
@@ -166,8 +185,8 @@
 		"reward_multiplier": 1.0,
 		"spin_costs": [
 			0.0,
-			15,
-			25
+			15.0,
+			25.0
 		],
 		"spins_per_wave": 3.0,
 		"starting_army": [
@@ -205,14 +224,14 @@
 			"gold"
 		],
 		"offers": 3.0,
-		"remove_base": 5,
+		"remove_base": 5.0,
 		"remove_step": 10.0,
 		"reroll": 5.0,
 		"symbol_prices": {
 			"archer": 25.0,
 			"charge": 15.0,
-			"gold": 0,
-			"guardian": 35,
+			"gold": 0.0,
+			"guardian": 35.0,
 			"healer": 25.0
 		}
 	},

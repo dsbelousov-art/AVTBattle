@@ -12,6 +12,8 @@ var attack_range: float
 var speed: float
 var color: Color
 var short: String
+var is_boss: bool = false
+var texture_id: String = ""
 var raw: Dictionary
 
 func _init(unit_id: String = "", unit_side: String = "ally") -> void:
@@ -29,3 +31,5 @@ func _init(unit_id: String = "", unit_side: String = "ally") -> void:
 	speed = float(raw["speed"])
 	color = Color(raw["color"])
 	short = raw["short"]
+	is_boss = bool(raw.get("boss", false))
+	texture_id = raw.get("texture", id)

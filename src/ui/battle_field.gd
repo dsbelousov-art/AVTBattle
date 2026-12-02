@@ -7,6 +7,7 @@ var _allies: Array = []
 var _enemies: Array = []
 var _message: Label
 var _traces: Array = []
+var _unit_scale: float = 1.0
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(650, 340)
@@ -35,15 +36,28 @@ func set_units(allies: Array, enemies: Array) -> void:
 	sync_units()
 
 func sync_units() -> void:
+	_update_unit_scale()
 	for unit in _allies + _enemies:
 		if not _views.has(unit.uid):
 			var view := UnitViewScene.instantiate()
 			add_child(view)
 			view.setup(unit, _screen_position(unit.position))
+			view.scale = Vector2.ONE * _unit_scale
 			_views[unit.uid] = view
 		var view: Node2D = _views[unit.uid]
 		view.visible = unit.is_alive()
 		view.target_position = _screen_position(unit.position)
+
+func _update_unit_scale() -> void:
+	var count: int = 0
+	for unit in _allies + _enemies:
+		if unit.is_alive():
+			count += 1
+	var battle: Dictionary = BalanceData.get_data()["battle"]
+	var full_scale_count := int(battle["full_scale_unit_count"])
+	_unit_scale = clampf(sqrt(float(full_scale_count) / float(count)), float(battle["min_unit_scale"]), 1.0) if count > full_scale_count else 1.0
+	for view in _views.values():
+		view.scale = Vector2.ONE * _unit_scale
 
 func handle_event(event: Dictionary) -> void:
 	if _views.has(event.get("target", 0)):

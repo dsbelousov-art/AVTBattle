@@ -94,7 +94,12 @@ func get_result() -> BattleResult:
 func _process_special(unit: UnitInstance) -> void:
 	if unit.side != "enemy":
 		return
-	if unit.data.id == "bruiser" and unit.special_cooldown <= 0.0:
+	if unit.data.raw.has("enrage_threshold") and not unit.enraged and unit.health_ratio() < float(unit.data.raw["enrage_threshold"]):
+		unit.enraged = true
+		_log("enrage", "%s в ярости: скорость атаки ×%.1f" % [unit.data.display_name, float(unit.data.raw.get("enrage_attack_speed", 1.0))], unit.uid)
+	if unit.special_cooldown > 0.0:
+		return
+	if unit.data.raw.has("aoe_interval"):
 		var targets := _alive(allies)
 		var hit: int = 0
 		for ally in targets:
@@ -102,21 +107,18 @@ func _process_special(unit: UnitInstance) -> void:
 				_apply_damage(ally, float(unit.data.raw["aoe_damage"]), unit.uid)
 				hit += 1
 		unit.special_cooldown = float(unit.data.raw["aoe_interval"])
-		_log("aoe", "Громила: удар по области, целей — %d" % hit, unit.uid)
-	elif unit.data.id == "dealer":
-		if not unit.enraged and unit.health_ratio() < float(unit.data.raw["enrage_threshold"]):
-			unit.enraged = true
-			_log("enrage", "Крупье в ярости: скорость атаки ×1,5", unit.uid)
-		if unit.special_cooldown <= 0.0:
-			for index in range(int(unit.data.raw["summon_count"])):
-				var summoned := UnitInstance.new(UnitData.new(unit.data.raw["summon_unit"], "enemy"), unit.position + Vector2(45 + index * 25, -35 + index * 70))
-				if unit.level > 1:
-					summoned.set_progress(unit.level, 0.0, summoned.data.max_hp)
-					summoned.hp = summoned.data.max_hp
-				enemies.append(summoned)
-				units.append(summoned)
-			unit.special_cooldown = float(unit.data.raw["summon_interval"])
-			_log("summon", "Крупье призвал 2 Роевиков", unit.uid)
+		_log("aoe", "%s: удар по области, целей — %d" % [unit.data.display_name, hit], unit.uid)
+	elif unit.data.raw.has("summon_interval"):
+		var count := int(unit.data.raw["summon_count"])
+		for index in range(count):
+			var summoned := UnitInstance.new(UnitData.new(unit.data.raw["summon_unit"], "enemy"), unit.position + Vector2(45 + index * 25, -35 + index * 70))
+			if unit.level > 1:
+				summoned.set_progress(unit.level, 0.0, summoned.data.max_hp)
+				summoned.hp = summoned.data.max_hp
+			enemies.append(summoned)
+			units.append(summoned)
+		unit.special_cooldown = float(unit.data.raw["summon_interval"])
+		_log("summon", "%s: призвано врагов — %d" % [unit.data.display_name, count], unit.uid)
 
 func _try_heal(unit: UnitInstance) -> bool:
 	if unit.side != "ally" or not unit.data.raw.has("heal_per_second") or unit.cooldown > 0.0:
@@ -229,7 +231,7 @@ func _separate_pair(first: UnitInstance, second: UnitInstance) -> void:
 
 func _collision_radius(unit: UnitInstance) -> float:
 	var battle: Dictionary = BalanceData.get_data()["battle"]
-	return float(battle["boss_collision_radius"] if unit.data.id in ["bruiser", "dealer"] else battle["collision_radius"])
+	return float(battle["boss_collision_radius"] if unit.data.is_boss else battle["collision_radius"])
 
 func _alive(source: Array) -> Array:
 	return source.filter(func(unit: UnitInstance) -> bool: return unit.is_alive())

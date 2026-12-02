@@ -22,7 +22,8 @@ func show_game_over() -> void:
 	_change_scene("res://scenes/screens/game_over_screen.tscn")
 
 func start_new_run(requested_seed: int = 0) -> void:
-	if RunState.finished and not RunState.won:
+	var campaign_complete := RunState.finished and RunState.won and RunState.run_number >= int(BalanceData.get_data()["campaign"]["max_runs"])
+	if (RunState.finished and not RunState.won) or campaign_complete:
 		_session_started = false
 		_highest_run_number = 0
 	var next_run: int = 1

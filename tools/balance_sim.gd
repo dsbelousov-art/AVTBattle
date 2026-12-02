@@ -322,6 +322,11 @@ func _self_check() -> void:
 	assert(scaled_enemies[0].level == 13 and scaled_enemies[0].data.max_hp > base_enemies[0].data.max_hp)
 	assert(base_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == base_ranged)
 	assert(scaled_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.id == "enemy_archer").size() == scaled_ranged)
+	var boss_one: UnitInstance = _waves.create_enemies(5, 1).filter(func(unit: UnitInstance) -> bool: return unit.data.is_boss)[0]
+	var boss_two: UnitInstance = _waves.create_enemies(5, 2).filter(func(unit: UnitInstance) -> bool: return unit.data.is_boss)[0]
+	var final_boss: UnitInstance = _waves.create_enemies(10, 5).filter(func(unit: UnitInstance) -> bool: return unit.data.is_boss)[0]
+	assert(boss_one.data.id == "bruiser" and boss_two.data.id == "ravager" and final_boss.data.id == "casino_king")
+	assert(boss_one.data.id != boss_two.data.id and final_boss.data.is_boss)
 	var formation := _summons.create_allies(["guardian", "archer"])
 	formation[1].position.x = formation[0].position.x + 10.0
 	var formation_battle := BattleSystem.new()

@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if unit == null:
 		return
-	var is_boss: bool = unit.data.id in ["bruiser", "dealer"]
+	var is_boss: bool = unit.data.is_boss
 	var sprite_size: Vector2 = UNIT_SPRITE_SIZES.get(unit.data.id, Vector2(72, 72))
 	if _pulse > 0.0:
 		sprite_size *= 1.06
@@ -71,7 +71,7 @@ func _draw() -> void:
 		face_left = facing.x < 0.0
 	var sprite_modulate := Color(2.2, 2.2, 2.2) if _hit_flash > 0.0 else Color.WHITE
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if face_left else 1.0, 1.0))
-	draw_texture_rect(UNIT_TEXTURES[unit.data.id], Rect2(sprite_origin, sprite_size), false, sprite_modulate)
+	draw_texture_rect(UNIT_TEXTURES[unit.data.texture_id], Rect2(sprite_origin, sprite_size), false, sprite_modulate)
 	draw_set_transform(Vector2.ZERO)
 	if _level_flash > 0.0:
 		draw_arc(Vector2(0, foot_y - sprite_size.y * 0.5), sprite_size.x * 0.43, 0, TAU, 32, UITheme.GOLD, 3.0, true)
