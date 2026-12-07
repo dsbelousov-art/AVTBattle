@@ -14,6 +14,30 @@ var enraged: bool = false
 var level: int = 1
 var experience: float = 0.0
 var attack_direction: int = 0
+var equipment: Dictionary = {}
+var stun_remaining: float = 0.0
+var attacks_made: int = 0
+var heals_made: int = 0
+var shield_hp: float = 0.0
+var invulnerable_remaining: float = 0.0
+var last_stand_used: bool = false
+var sunder_stacks: int = 0
+var taunt_remaining: float = 0.0
+var taunted_uid: int = 0
+var marked_remaining: float = 0.0
+var revive_remaining: float = 0.0
+var revive_used: bool = false
+var control_immune_remaining: float = 0.0
+var link_partner_uid: int = 0
+var link_remaining: float = 0.0
+var haste_remaining: float = 0.0
+var moving_remaining: float = 0.0
+var slow_remaining: float = 0.0
+var burn_remaining: float = 0.0
+var burn_dps: float = 0.0
+var burn_source_uid: int = 0
+var special_cooldowns: Dictionary = {}
+var _special_ids: Dictionary = {}
 
 func _init(unit_data: UnitData = null, spawn_position: Vector2 = Vector2.ZERO) -> void:
 	if unit_data == null:
@@ -55,8 +79,48 @@ func set_progress(saved_level: int, saved_experience: float, saved_hp: float) ->
 	var target_level := maxi(1, saved_level)
 	while level < target_level:
 		_level_up()
+	_rebuild_stats()
 	experience = clampf(saved_experience, 0.0, float(experience_required() - 1))
 	hp = clampf(saved_hp, 0.0, data.max_hp)
+
+func set_equipment(items: Dictionary) -> void:
+	var ratio := health_ratio()
+	equipment = items.duplicate(true)
+	_rebuild_stats()
+	hp = clampf(data.max_hp * ratio, 0.0, data.max_hp)
+
+func equipment_bonuses() -> Dictionary:
+	var bonuses := {
+		"damage_pct": 0.0,
+		"hp_pct": 0.0,
+		"attack_speed_pct": 0.0,
+		"healing_pct": 0.0,
+		"range_pct": 0.0,
+		"speed_pct": 0.0,
+		"armor": 0.0
+	}
+	for slot_id in equipment:
+		var item: Variant = equipment[slot_id]
+		if not item is Dictionary:
+			continue
+		var stats: Dictionary = item.get("stats", {})
+		for stat_id in bonuses:
+			if stat_id == "damage_pct" and str(item.get("type_id", "")) in ItemInstance.NO_DAMAGE_TYPES:
+				continue
+			bonuses[stat_id] = float(bonuses[stat_id]) + float(stats.get(stat_id, 0.0))
+	return bonuses
+
+func has_special(special_id: String) -> bool:
+	return _special_ids.has(special_id)
+
+func _cache_specials() -> void:
+	_special_ids.clear()
+	for slot_id in equipment:
+		var item: Variant = equipment[slot_id]
+		if item is Dictionary:
+			var special_id := ItemInstance.new(item).special_id()
+			if not special_id.is_empty():
+				_special_ids[special_id] = true
 
 func face_point(point: Vector2) -> void:
 	if position.distance_squared_to(point) < 0.001:
@@ -69,18 +133,62 @@ func facing_vector() -> Vector2:
 
 func clone() -> UnitInstance:
 	var copy := UnitInstance.new(UnitData.new(data.id, side), position)
+	copy.equipment = equipment.duplicate(true)
 	copy.set_progress(level, experience, hp)
 	copy.cooldown = cooldown
 	copy.special_cooldown = special_cooldown
 	copy.enraged = enraged
 	copy.attack_direction = attack_direction
+	copy.stun_remaining = stun_remaining
+	copy.attacks_made = attacks_made
+	copy.heals_made = heals_made
+	copy.shield_hp = shield_hp
+	copy.invulnerable_remaining = invulnerable_remaining
+	copy.last_stand_used = last_stand_used
+	copy.sunder_stacks = sunder_stacks
+	copy.taunt_remaining = taunt_remaining
+	copy.taunted_uid = taunted_uid
+	copy.marked_remaining = marked_remaining
+	copy.revive_remaining = revive_remaining
+	copy.revive_used = revive_used
+	copy.control_immune_remaining = control_immune_remaining
+	copy.link_partner_uid = link_partner_uid
+	copy.link_remaining = link_remaining
+	copy.haste_remaining = haste_remaining
+	copy.moving_remaining = moving_remaining
+	copy.slow_remaining = slow_remaining
+	copy.burn_remaining = burn_remaining
+	copy.burn_dps = burn_dps
+	copy.burn_source_uid = burn_source_uid
+	copy.special_cooldowns = special_cooldowns.duplicate(true)
 	return copy
 
 func _level_up() -> void:
-	var progression: Dictionary = BalanceData.get_data()["progression"]
 	level += 1
-	data.max_hp = roundf(data.max_hp * (1.0 + float(progression["hp_growth"])))
-	data.damage *= 1.0 + float(progression["damage_growth"])
-	data.attacks_per_second *= 1.0 + float(progression["attack_speed_growth"])
-	data.speed *= 1.0 + float(progression["speed_growth"])
+	_rebuild_stats()
 	hp = data.max_hp
+
+func _rebuild_stats() -> void:
+	_cache_specials()
+	var rebuilt := UnitData.new(data.id, side)
+	var progression: Dictionary = BalanceData.get_data()["progression"]
+	for current_level in range(1, level):
+		rebuilt.max_hp = roundf(rebuilt.max_hp * (1.0 + float(progression["hp_growth"])))
+		rebuilt.damage *= 1.0 + float(progression["damage_growth"])
+		rebuilt.attacks_per_second *= 1.0 + float(progression["attack_speed_growth"])
+		rebuilt.speed *= 1.0 + float(progression["speed_growth"])
+	var bonuses := equipment_bonuses()
+	rebuilt.max_hp = roundf(rebuilt.max_hp * (1.0 + float(bonuses["hp_pct"])))
+	rebuilt.damage *= 1.0 + float(bonuses["damage_pct"])
+	rebuilt.attacks_per_second *= 1.0 + float(bonuses["attack_speed_pct"])
+	rebuilt.heal_per_second *= 1.0 + float(bonuses["healing_pct"])
+	rebuilt.attack_range *= 1.0 + float(bonuses["range_pct"])
+	rebuilt.speed *= 1.0 + float(bonuses["speed_pct"])
+	rebuilt.armor = clampf(rebuilt.armor + float(bonuses["armor"]), 0.0, 0.6)
+	if data.id == "healer":
+		var staff_type := str(equipment.get("weapon", {}).get("type_id", ""))
+		if staff_type == "ice_staff":
+			rebuilt.display_name = "Ледяной волшебник"
+		elif staff_type == "fire_staff":
+			rebuilt.display_name = "Огненный волшебник"
+	data = rebuilt

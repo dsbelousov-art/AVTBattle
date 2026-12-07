@@ -16,7 +16,7 @@
 			"color": "#58a6ff",
 			"damage": 10.0,
 			"hp": 140.0,
-			"name": "Страж",
+			"name": "Рыцарь",
 			"range": 48.0,
 			"role": "Танк",
 			"short": "Щ",
@@ -33,20 +33,34 @@
 			"role": "Саппорт",
 			"short": "+",
 			"speed": 68.0
+		},
+		"lancer": {
+			"attacks_per_second": 1.2,
+			"color": "#a0a7b4",
+			"damage": 14.0,
+			"hp": 110.0,
+			"name": "Латник",
+			"range": 60.0,
+			"role": "Призывной воин",
+			"short": "ЛТ",
+			"speed": 90.0,
+			"summonable": false
 		}
 	},
 	"battle": {
 		"archer_backline_distance": 40.0,
+		"attack_range_epsilon": 0.05,
 		"boss_collision_radius": 29.0,
 		"collision_radius": 22.0,
-		"full_scale_unit_count": 18,
-		"min_unit_scale": 0.45,
 		"field_height": 340.0,
 		"field_width": 900.0,
+		"full_scale_unit_count": 6.0,
 		"max_seconds": 90.0,
 		"melee_radius": 24.0,
-		"ranged_enemy_ratio": 0.25,
-		"tick_seconds": 0.1
+		"min_unit_scale": 0.45,
+		"spell_targeting_time_scale": 0.25,
+		"tick_seconds": 0.1,
+		"time_scale": 1.0
 	},
 	"bets": [
 		{
@@ -63,10 +77,24 @@
 		}
 	],
 	"boss_variants": {
-		"5": ["bruiser", "ravager", "berserker", "juggernaut", "colossus"],
-		"10": ["dealer", "banker", "puppeteer", "collector", "casino_king"]
+		"10": [
+			"dealer",
+			"banker",
+			"puppeteer",
+			"collector",
+			"casino_king"
+		],
+		"5": [
+			"bruiser",
+			"ravager",
+			"berserker",
+			"juggernaut",
+			"colossus"
+		]
 	},
-	"campaign": {"max_runs": 5},
+	"campaign": {
+		"max_runs": 5.0
+	},
 	"enemies": {
 		"armored": {
 			"armor": 0.2,
@@ -74,11 +102,47 @@
 			"color": "#a68bd4",
 			"damage": 8.0,
 			"hp": 150.0,
-			"name": "Броневик",
+			"name": "Латный орк",
 			"range": 48.0,
 			"short": "БР",
 			"speed": 48.0,
 			"xp_reward": 25.0
+		},
+		"banker": {
+			"attacks_per_second": 0.85,
+			"boss": true,
+			"color": "#e9c46a",
+			"damage": 24.0,
+			"enrage_attack_speed": 1.4,
+			"enrage_threshold": 0.5,
+			"hp": 1700.0,
+			"name": "Тёмный жрец",
+			"range": 56.0,
+			"short": "Б",
+			"speed": 72.0,
+			"summon_count": 1.0,
+			"summon_interval": 9.0,
+			"summon_unit": "armored",
+			"texture": "dealer",
+			"xp_reward": 250.0
+		},
+		"berserker": {
+			"attacks_per_second": 0.9,
+			"boss": true,
+			"color": "#d62828",
+			"damage": 20.0,
+			"enrage_attack_speed": 1.5,
+			"enrage_threshold": 0.6,
+			"hp": 800.0,
+			"name": "Элитный орк",
+			"range": 56.0,
+			"short": "БЕ",
+			"speed": 50.0,
+			"summon_count": 1.0,
+			"summon_interval": 7.0,
+			"summon_unit": "runner",
+			"texture": "bruiser",
+			"xp_reward": 130.0
 		},
 		"bruiser": {
 			"aoe_damage": 12.0,
@@ -86,59 +150,155 @@
 			"aoe_radius": 145.0,
 			"attacks_per_second": 0.8,
 			"boss": true,
-			"texture": "bruiser",
 			"color": "#dc5a78",
 			"damage": 15.0,
 			"hp": 450.0,
-			"name": "Громила",
+			"name": "Орк",
 			"range": 56.0,
 			"short": "Г",
 			"speed": 43.0,
+			"texture": "bruiser",
 			"xp_reward": 75.0
+		},
+		"casino_king": {
+			"attacks_per_second": 0.9,
+			"boss": true,
+			"color": "#ffd166",
+			"damage": 30.0,
+			"enrage_attack_speed": 1.6,
+			"enrage_threshold": 0.6,
+			"hp": 2600.0,
+			"name": "Король орков",
+			"range": 60.0,
+			"short": "КК",
+			"speed": 75.0,
+			"summon_count": 1.0,
+			"summon_interval": 7.0,
+			"summon_unit": "armored",
+			"texture": "dealer",
+			"xp_reward": 500.0
+		},
+		"collector": {
+			"attacks_per_second": 0.85,
+			"boss": true,
+			"color": "#80ed99",
+			"damage": 26.0,
+			"enrage_attack_speed": 1.5,
+			"enrage_threshold": 0.5,
+			"hp": 2100.0,
+			"name": "Сборщик душ",
+			"range": 56.0,
+			"short": "СБ",
+			"speed": 72.0,
+			"summon_count": 2.0,
+			"summon_interval": 9.0,
+			"summon_unit": "enemy_archer",
+			"texture": "dealer",
+			"xp_reward": 350.0
+		},
+		"colossus": {
+			"aoe_damage": 22.0,
+			"aoe_interval": 4.5,
+			"aoe_radius": 180.0,
+			"armor": 0.2,
+			"attacks_per_second": 0.75,
+			"boss": true,
+			"color": "#9b5de5",
+			"damage": 26.0,
+			"hp": 1350.0,
+			"name": "Латный колосс",
+			"range": 60.0,
+			"short": "КО",
+			"speed": 38.0,
+			"texture": "bruiser",
+			"xp_reward": 220.0
 		},
 		"dealer": {
 			"attacks_per_second": 0.8,
 			"boss": true,
-			"texture": "dealer",
 			"color": "#e9c46a",
 			"damage": 22.0,
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.5,
 			"hp": 1300.0,
-			"name": "Крупье",
+			"name": "Некромант",
 			"range": 56.0,
 			"short": "К",
 			"speed": 70.0,
 			"summon_count": 2.0,
 			"summon_interval": 8.0,
 			"summon_unit": "swarmer",
+			"texture": "dealer",
 			"xp_reward": 200.0
 		},
-		"ravager": {"boss": true, "texture": "bruiser", "name": "Опустошитель", "hp": 650, "damage": 18, "attacks_per_second": 0.9, "range": 56, "speed": 46, "aoe_interval": 4.5, "aoe_damage": 16, "aoe_radius": 155, "color": "#e76f51", "short": "О", "xp_reward": 100},
-		"banker": {"boss": true, "texture": "dealer", "name": "Банкир", "hp": 1700, "damage": 24, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 9.0, "summon_unit": "armored", "summon_count": 1, "enrage_threshold": 0.5, "enrage_attack_speed": 1.4, "color": "#e9c46a", "short": "Б", "xp_reward": 250},
-		"berserker": {"boss": true, "texture": "bruiser", "name": "Берсерк", "hp": 800, "damage": 20, "attacks_per_second": 0.9, "range": 56, "speed": 50, "summon_interval": 7.0, "summon_unit": "runner", "summon_count": 1, "enrage_threshold": 0.6, "enrage_attack_speed": 1.5, "color": "#d62828", "short": "БЕ", "xp_reward": 130},
-		"puppeteer": {"boss": true, "texture": "dealer", "name": "Кукловод", "hp": 1900, "damage": 24, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 8.0, "summon_unit": "runner", "summon_count": 2, "enrage_threshold": 0.5, "enrage_attack_speed": 1.5, "color": "#b892ff", "short": "КУ", "xp_reward": 300},
-		"juggernaut": {"boss": true, "texture": "bruiser", "name": "Джаггернаут", "hp": 1050, "damage": 22, "attacks_per_second": 0.75, "range": 58, "speed": 40, "armor": 0.25, "aoe_interval": 5.5, "aoe_damage": 18, "aoe_radius": 165, "color": "#7f8c8d", "short": "ДЖ", "xp_reward": 170},
-		"collector": {"boss": true, "texture": "dealer", "name": "Сборщик", "hp": 2100, "damage": 26, "attacks_per_second": 0.85, "range": 56, "speed": 72, "summon_interval": 9.0, "summon_unit": "enemy_archer", "summon_count": 2, "enrage_threshold": 0.5, "enrage_attack_speed": 1.5, "color": "#80ed99", "short": "СБ", "xp_reward": 350},
-		"colossus": {"boss": true, "texture": "bruiser", "name": "Колосс", "hp": 1350, "damage": 26, "attacks_per_second": 0.75, "range": 60, "speed": 38, "armor": 0.2, "aoe_interval": 4.5, "aoe_damage": 22, "aoe_radius": 180, "color": "#9b5de5", "short": "КО", "xp_reward": 220},
-		"casino_king": {"boss": true, "texture": "dealer", "name": "Король казино", "hp": 2600, "damage": 30, "attacks_per_second": 0.9, "range": 60, "speed": 75, "summon_interval": 7.0, "summon_unit": "armored", "summon_count": 1, "enrage_threshold": 0.6, "enrage_attack_speed": 1.6, "color": "#ffd166", "short": "КК", "xp_reward": 500},
 		"enemy_archer": {
 			"attacks_per_second": 1.7,
 			"color": "#ef8f6a",
 			"damage": 8.5,
 			"hp": 30.0,
-			"name": "Стрелок",
+			"name": "Орк-лучник",
 			"range": 300.0,
 			"short": "С",
 			"speed": 65.0,
 			"xp_reward": 12.0
+		},
+		"juggernaut": {
+			"aoe_damage": 18.0,
+			"aoe_interval": 5.5,
+			"aoe_radius": 165.0,
+			"armor": 0.25,
+			"attacks_per_second": 0.75,
+			"boss": true,
+			"color": "#7f8c8d",
+			"damage": 22.0,
+			"hp": 1050.0,
+			"name": "Орк-наездник",
+			"range": 58.0,
+			"short": "ДЖ",
+			"speed": 40.0,
+			"texture": "bruiser",
+			"xp_reward": 170.0
+		},
+		"puppeteer": {
+			"attacks_per_second": 0.85,
+			"boss": true,
+			"color": "#b892ff",
+			"damage": 24.0,
+			"enrage_attack_speed": 1.5,
+			"enrage_threshold": 0.5,
+			"hp": 1900.0,
+			"name": "Кукловод",
+			"range": 56.0,
+			"short": "КУ",
+			"speed": 72.0,
+			"summon_count": 2.0,
+			"summon_interval": 8.0,
+			"summon_unit": "runner",
+			"texture": "dealer",
+			"xp_reward": 300.0
+		},
+		"ravager": {
+			"aoe_damage": 16.0,
+			"aoe_interval": 4.5,
+			"aoe_radius": 155.0,
+			"attacks_per_second": 0.9,
+			"boss": true,
+			"color": "#e76f51",
+			"damage": 18.0,
+			"hp": 650.0,
+			"name": "Медведь-опустошитель",
+			"range": 56.0,
+			"short": "О",
+			"speed": 46.0,
+			"texture": "bruiser",
+			"xp_reward": 100.0
 		},
 		"runner": {
 			"attacks_per_second": 1.0,
 			"color": "#ff9f68",
 			"damage": 8.0,
 			"hp": 50.0,
-			"name": "Бегун",
+			"name": "Вервольф",
 			"range": 46.0,
 			"short": "Б",
 			"speed": 155.0,
@@ -150,11 +310,559 @@
 			"color": "#ef6a6a",
 			"damage": 4.0,
 			"hp": 30.0,
-			"name": "Роевик",
+			"name": "Летучая мышь",
 			"range": 46.0,
 			"short": "Р",
 			"speed": 105.0,
 			"xp_reward": 10.0
+		}
+	},
+	"formation": {
+		"backline_x": 140.0,
+		"circle_center_x": 450.0,
+		"circle_center_y": 170.0,
+		"circle_inner_radius_x": 140.0,
+		"circle_inner_radius_y": 75.0,
+		"circle_outer_radius_x": 220.0,
+		"circle_outer_radius_y": 115.0,
+		"enemy_backline_x": 760.0,
+		"enemy_frontline_x": 630.0,
+		"frontline_x": 270.0,
+		"zone_half_width": 44.0,
+		"zone_vertical_margin": 50.0
+	},
+	"loot": {
+		"affixes": {
+			"armor": {
+				"kind": "percent",
+				"name": "Броня",
+				"value": 0.015
+			},
+			"attack_speed_pct": {
+				"kind": "percent",
+				"name": "Скорость атаки",
+				"value": 0.04
+			},
+			"damage_pct": {
+				"kind": "percent",
+				"name": "Урон",
+				"value": 0.04
+			},
+			"healing_pct": {
+				"kind": "percent",
+				"name": "Лечение",
+				"value": 0.08
+			},
+			"hp_pct": {
+				"kind": "percent",
+				"name": "Здоровье",
+				"value": 0.06
+			},
+			"loot_quality": {
+				"kind": "coefficient",
+				"name": "Коэффициент качества",
+				"value": 0.05
+			},
+			"loot_quantity": {
+				"kind": "percent",
+				"name": "Количество лута",
+				"value": 0.08
+			},
+			"range_pct": {
+				"kind": "percent",
+				"name": "Дальность",
+				"value": 0.05
+			},
+			"sale_value": {
+				"kind": "percent",
+				"name": "Стоимость продажи",
+				"value": 0.1
+			},
+			"speed_pct": {
+				"kind": "percent",
+				"name": "Скорость передвижения",
+				"value": 0.04
+			}
+		},
+		"boss_extra_chance": 0.5,
+		"boss_extra_rolls": 2.0,
+		"caps": {
+			"quality": 2.0,
+			"quantity": 1.5,
+			"sale": 1.75
+		},
+		"item_level_per_run": 3.0,
+		"item_level_price_growth": 0.06,
+		"item_level_stat_growth": 0.05,
+		"item_types": {
+			"amulet": {
+				"affixes": [
+					"loot_quantity",
+					"loot_quality",
+					"sale_value",
+					"hp_pct",
+					"armor"
+				],
+				"class": "",
+				"name": "Амулет",
+				"slot": "amulet",
+				"special": "untargetable",
+				"special_pool": "universal",
+				"stats": {
+					"hp_pct": 0.06
+				}
+			},
+			"armor": {
+				"affixes": [
+					"hp_pct",
+					"armor",
+					"speed_pct"
+				],
+				"class": "",
+				"name": "Броня",
+				"slot": "armor",
+				"special_pool": "universal",
+				"stats": {
+					"armor": 0.025,
+					"hp_pct": 0.1
+				}
+			},
+			"axe": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"hp_pct",
+					"armor"
+				],
+				"class": "guardian",
+				"name": "Топор Рыцаря",
+				"slot": "weapon",
+				"special_pool": "guardian",
+				"stats": {
+					"damage_pct": 0.15
+				}
+			},
+			"bow": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct",
+					"speed_pct"
+				],
+				"class": "archer",
+				"name": "Лук Стрелка",
+				"slot": "weapon",
+				"special_pool": "archer",
+				"stats": {
+					"attack_speed_pct": 0.06,
+					"damage_pct": 0.08
+				}
+			},
+			"crossbow": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct",
+					"speed_pct"
+				],
+				"class": "archer",
+				"name": "Арбалет Стрелка",
+				"slot": "weapon",
+				"special_pool": "archer",
+				"stats": {
+					"damage_pct": 0.14,
+					"range_pct": 0.05
+				}
+			},
+			"fire_staff": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct"
+				],
+				"class": "healer",
+				"name": "Огненный боевой посох",
+				"slot": "weapon",
+				"special_pool": "healer",
+				"stats": {
+					"attack_speed_pct": 0.04,
+					"damage_pct": 0.14
+				}
+			},
+			"ice_staff": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct"
+				],
+				"class": "healer",
+				"name": "Ледяной боевой посох",
+				"slot": "weapon",
+				"special_pool": "healer",
+				"stats": {
+					"attack_speed_pct": 0.05,
+					"damage_pct": 0.12
+				}
+			},
+			"lance": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct",
+					"hp_pct"
+				],
+				"class": "lancer",
+				"name": "Копьё Латника",
+				"slot": "weapon",
+				"special_pool": "guardian",
+				"stats": {
+					"damage_pct": 0.12,
+					"range_pct": 0.08
+				}
+			},
+			"mace": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"hp_pct",
+					"armor"
+				],
+				"class": "guardian",
+				"name": "Булава Рыцаря",
+				"slot": "weapon",
+				"special": "stun",
+				"special_pool": "guardian",
+				"stats": {
+					"damage_pct": 0.13
+				}
+			},
+			"quiver": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"range_pct",
+					"speed_pct"
+				],
+				"class": "archer",
+				"name": "Колчан Стрелка",
+				"slot": "offhand",
+				"special_pool": "archer",
+				"stats": {
+					"attack_speed_pct": 0.06,
+					"damage_pct": 0.03
+				}
+			},
+			"shield": {
+				"affixes": [
+					"hp_pct",
+					"armor",
+					"damage_pct",
+					"speed_pct"
+				],
+				"class": "guardian",
+				"name": "Щит Рыцаря",
+				"slot": "offhand",
+				"special_pool": "guardian",
+				"stats": {
+					"armor": 0.04,
+					"hp_pct": 0.08
+				}
+			},
+			"staff": {
+				"affixes": [
+					"healing_pct",
+					"attack_speed_pct",
+					"hp_pct"
+				],
+				"class": "healer",
+				"name": "Посох Знахаря",
+				"slot": "weapon",
+				"special": "double_heal",
+				"special_pool": "healer",
+				"stats": {
+					"healing_pct": 0.16
+				}
+			},
+			"sword": {
+				"affixes": [
+					"damage_pct",
+					"attack_speed_pct",
+					"hp_pct",
+					"armor"
+				],
+				"class": "guardian",
+				"name": "Меч Рыцаря",
+				"slot": "weapon",
+				"special": "cleave",
+				"special_pool": "guardian",
+				"stats": {
+					"attack_speed_pct": 0.04,
+					"damage_pct": 0.1
+				}
+			},
+			"totem": {
+				"affixes": [
+					"healing_pct",
+					"attack_speed_pct",
+					"hp_pct"
+				],
+				"class": "healer",
+				"name": "Тотем Знахаря",
+				"slot": "offhand",
+				"special_pool": "healer",
+				"stats": {
+					"healing_pct": 0.08,
+					"hp_pct": 0.05
+				}
+			}
+		},
+		"pity_bosses": 5.0,
+		"rarities": {
+			"blue": {
+				"affixes": 2.0,
+				"boss_weight": 65.0,
+				"color": "#58a6ff",
+				"multiplier": 1.45,
+				"name": "Синее",
+				"price": 18.0,
+				"rank": 2.0,
+				"regular_weight": 10.0
+			},
+			"gray": {
+				"affixes": 0.0,
+				"boss_weight": 0.0,
+				"color": "#a0a7b4",
+				"multiplier": 1.0,
+				"name": "Серое",
+				"price": 3.0,
+				"rank": 0.0,
+				"regular_weight": 60.0
+			},
+			"green": {
+				"affixes": 1.0,
+				"boss_weight": 0.0,
+				"color": "#73d99f",
+				"multiplier": 1.2,
+				"name": "Зелёное",
+				"price": 8.0,
+				"rank": 1.0,
+				"regular_weight": 28.0
+			},
+			"orange": {
+				"affixes": 3.0,
+				"boss_weight": 5.0,
+				"color": "#ff9f43",
+				"multiplier": 2.1,
+				"name": "Оранжевое",
+				"price": 90.0,
+				"rank": 4.0,
+				"regular_weight": 0.0
+			},
+			"purple": {
+				"affixes": 2.0,
+				"boss_weight": 30.0,
+				"color": "#c793ff",
+				"multiplier": 1.75,
+				"name": "Фиолетовое",
+				"price": 40.0,
+				"rank": 3.0,
+				"regular_weight": 2.0
+			}
+		},
+		"regular_drop_chance": 0.12,
+		"smart_loot_chance": 0.7,
+		"special_pools": {
+			"archer": [
+				"piercing",
+				"hunter_mark",
+				"volley",
+				"execute",
+				"knockback"
+			],
+			"guardian": [
+				"cleave",
+				"stun",
+				"retribution",
+				"taunt",
+				"bastion",
+				"last_stand",
+				"sunder",
+				"living_wall"
+			],
+			"healer": [
+				"double_heal",
+				"revive",
+				"cleanse",
+				"life_link",
+				"healing_ring",
+				"last_prayer"
+			],
+			"universal": [
+				"untargetable",
+				"death_charge",
+				"battle_trance",
+				"rift",
+				"echo"
+			]
+		},
+		"specials": {
+			"bastion": {
+				"description": "В начале боя даёт двум ближайшим союзникам щит в 25% от максимального HP владельца.",
+				"name": "Оплот",
+				"shield_ratio": 0.25,
+				"targets": 2.0
+			},
+			"battle_trance": {
+				"attack_speed": 1.4,
+				"description": "При HP ниже 35% даёт +40% скорости атаки и лечит владельца на 15% наносимого урона.",
+				"lifesteal": 0.15,
+				"name": "Боевой транс",
+				"threshold": 0.35
+			},
+			"cleanse": {
+				"description": "Лечение снимает отрицательные эффекты и даёт иммунитет к ним на 1 секунду.",
+				"immunity": 1.0,
+				"name": "Очищение"
+			},
+			"cleave": {
+				"damage_ratio": 0.5,
+				"description": "Атака также наносит 50% урона врагам в радиусе 90 от цели.",
+				"name": "Рассечение",
+				"radius": 90.0
+			},
+			"death_charge": {
+				"description": "После гибели владельца наносит врагам в радиусе 140 урон в 50% от его максимального HP.",
+				"hp_ratio": 0.5,
+				"name": "Посмертный заряд",
+				"radius": 140.0
+			},
+			"double_heal": {
+				"description": "За одно действие лечит двух самых раненых союзников.",
+				"name": "Двойное лечение",
+				"targets": 2.0
+			},
+			"echo": {
+				"description": "Каждая пятая атака или лечение повторяется с эффективностью 50% без запуска нового эха.",
+				"every": 5.0,
+				"name": "Эхо действия",
+				"ratio": 0.5
+			},
+			"execute": {
+				"boss_multiplier": 2.0,
+				"boss_threshold": 0.1,
+				"description": "Добивает обычных врагов с HP ниже 15%; боссам с HP ниже 10% наносит двойной урон.",
+				"name": "Добивание",
+				"normal_threshold": 0.15
+			},
+			"healing_ring": {
+				"description": "Каждые 9 секунд лечит союзников в радиусе 180 на 200% обычного лечения и ускоряет атаки на 15% на 3 секунды.",
+				"haste": 0.15,
+				"haste_duration": 3.0,
+				"heal_multiplier": 2.0,
+				"interval": 9.0,
+				"name": "Кольцо восстановления",
+				"radius": 180.0
+			},
+			"hunter_mark": {
+				"damage_bonus": 0.25,
+				"description": "Каждая четвёртая атака ставит метку на 4 секунды: вся армия наносит цели +25% урона.",
+				"duration": 4.0,
+				"every": 4.0,
+				"name": "Метка охотника"
+			},
+			"knockback": {
+				"boss_delay": 0.3,
+				"delay": 1.0,
+				"description": "Атака отбрасывает обычного врага на 60 и задерживает действие на 1 сек.; боссов не отбрасывает, но задерживает на 0,3 сек.",
+				"distance": 60.0,
+				"name": "Кинетическая стрела"
+			},
+			"last_prayer": {
+				"description": "После гибели владельца союзники восстанавливают 40% HP и получают щит на 15%.",
+				"heal_ratio": 0.4,
+				"name": "Последняя молитва",
+				"shield_ratio": 0.15
+			},
+			"last_stand": {
+				"description": "Раз за бой смертельный удар оставляет 1 HP и даёт неуязвимость на 2 секунды.",
+				"duration": 2.0,
+				"name": "Последний рубеж"
+			},
+			"life_link": {
+				"description": "Каждые 12 секунд связывает двух раненых союзников на 5 секунд, распределяя их урон поровну.",
+				"duration": 5.0,
+				"interval": 12.0,
+				"name": "Живая связь",
+				"share": 0.5
+			},
+			"living_wall": {
+				"description": "Пока владелец неподвижен, союзники позади в радиусе 140 получают на 20% меньше урона.",
+				"name": "Живая стена",
+				"radius": 140.0,
+				"reduction": 0.2
+			},
+			"piercing": {
+				"description": "Стрела поражает ещё двух врагов позади цели с уроном 70% и 40%.",
+				"name": "Пронзающие стрелы",
+				"ratios": [
+					0.7,
+					0.4
+				]
+			},
+			"retribution": {
+				"description": "Возвращает 35% урона ближней атаки до применения брони.",
+				"name": "Возмездие",
+				"ratio": 0.35
+			},
+			"revive": {
+				"delay": 2.0,
+				"description": "Раз за бой первый погибший союзник возрождается через 2 секунды с 35% HP, если армия не уничтожена.",
+				"hp_ratio": 0.35,
+				"name": "Возвращение души"
+			},
+			"rift": {
+				"boss_slow": 0.175,
+				"damage_bonus": 0.2,
+				"description": "Каждая пятая атака создаёт зону на 5 секунд: враги получают +20% урона и замедляются на 35%; боссы замедляются вдвое слабее.",
+				"duration": 5.0,
+				"every": 5.0,
+				"name": "Разлом",
+				"radius": 90.0,
+				"slow": 0.35
+			},
+			"stun": {
+				"boss_duration": 0.35,
+				"description": "Каждая четвёртая атака оглушает цель на 1 сек.; боссы — на 0,35 сек.",
+				"duration": 1.0,
+				"every": 4.0,
+				"name": "Оглушение"
+			},
+			"sunder": {
+				"description": "Атаки снижают броню цели на 6%, суммируясь до четырёх раз.",
+				"max_stacks": 4.0,
+				"name": "Сокрушение",
+				"reduction": 0.06
+			},
+			"taunt": {
+				"boss_duration": 1.0,
+				"description": "Каждые 8 секунд заставляет врагов в радиусе 200 атаковать владельца на 2 сек.; боссы — на 1 сек.",
+				"duration": 2.0,
+				"interval": 8.0,
+				"name": "Провокация",
+				"radius": 200.0
+			},
+			"untargetable": {
+				"description": "Противники игнорируют владельца, пока жив хотя бы один другой союзник.",
+				"name": "Скрытность"
+			},
+			"volley": {
+				"damage_ratio": 0.8,
+				"description": "Каждые 10 секунд выпускает три взрывные стрелы по скоплениям врагов, нанося 80% урона по площади.",
+				"interval": 10.0,
+				"name": "Разрывной залп",
+				"radius": 60.0,
+				"shots": 3.0
+			}
 		}
 	},
 	"progression": {
@@ -164,6 +872,7 @@
 		"speed_growth": 0.02,
 		"xp_base": 80.0,
 		"xp_gain_multiplier": 0.25,
+		"xp_run_decay": 0.75,
 		"xp_step": 60.0
 	},
 	"run": {
@@ -209,7 +918,6 @@
 		]
 	},
 	"run_scaling": {
-		"enemy_count_multiplier": 3.0,
 		"enemy_levels_per_run": 3.0,
 		"extra_enemies_per_run": 2.0,
 		"max_enemy_level": 100.0,
@@ -233,6 +941,418 @@
 			"gold": 0.0,
 			"guardian": 35.0,
 			"healer": 25.0
+		}
+	},
+	"spell_shop": {
+		"hand_size": 5.0,
+		"offers": 4.0
+	},
+	"spells": {
+		"armor_1": {
+			"amount": 0.08,
+			"color": "#58a6ff",
+			"description": "+8% брони союзникам до конца волны.",
+			"effect": "armor",
+			"name": "Тяжёлая колода I",
+			"price": 8.0,
+			"short": "Б1",
+			"type": "passive"
+		},
+		"armor_2": {
+			"amount": 0.16,
+			"color": "#58a6ff",
+			"description": "+16% брони союзникам до конца волны.",
+			"effect": "armor",
+			"name": "Тяжёлая колода II",
+			"price": 14.0,
+			"short": "Б2",
+			"type": "passive"
+		},
+		"armor_3": {
+			"amount": 0.24,
+			"color": "#58a6ff",
+			"description": "+24% брони союзникам до конца волны.",
+			"effect": "armor",
+			"name": "Тяжёлая колода III",
+			"price": 22.0,
+			"short": "Б3",
+			"type": "passive"
+		},
+		"burst": {
+			"color": "#ef6a6a",
+			"damage": 90.0,
+			"description": "90 урона по области. Ранит и союзников, и врагов.",
+			"effect": "burst",
+			"name": "Большой взрыв",
+			"price": 35.0,
+			"radius": 125.0,
+			"short": "ВЗ",
+			"type": "target"
+		},
+		"crit_1": {
+			"chance": 0.15,
+			"color": "#ef6a6a",
+			"description": "15% шанс критического урона ×1.75 у союзников.",
+			"effect": "critical",
+			"multiplier": 1.75,
+			"name": "Красная карта I",
+			"price": 10.0,
+			"short": "К1",
+			"type": "passive"
+		},
+		"crit_2": {
+			"chance": 0.3,
+			"color": "#ef6a6a",
+			"description": "30% шанс критического урона ×2 у союзников.",
+			"effect": "critical",
+			"multiplier": 2.0,
+			"name": "Красная карта II",
+			"price": 18.0,
+			"short": "К2",
+			"type": "passive"
+		},
+		"crit_3": {
+			"chance": 0.45,
+			"color": "#ef6a6a",
+			"description": "45% шанс критического урона ×2.25 у союзников.",
+			"effect": "critical",
+			"multiplier": 2.25,
+			"name": "Красная карта III",
+			"price": 28.0,
+			"short": "К3",
+			"type": "passive"
+		},
+		"dome": {
+			"color": "#58a6ff",
+			"description": "8 сек. снижает урон любых юнитов внутри на 45%.",
+			"duration": 8.0,
+			"effect": "dome",
+			"name": "Купол крупье",
+			"price": 25.0,
+			"radius": 120.0,
+			"reduction": 0.45,
+			"short": "КУ",
+			"type": "target"
+		},
+		"fire_wall": {
+			"color": "#ef6a6a",
+			"description": "9 сек. наносит 16 урона/сек. всем проходящим юнитам.",
+			"dps": 16.0,
+			"duration": 9.0,
+			"effect": "fire_wall",
+			"height": 200.0,
+			"name": "Стена огня",
+			"price": 28.0,
+			"short": "ОГ",
+			"type": "target",
+			"width": 36.0
+		},
+		"freeze_all": {
+			"color": "#58a6ff",
+			"description": "Все враги замирают на 3 секунды.",
+			"duration": 3.0,
+			"effect": "freeze_all",
+			"name": "Стоп-кран",
+			"price": 28.0,
+			"short": "СТ",
+			"type": "instant"
+		},
+		"gravity": {
+			"color": "#c793ff",
+			"description": "6 сек. стягивает юнитов к центру и замедляет их на 40%.",
+			"duration": 6.0,
+			"effect": "gravity",
+			"name": "Гравитационная рулетка",
+			"price": 28.0,
+			"pull": 90.0,
+			"radius": 135.0,
+			"short": "ГР",
+			"slow": 0.6,
+			"type": "target"
+		},
+		"haste_1": {
+			"color": "#80ed99",
+			"description": "Скорость атаки союзников ×1.2 до конца волны.",
+			"effect": "attack_speed",
+			"multiplier": 1.2,
+			"name": "Быстрая раздача I",
+			"price": 10.0,
+			"short": "С1",
+			"type": "passive"
+		},
+		"haste_2": {
+			"color": "#80ed99",
+			"description": "Скорость атаки союзников ×1.4 до конца волны.",
+			"effect": "attack_speed",
+			"multiplier": 1.4,
+			"name": "Быстрая раздача II",
+			"price": 16.0,
+			"short": "С2",
+			"type": "passive"
+		},
+		"haste_3": {
+			"color": "#80ed99",
+			"description": "Скорость атаки союзников ×1.65 до конца волны.",
+			"effect": "attack_speed",
+			"multiplier": 1.65,
+			"name": "Быстрая раздача III",
+			"price": 25.0,
+			"short": "С3",
+			"type": "passive"
+		},
+		"heal_area": {
+			"amount": 55.0,
+			"color": "#73d99f",
+			"description": "Лечит всех юнитов в области на 55 HP, включая врагов.",
+			"effect": "heal_area",
+			"name": "Лечение области",
+			"price": 25.0,
+			"radius": 125.0,
+			"short": "ЛО",
+			"type": "target"
+		},
+		"healing_2": {
+			"color": "#73d99f",
+			"description": "Эффективность лечения союзников ×2 до конца волны.",
+			"effect": "healing",
+			"multiplier": 2.0,
+			"name": "Лечение ×2",
+			"price": 12.0,
+			"short": "H2",
+			"type": "passive"
+		},
+		"healing_3": {
+			"color": "#73d99f",
+			"description": "Эффективность лечения союзников ×3 до конца волны.",
+			"effect": "healing",
+			"multiplier": 3.0,
+			"name": "Лечение ×3",
+			"price": 20.0,
+			"short": "H3",
+			"type": "passive"
+		},
+		"healing_4": {
+			"color": "#73d99f",
+			"description": "Эффективность лечения союзников ×4 до конца волны.",
+			"effect": "healing",
+			"multiplier": 4.0,
+			"name": "Лечение ×4",
+			"price": 30.0,
+			"short": "H4",
+			"type": "passive"
+		},
+		"ice": {
+			"color": "#58a6ff",
+			"description": "7 сек. замедляет всех на 55%; первые 3 врага замораживаются на 1.5 сек.",
+			"duration": 7.0,
+			"effect": "ice",
+			"freeze_count": 3.0,
+			"freeze_duration": 1.5,
+			"name": "Ледяная ставка",
+			"price": 28.0,
+			"radius": 120.0,
+			"short": "ЛС",
+			"slow": 0.45,
+			"type": "target"
+		},
+		"lightning": {
+			"color": "#f2cc60",
+			"damage": 42.0,
+			"description": "6 молний поражают случайных юнитов, включая союзников. Урон 42.",
+			"effect": "lightning",
+			"name": "Молнии",
+			"price": 24.0,
+			"short": "М",
+			"strikes": 6.0,
+			"type": "instant"
+		},
+		"loot_boost": {
+			"color": "#f2cc60",
+			"description": "+50% к количеству добычи за эту волну.",
+			"effect": "loot",
+			"name": "Богатый лут",
+			"price": 18.0,
+			"quantity": 0.5,
+			"short": "Л",
+			"type": "passive"
+		},
+		"meteor": {
+			"color": "#ef6a6a",
+			"damage": 75.0,
+			"delay": 1.0,
+			"description": "Через 1 сек. наносит 75 урона обеим сторонам и поджигает землю.",
+			"effect": "meteor",
+			"fire_dps": 10.0,
+			"fire_duration": 5.0,
+			"name": "Метеоритный джекпот",
+			"price": 42.0,
+			"radius": 115.0,
+			"short": "МД",
+			"type": "target"
+		},
+		"poison": {
+			"armor_break": 0.12,
+			"color": "#73d99f",
+			"description": "8 сек.: 7 урона/сек. и −12% брони всем юнитам в облаке.",
+			"dps": 7.0,
+			"duration": 8.0,
+			"effect": "poison",
+			"name": "Ядовитый тотализатор",
+			"price": 26.0,
+			"radius": 110.0,
+			"short": "ЯД",
+			"type": "target"
+		},
+		"polymorph": {
+			"boss_stat_multiplier": 0.7,
+			"color": "#c793ff",
+			"count": 3.0,
+			"description": "До 3 случайных врагов на 5 сек. превращаются в Роевиков. Боссы не превращаются: их характеристики снижаются на 30%.",
+			"duration": 5.0,
+			"effect": "polymorph",
+			"name": "Смена дилера",
+			"price": 30.0,
+			"short": "СД",
+			"type": "instant"
+		},
+		"rage": {
+			"attack_speed": 1.4,
+			"color": "#ef6a6a",
+			"damage": 1.5,
+			"description": "На 8 сек.: урон ×1.5, скорость атаки ×1.4 и передвижения ×1.25 у союзников.",
+			"duration": 8.0,
+			"effect": "rage",
+			"name": "Ярость армии",
+			"price": 22.0,
+			"short": "Я",
+			"speed": 1.25,
+			"type": "instant"
+		},
+		"revive_1": {
+			"color": "#73d99f",
+			"count": 1.0,
+			"description": "Воскрешает 1 случайного павшего союзника с 40% HP.",
+			"effect": "revive",
+			"health": 0.4,
+			"name": "Второй шанс I",
+			"price": 18.0,
+			"short": "В1",
+			"type": "instant"
+		},
+		"revive_2": {
+			"color": "#73d99f",
+			"count": 2.0,
+			"description": "Воскрешает 2 случайных павших союзников с 40% HP.",
+			"effect": "revive",
+			"health": 0.4,
+			"name": "Второй шанс II",
+			"price": 30.0,
+			"short": "В2",
+			"type": "instant"
+		},
+		"revive_3": {
+			"color": "#73d99f",
+			"count": 3.0,
+			"description": "Воскрешает 3 случайных павших союзников с 40% HP.",
+			"effect": "revive",
+			"health": 0.4,
+			"name": "Второй шанс III",
+			"price": 45.0,
+			"short": "В3",
+			"type": "instant"
+		},
+		"shuffle": {
+			"color": "#c793ff",
+			"description": "Телепортирует врагов в случайные точки их половины и сбивает атаки.",
+			"effect": "shuffle",
+			"name": "Перемешивание",
+			"price": 18.0,
+			"short": "ПК",
+			"stun": 0.6,
+			"type": "instant"
+		},
+		"summon_3": {
+			"color": "#58a6ff",
+			"count": 3.0,
+			"description": "Мгновенно призывает 3 случайных союзников. Выжившие остаются в армии.",
+			"effect": "summon",
+			"name": "Призыв 3",
+			"price": 20.0,
+			"short": "П3",
+			"type": "instant"
+		},
+		"summon_5": {
+			"color": "#58a6ff",
+			"count": 5.0,
+			"description": "Мгновенно призывает 5 случайных союзников. Выжившие остаются в армии.",
+			"effect": "summon",
+			"name": "Призыв 5",
+			"price": 32.0,
+			"short": "П5",
+			"type": "instant"
+		},
+		"summon_8": {
+			"color": "#58a6ff",
+			"count": 8.0,
+			"description": "Мгновенно призывает 8 случайных союзников. Выжившие остаются в армии.",
+			"effect": "summon",
+			"name": "Призыв 8",
+			"price": 50.0,
+			"short": "П8",
+			"type": "instant"
+		},
+		"summon_lancer": {
+			"color": "#a0a7b4",
+			"count": 1.0,
+			"description": "Призывает Латника — копейщика с сильной атакой. Выживший остаётся в армии.",
+			"effect": "summon_unit",
+			"name": "Призыв Латника",
+			"price": 24.0,
+			"short": "ЛТ",
+			"type": "instant",
+			"unit_id": "lancer"
+		},
+		"wall": {
+			"color": "#a0a7b4",
+			"description": "12 сек. преграждает путь: юниты обеих армий обходят её.",
+			"duration": 12.0,
+			"effect": "wall",
+			"height": 210.0,
+			"name": "Стена",
+			"price": 28.0,
+			"short": "ЩТ",
+			"type": "target",
+			"width": 38.0
+		},
+		"xp_2": {
+			"color": "#c793ff",
+			"description": "Опыт союзников ×2 до конца волны.",
+			"effect": "experience",
+			"multiplier": 2.0,
+			"name": "Опыт ×2",
+			"price": 12.0,
+			"short": "X2",
+			"type": "passive"
+		},
+		"xp_3": {
+			"color": "#c793ff",
+			"description": "Опыт союзников ×3 до конца волны.",
+			"effect": "experience",
+			"multiplier": 3.0,
+			"name": "Опыт ×3",
+			"price": 20.0,
+			"short": "X3",
+			"type": "passive"
+		},
+		"xp_4": {
+			"color": "#c793ff",
+			"description": "Опыт союзников ×4 до конца волны.",
+			"effect": "experience",
+			"multiplier": 4.0,
+			"name": "Опыт ×4",
+			"price": 30.0,
+			"short": "X4",
+			"type": "passive"
 		}
 	},
 	"symbols": {
@@ -265,7 +1385,7 @@
 		"guardian": {
 			"color": "#58a6ff",
 			"effect": "unit",
-			"name": "Страж",
+			"name": "Рыцарь",
 			"short": "Щ"
 		},
 		"healer": {
@@ -280,6 +1400,18 @@
 		"result_delay": 0.8,
 		"spin_column_delay": 0.14,
 		"spin_seconds": 0.85
+	},
+	"wave_history": {
+		"4": [
+			{
+				"comment": "",
+				"enemies": {
+					"armored": 1.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-07 12:10:12"
+			}
+		]
 	},
 	"waves": [
 		{
@@ -305,9 +1437,16 @@
 			"wave": 3.0
 		},
 		{
+			"comment": "Тестирую инструмент ",
 			"enemies": {
-				"armored": 1.0,
-				"swarmer": 3.0
+				"armored": 1,
+				"casino_king": 1,
+				"collector": 1,
+				"colossus": 1,
+				"enemy_archer": 1,
+				"juggernaut": 1,
+				"runner": 1,
+				"swarmer": 3
 			},
 			"reward": 42.0,
 			"wave": 4.0

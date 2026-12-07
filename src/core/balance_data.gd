@@ -3,6 +3,7 @@ extends RefCounted
 
 static var _cache: Dictionary = {}
 static var _defaults: Dictionary = {}
+static var save_path: String = "res://data/balance.json"
 
 static func get_data() -> Dictionary:
 	if _cache.is_empty():
@@ -31,12 +32,41 @@ static func reset_to_defaults() -> void:
 	_cache = _defaults.duplicate(true)
 
 static func save_to_disk() -> bool:
-	var file := FileAccess.open("res://data/balance.json", FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify(get_data(), "\t"))
+	file.close()
 	_defaults = get_data().duplicate(true)
 	return true
+
+static func save_units_csv(path: String = "res://data/units.csv") -> bool:
+	var keys: Dictionary = {}
+	for section in ["allies", "enemies"]:
+		for unit in get_data()[section].values():
+			for key in unit:
+				keys[key] = true
+	var columns: Array = keys.keys()
+	columns.sort()
+	var rows: Array = ["side,id," + ",".join(columns)]
+	for section in ["allies", "enemies"]:
+		var side := "ally" if section == "allies" else "enemy"
+		for unit_id in get_data()[section]:
+			var unit: Dictionary = get_data()[section][unit_id]
+			var cells: Array = [_csv_cell(side), _csv_cell(unit_id)]
+			for key in columns:
+				cells.append(_csv_cell(unit.get(key, "")))
+			rows.append(",".join(cells))
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string("\uFEFF" + "\n".join(rows) + "\n")
+	file.close()
+	return true
+
+static func _csv_cell(value: Variant) -> String:
+	var text := str(value).replace("\"", "\"\"")
+	return "\"%s\"" % text
 
 static func reload() -> void:
 	_cache.clear()
@@ -55,3 +85,53 @@ static func wave_data(wave: int) -> Dictionary:
 
 static func wave_reward(wave: int) -> int:
 	return roundi(float(wave_data(wave)["reward"]) * float(get_data()["run"]["reward_multiplier"]))
+
+static func wave_snapshot(wave: int) -> Dictionary:
+	var info := wave_data(wave)
+	return {"enemies": info["enemies"].duplicate(true), "comment": str(info.get("comment", ""))}
+
+static func wave_history(wave: int) -> Array:
+	var history: Dictionary = get_data().get("wave_history", {})
+	return history.get(str(wave), []).duplicate(true)
+
+static func save_wave_configuration(wave: int, enemies: Dictionary, comment: String, previous: Dictionary = {}) -> bool:
+	if not previous.is_empty():
+		var history := _editable_wave_history(wave)
+		history.push_front({
+			"enemies": previous.get("enemies", {}).duplicate(true),
+			"comment": str(previous.get("comment", "")),
+			"saved_at": Time.get_datetime_string_from_system(false, true)
+		})
+		while history.size() > 5:
+			history.pop_back()
+	var normalized: Dictionary = {}
+	for unit_id in enemies:
+		var count := maxi(0, int(enemies[unit_id]))
+		if count > 0:
+			normalized[unit_id] = count
+	wave_data(wave)["enemies"] = normalized
+	wave_data(wave)["comment"] = comment
+	return save_to_disk()
+
+static func restore_wave_configuration(wave: int, index: int) -> bool:
+	var history := _editable_wave_history(wave)
+	if index < 0 or index >= history.size():
+		return false
+	var selected: Dictionary = history[index].duplicate(true)
+	var current := wave_snapshot(wave)
+	current["saved_at"] = Time.get_datetime_string_from_system(false, true)
+	history.remove_at(index)
+	history.push_front(current)
+	while history.size() > 5:
+		history.pop_back()
+	wave_data(wave)["enemies"] = selected.get("enemies", {}).duplicate(true)
+	wave_data(wave)["comment"] = str(selected.get("comment", ""))
+	return save_to_disk()
+
+static func _editable_wave_history(wave: int) -> Array:
+	var data := get_data()
+	if not data.has("wave_history"):
+		data["wave_history"] = {}
+	if not data["wave_history"].has(str(wave)):
+		data["wave_history"][str(wave)] = []
+	return data["wave_history"][str(wave)]

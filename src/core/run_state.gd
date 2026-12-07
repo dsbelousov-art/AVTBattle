@@ -17,6 +17,15 @@ var reroll_used: bool = false
 var inherited_army: Array = []
 var army_roster: Array = []
 var final_army: Array = []
+var backpack: Array = []
+var pending_loot: Array = []
+var loot_report: Dictionary = {}
+var battle_loot_bonuses: Dictionary = {}
+var next_item_uid: int = 1
+var legendary_pity: int = 0
+var loot_return: String = "result"
+var spell_hand: Array = []
+var next_spell_uid: int = 1
 
 func start_run(requested_seed: int = 0) -> void:
 	var data := BalanceData.get_data()
@@ -36,6 +45,15 @@ func start_run(requested_seed: int = 0) -> void:
 	inherited_army = data["run"]["starting_army"].duplicate()
 	army_roster = data["run"]["starting_army"].duplicate()
 	final_army = []
+	backpack = []
+	pending_loot = []
+	loot_report = {}
+	battle_loot_bonuses = {"quantity": 0.0, "quality": 1.0, "sale": 1.0}
+	next_item_uid = 1
+	legendary_pity = 0
+	loot_return = "result"
+	spell_hand = []
+	next_spell_uid = 1
 	seed = Services.rng().start_run(requested_seed)
 	Services.events().gold_changed.emit(gold)
 	Services.events().wave_changed.emit(wave)
@@ -99,6 +117,8 @@ func record_wave(result: BattleResult, reward_delta: int) -> void:
 		"reward_delta": reward_delta,
 		"survivors": result.surviving_allies,
 		"enemies_left": result.remaining_enemies,
+		"loot_count": pending_loot.size(),
+		"equipment_lost": int(loot_report.get("lost", []).size()),
 		"reason": result.reason
 	})
 
@@ -109,6 +129,20 @@ func advance_wave() -> void:
 	wave += 1
 	reset_wave()
 	Services.events().wave_changed.emit(wave)
+
+func normalize_army() -> void:
+	for index in range(army_roster.size()):
+		if army_roster[index] is String:
+			var unit_id: String = army_roster[index]
+			army_roster[index] = {
+				"id": unit_id,
+				"hp": float(BalanceData.ally_data(unit_id)["hp"]),
+				"level": 1,
+				"experience": 0.0,
+				"equipment": {}
+			}
+		elif army_roster[index] is Dictionary and not army_roster[index].has("equipment"):
+			army_roster[index]["equipment"] = {}
 
 func serialize() -> Dictionary:
 	return {
@@ -128,5 +162,14 @@ func serialize() -> Dictionary:
 		"won": won,
 		"inherited_army": inherited_army.duplicate(true),
 		"army_roster": army_roster.duplicate(true),
-		"final_army": final_army.duplicate(true)
+		"final_army": final_army.duplicate(true),
+		"backpack": backpack.duplicate(true),
+		"pending_loot": pending_loot.duplicate(),
+		"loot_report": loot_report.duplicate(true),
+		"battle_loot_bonuses": battle_loot_bonuses.duplicate(true),
+		"next_item_uid": next_item_uid,
+		"legendary_pity": legendary_pity,
+		"loot_return": loot_return,
+		"spell_hand": spell_hand.duplicate(true),
+		"next_spell_uid": next_spell_uid
 	}

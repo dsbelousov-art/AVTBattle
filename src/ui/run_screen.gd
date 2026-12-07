@@ -10,14 +10,21 @@ var _summon_system := SummonSystem.new()
 var _wave_system := WaveSystem.new()
 var _bet_system := BetSystem.new()
 var _army_save := ArmySaveSystem.new()
+var _loot_system := LootSystem.new()
+var _magic := MagicSystem.new(false)
 var _hud: PanelContainer
 var _bet_panel: PanelContainer
 var _reel_grid: Control
 var _field: Control
+var _audio: BattleAudio
+var _spell_hand: SpellHand
 var _spin_button: Button
 var _fight_button: Button
+var _wave_edit_button: Button
+var _wave_editor: WaveEditor
 var _reroll_buttons: Array = []
 var _continue_button: Button
+var _backpack_button: Button
 var _spins_label: Label
 var _event_label: Label
 var _allies: Array = []
@@ -28,6 +35,7 @@ var _reroll_new_lines: Array = []
 var _battle: BattleSystem
 var _battle_result: BattleResult
 var _battle_active: bool = false
+var _awaiting_spell_target: bool = false
 var _accumulator: float = 0.0
 var _phase: String = "bet"
 var _events: Array = []
@@ -35,6 +43,7 @@ var _events: Array = []
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
+	RunState.normalize_army()
 	_allies = _summon_system.create_allies(RunState.army_roster)
 	_enemies = _wave_system.create_enemies(RunState.wave, RunState.run_number)
 	_field.set_units(_allies, _enemies)
@@ -51,6 +60,8 @@ func _ready() -> void:
 		_add_log("%s: %d бойцов." % [source, _allies.size()])
 
 func _build_ui() -> void:
+	_audio = BattleAudio.new()
+	add_child(_audio)
 	var background := ColorRect.new()
 	background.color = UITheme.BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -121,6 +132,11 @@ func _build_ui() -> void:
 	scout.add_child(scout_content)
 	var scout_title := UITheme.label("РАЗВЕДКА  •  ПРОТИВНИК ИЗВЕСТЕН ДО СТАВКИ", 13, UITheme.RED)
 	scout_content.add_child(scout_title)
+	_wave_edit_button = UITheme.button("ИЗМЕНИТЬ СОСТАВ ВОЛНЫ", UITheme.GOLD)
+	_wave_edit_button.custom_minimum_size.y = 36
+	_wave_edit_button.add_theme_font_size_override("font_size", 13)
+	_wave_edit_button.pressed.connect(_open_wave_editor)
+	scout_content.add_child(_wave_edit_button)
 	var scout_text := UITheme.label("", 15)
 	scout_text.name = "Text"
 	scout_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -130,7 +146,12 @@ func _build_ui() -> void:
 	scout_special.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scout_content.add_child(scout_special)
 	_field = BattleFieldScene.instantiate()
+	_field.spell_dropped.connect(_on_spell_dropped)
 	right.add_child(_field)
+	_spell_hand = SpellHand.new()
+	_spell_hand.spell_requested.connect(_on_spell_requested)
+	_spell_hand.spell_targeting_started.connect(_on_spell_targeting_started)
+	right.add_child(_spell_hand)
 	_bet_panel = BetPanelScene.instantiate()
 	_bet_panel.bet_selected.connect(_on_bet_selected)
 	right.add_child(_bet_panel)
@@ -141,6 +162,9 @@ func _build_ui() -> void:
 	_event_label.custom_minimum_size.y = 48
 	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_content.add_child(_event_label)
+	_backpack_button = UITheme.button("РЮКЗАК", UITheme.BLUE)
+	_backpack_button.pressed.connect(_open_backpack)
+	log_content.add_child(_backpack_button)
 	_continue_button = UITheme.button("ПРОДОЛЖИТЬ", UITheme.GREEN)
 	_continue_button.visible = false
 	_continue_button.pressed.connect(_continue)
@@ -164,6 +188,25 @@ func _update_scout() -> void:
 		parts.append("%d× %s Ур.%d (%d HP)" % [group["count"], group["name"], group["level"], group["hp"]])
 	text.text = "  •  ".join(parts) + "     |     Награда: %d" % BalanceData.wave_reward(RunState.wave)
 	special.text = _wave_system.special_description(RunState.wave, RunState.run_number)
+
+func _can_edit_wave() -> bool:
+	return _phase in ["bet", "spin"] and _pending_result == null and RunState.spins_left == int(BalanceData.get_data()["run"]["spins_per_wave"])
+
+func _open_wave_editor() -> void:
+	if not _can_edit_wave() or _wave_editor != null:
+		return
+	_wave_editor = WaveEditor.new()
+	_wave_editor.wave = RunState.wave
+	_wave_editor.run_number = RunState.run_number
+	_wave_editor.composition_changed.connect(_refresh_wave_enemies)
+	_wave_editor.tree_exiting.connect(func() -> void: _wave_editor = null)
+	add_child(_wave_editor)
+	_wave_editor.popup_centered(Vector2i(760, 720))
+
+func _refresh_wave_enemies() -> void:
+	_enemies = _wave_system.create_enemies(RunState.wave, RunState.run_number)
+	_field.set_units(_allies, _enemies)
+	_update_scout()
 
 func _on_bet_selected(stake: int) -> void:
 	if _phase != "bet" or not RunState.choose_bet(stake):
@@ -260,9 +303,18 @@ func _start_battle() -> void:
 		return
 	_phase = "battle"
 	RunState.spins_left = 0
+	RunState.battle_loot_bonuses = _loot_system.army_bonuses_from_units(_allies)
+	for entry in RunState.spell_hand:
+		var data := MagicSystem.spell_data(str(entry["id"]))
+		if data.get("effect", "") == "loot":
+			RunState.battle_loot_bonuses["quantity"] = float(RunState.battle_loot_bonuses["quantity"]) + float(data["quantity"])
 	_battle = BattleSystem.new()
 	_battle.setup(_allies, _enemies, RunState.damage_bonus)
+	_magic.apply_passives(_battle)
+	_audio.start_battle(_battle)
+	_field.set_battle(_battle)
 	_battle_active = true
+	_awaiting_spell_target = false
 	_accumulator = 0.0
 	_field.show_message("")
 	_hud.set_status("АВТОБОЙ", UITheme.RED)
@@ -272,21 +324,30 @@ func _start_battle() -> void:
 func _process(delta: float) -> void:
 	if not _battle_active or _battle == null:
 		return
-	_accumulator += delta
+	_accumulator += delta * _battle_time_scale()
 	var tick := float(BalanceData.get_data()["battle"]["tick_seconds"])
 	while _accumulator >= tick and not _battle.finished:
 		_battle.step(tick)
 		_accumulator -= tick
 		for event in _battle.drain_events():
 			_field.handle_event(event)
+			_audio.handle_event(event)
 			if event["kind"] != "attack":
 				_add_log(event["text"])
+	_field.set_rifts(_battle.rifts)
 	_field.sync_units()
 	if _battle.finished:
 		_battle_active = false
+		_audio.finish_battle(_battle.victory)
 		_battle_result = _battle.get_result()
 		_phase = "resolving"
+		_awaiting_spell_target = false
+		_refresh_controls()
 		_finish_after_delay()
+
+func _battle_time_scale() -> float:
+	var battle: Dictionary = BalanceData.get_data()["battle"]
+	return float(battle["spell_targeting_time_scale"]) if _awaiting_spell_target else float(battle["time_scale"])
 
 func _finish_after_delay() -> void:
 	await get_tree().create_timer(float(BalanceData.get_data()["timing"]["result_delay"])).timeout
@@ -299,11 +360,13 @@ func _resolve_battle() -> void:
 	var reward := int(BalanceData.wave_reward(RunState.wave))
 	var gold_delta := _bet_system.resolve(RunState.stake, RunState.multiplier, reward, _battle_result.victory)
 	RunState.add_gold(gold_delta)
+	_loot_system.resolve_after_battle(_allies, _battle.enemies)
+	_magic.finish_wave()
 	RunState.record_wave(_battle_result, gold_delta)
 	RunState.finished = RunState.should_end_run(_battle_result.victory, _battle_result.surviving_allies) or RunState.wave == 10
 	if RunState.wave == 10:
 		RunState.won = _battle_result.victory
-	RunState.army_roster = _army_save.save_army(_allies, RunState.run_number)
+	RunState.army_roster = _army_save.save_army(_allies, RunState.run_number, RunState.backpack, RunState.next_item_uid, RunState.legendary_pity)
 	if RunState.finished:
 		RunState.final_army = RunState.army_roster.duplicate(true)
 	var result_text := "ПОБЕДА" if _battle_result.victory else "ПОРАЖЕНИЕ"
@@ -314,26 +377,50 @@ func _resolve_battle() -> void:
 		_add_log("Победа: залог возвращён, выигрыш начислен. Всего +%d золота." % gold_delta)
 	else:
 		_add_log("%s. Забег окончен; залог сгорел." % _battle_result.reason)
-	_continue_button.text = "К ИТОГАМ ЗАБЕГА" if RunState.finished else "В МАГАЗИН  •  НАСТРОИТЬ ЛЕНТУ"
+	_add_log("Добыча: %d • сохранено вещей погибших: %d • потеряно: %d" % [RunState.pending_loot.size(), RunState.loot_report["recovered"].size(), RunState.loot_report["lost"].size()])
+	_continue_button.text = "РАСПРЕДЕЛИТЬ ЛУТ  •  %d" % RunState.pending_loot.size()
 	_continue_button.visible = true
-	if RunState.won and RunState.wave == 10 and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"]):
-		_continue_button.visible = false
-		_add_log("Уровень пройден. Следующий забег начинается автоматически.")
-		_auto_next_run()
 	_refresh_controls()
 
-func _auto_next_run() -> void:
-	await get_tree().create_timer(float(BalanceData.get_data()["timing"]["result_delay"]) * 2.0).timeout
-	if _phase == "result" and RunState.won and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"]):
-		GameState.start_new_run()
+func _on_spell_targeting_started(index: int) -> void:
+	if _phase != "battle" or index < 0 or index >= RunState.spell_hand.size():
+		return
+	_awaiting_spell_target = true
+	var data := MagicSystem.spell_data(str(RunState.spell_hand[index]["id"]))
+	_hud.set_status("ВЫБЕРИТЕ ОБЛАСТЬ  •  %.2f×" % _battle_time_scale(), UITheme.GOLD)
+	_add_log("Перетащите «%s» на нужную область поля. Бой замедлен." % data["name"])
+
+func _on_spell_requested(index: int) -> void:
+	if _phase != "battle" or index < 0 or index >= RunState.spell_hand.size():
+		return
+	var data := MagicSystem.spell_data(str(RunState.spell_hand[index]["id"]))
+	if data.get("type", "") == "target":
+		_on_spell_targeting_started(index)
+		return
+	_awaiting_spell_target = false
+	_cast_spell(index)
+
+func _on_spell_dropped(index: int, logical_position: Vector2) -> void:
+	if _phase == "battle":
+		_awaiting_spell_target = false
+		_cast_spell(index, logical_position)
+
+func _cast_spell(index: int, target: Vector2 = Vector2.INF) -> void:
+	var result := _magic.use_spell(index, _battle, target)
+	_add_log(result["message"])
+	if result["success"]:
+		_hud.set_status("ЗАКЛИНАНИЕ ПРИМЕНЕНО", UITheme.GOLD)
+	else:
+		_hud.set_status("КАРТА СОХРАНЕНА", UITheme.RED)
+	_refresh_controls()
 
 func _continue() -> void:
-	if _phase != "result":
-		return
-	if RunState.finished:
-		GameState.show_game_over()
-	else:
-		GameState.show_shop()
+	if _phase == "result":
+		GameState.show_loot()
+
+func _open_backpack() -> void:
+	if _phase == "bet":
+		GameState.show_loot(true)
 
 func _refresh_controls() -> void:
 	_spins_label.text = "СПИНЫ  %d / %d" % [RunState.spins_left, int(BalanceData.get_data()["run"]["spins_per_wave"])]
@@ -349,6 +436,11 @@ func _refresh_controls() -> void:
 		reroll.disabled = _phase != "spin" or RunState.reroll_used or RunState.spins_left == int(BalanceData.get_data()["run"]["spins_per_wave"])
 		reroll.tooltip_text = "Докрутка уже использована в этой волне" if RunState.reroll_used else "Перекрутить три ячейки этой колонки"
 	_bet_panel.visible = _phase == "bet"
+	_wave_edit_button.visible = _can_edit_wave()
+	_spell_hand.set_battle_active(_phase == "battle" and _battle_active)
+	_field.accept_spell_drops = _phase == "battle" and _battle_active
+	_backpack_button.visible = _phase == "bet"
+	_backpack_button.text = "РЮКЗАК  •  %d" % RunState.backpack.size()
 
 func _add_log(text: String) -> void:
 	_events.append(text)

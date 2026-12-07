@@ -18,8 +18,15 @@ func show_run() -> void:
 func show_shop() -> void:
 	_change_scene("res://scenes/screens/shop_screen.tscn")
 
+func show_loot(manage_from_run: bool = false) -> void:
+	RunState.loot_return = "run" if manage_from_run else "result"
+	_change_scene("res://scenes/screens/loot_screen.tscn")
+
 func show_game_over() -> void:
 	_change_scene("res://scenes/screens/game_over_screen.tscn")
+
+func save_progress() -> void:
+	meta_save.save_roster(RunState.army_roster, RunState.run_number, RunState.backpack, RunState.next_item_uid, RunState.legendary_pity)
 
 func start_new_run(requested_seed: int = 0) -> void:
 	var campaign_complete := RunState.finished and RunState.won and RunState.run_number >= int(BalanceData.get_data()["campaign"]["max_runs"])
@@ -41,6 +48,10 @@ func start_new_run(requested_seed: int = 0) -> void:
 	RunState.run_number = next_run
 	RunState.inherited_army = inherited
 	RunState.army_roster = inherited.duplicate(true)
+	RunState.backpack = meta_save.load_backpack()
+	RunState.next_item_uid = meta_save.load_next_item_uid()
+	RunState.legendary_pity = meta_save.load_legendary_pity()
+	RunState.normalize_army()
 	show_run()
 
 func _change_scene(path: String) -> void:

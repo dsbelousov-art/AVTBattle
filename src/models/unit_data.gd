@@ -10,6 +10,8 @@ var damage: float
 var attacks_per_second: float
 var attack_range: float
 var speed: float
+var heal_per_second: float = 0.0
+var armor: float = 0.0
 var color: Color
 var short: String
 var is_boss: bool = false
@@ -29,6 +31,8 @@ func _init(unit_id: String = "", unit_side: String = "ally") -> void:
 	attacks_per_second = float(raw["attacks_per_second"])
 	attack_range = float(raw["range"])
 	speed = float(raw["speed"])
+	heal_per_second = float(raw.get("heal_per_second", 0.0))
+	armor = float(raw.get("armor", 0.0))
 	color = Color(raw["color"])
 	short = raw["short"]
 	is_boss = bool(raw.get("boss", false))

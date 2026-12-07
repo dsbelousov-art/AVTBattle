@@ -1,26 +1,8 @@
 extends Control
 
-const COMMON_FIELDS := [
-	{"label": "Здоровье", "key": "hp", "min": 1.0, "max": 1000000.0, "step": 1.0},
-	{"label": "Урон", "key": "damage", "min": 0.0, "max": 100000.0, "step": 0.1},
-	{"label": "Атак в секунду", "key": "attacks_per_second", "min": 0.05, "max": 20.0, "step": 0.05},
-	{"label": "Дальность атаки", "key": "range", "min": 1.0, "max": 2000.0, "step": 1.0},
-	{"label": "Скорость передвижения", "key": "speed", "min": 0.0, "max": 2000.0, "step": 1.0}
-]
-const OPTIONAL_FIELDS := [
-	{"label": "Лечение в секунду", "key": "heal_per_second", "min": 0.0, "max": 10000.0, "step": 0.5},
-	{"label": "Броня", "key": "armor", "min": 0.0, "max": 0.95, "step": 0.01},
-	{"label": "Опыт за убийство", "key": "xp_reward", "min": 0.0, "max": 10000.0, "step": 1.0},
-	{"label": "Урон по области", "key": "aoe_damage", "min": 0.0, "max": 100000.0, "step": 1.0},
-	{"label": "Интервал удара по области, сек", "key": "aoe_interval", "min": 0.1, "max": 120.0, "step": 0.1},
-	{"label": "Радиус удара по области", "key": "aoe_radius", "min": 1.0, "max": 2000.0, "step": 1.0},
-	{"label": "Интервал призыва, сек", "key": "summon_interval", "min": 0.1, "max": 120.0, "step": 0.1},
-	{"label": "Количество призываемых", "key": "summon_count", "min": 0.0, "max": 100.0, "step": 1.0},
-	{"label": "Порог ярости", "key": "enrage_threshold", "min": 0.0, "max": 1.0, "step": 0.05},
-	{"label": "Скорость атаки в ярости", "key": "enrage_attack_speed", "min": 0.1, "max": 10.0, "step": 0.1}
-]
-
 var _status: Label
+var _starting_reel_editor: StartingReelEditor
+var _unit_editor: UnitEditor
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,11 +26,16 @@ func _build_ui() -> void:
 	page.add_child(UITheme.label("НАСТРОЙКА БАЛАНСА", 28, UITheme.GOLD))
 	var subtitle := UITheme.label("Текущие значения применяются сразу и используются в следующем забеге.", 14, UITheme.MUTED)
 	page.add_child(subtitle)
+	var units_button := UITheme.button("РЕДАКТОР ЮНИТОВ  •  ИЗОБРАЖЕНИЯ, ИМЕНА, ХАРАКТЕРИСТИКИ", UITheme.GOLD)
+	units_button.custom_minimum_size.y = 42
+	units_button.pressed.connect(_open_unit_editor)
+	page.add_child(units_button)
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(tabs)
 	_build_battle_tab(_make_tab(tabs, "Бой"))
 	_build_economy_tab(_make_tab(tabs, "Экономика"))
+	_build_starting_reel_tab(_make_tab(tabs, "Начальный барабан"))
 	_build_runs_tab(_make_tab(tabs, "Забеги"))
 	_build_progression_tab(_make_tab(tabs, "Прогрессия"))
 	var buttons := HBoxContainer.new()
@@ -86,16 +73,15 @@ func _make_tab(tabs: TabContainer, title: String) -> VBoxContainer:
 func _build_battle_tab(parent: VBoxContainer) -> void:
 	_add_heading(parent, "ОБЩИЕ ПАРАМЕТРЫ БОЯ")
 	var general := _make_grid(parent)
-	_add_number(general, "Коэффициент количества врагов", ["run_scaling", "enemy_count_multiplier"], 0.0, 20.0, 0.1)
-	_add_number(general, "Доля дополнительных вражеских Стрелков", ["battle", "ranged_enemy_ratio"], 0.0, 5.0, 0.05)
+	_add_number(general, "Скорость боя (1 = обычная)", ["battle", "time_scale"], 0.1, 2.0, 0.05)
+	_add_number(general, "Скорость при выборе цели заклинания", ["battle", "spell_targeting_time_scale"], 0.05, 1.0, 0.05)
 	_add_number(general, "Лимит боя, сек", ["battle", "max_seconds"], 5.0, 300.0, 1.0)
 	_add_number(general, "Дистанция Стрелка за танком", ["battle", "archer_backline_distance"], 0.0, 500.0, 1.0)
 	_add_number(general, "Радиус столкновения", ["battle", "collision_radius"], 1.0, 100.0, 1.0)
 	_add_number(general, "Радиус столкновения боссов", ["battle", "boss_collision_radius"], 1.0, 150.0, 1.0)
-	_add_heading(parent, "СОЮЗНЫЕ ЮНИТЫ")
-	_build_unit_table(parent, "allies")
-	_add_heading(parent, "ВРАЖЕСКИЕ ЮНИТЫ")
-	_build_unit_table(parent, "enemies")
+	var units_hint := UITheme.label("Названия, изображения, характеристики и комментарии юнитов настраиваются в отдельном редакторе — кнопка над вкладками.", 13, UITheme.MUTED)
+	units_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(units_hint)
 
 func _build_economy_tab(parent: VBoxContainer) -> void:
 	_add_heading(parent, "КРУТКИ И ЗОЛОТО")
@@ -108,6 +94,11 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 	_add_number(spins, "Награда без ставки", ["run", "free_reward_multiplier"], 0.0, 5.0, 0.05)
 	_add_number(spins, "Золото за линию", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
 	_add_number(spins, "Заряд урона за линию", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
+	_add_heading(parent, "ЛУТ")
+	var loot := _make_grid(parent)
+	_add_number(loot, "Вероятность лута с обычного врага (0–1)", ["loot", "regular_drop_chance"], 0.0, 1.0, 0.01)
+	_add_number(loot, "Вероятность дополнительного лута босса (0–1)", ["loot", "boss_extra_chance"], 0.0, 1.0, 0.01)
+	_add_number(loot, "Дополнительных бросков лута босса", ["loot", "boss_extra_rolls"], 0.0, 10.0, 1.0)
 	_add_heading(parent, "ЗАПОЛНЕНИЕ БАРАБАНА И МАГАЗИН")
 	var shop := _make_grid(parent)
 	for symbol_id in BalanceData.read_value(["shop", "symbol_prices"]):
@@ -125,6 +116,11 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 	var rewards := _make_grid(parent)
 	for index in range(BalanceData.read_value(["waves"]).size()):
 		_add_number(rewards, "Волна %d" % (index + 1), ["waves", index, "reward"], 0.0, 1000000.0, 1.0)
+
+func _build_starting_reel_tab(parent: VBoxContainer) -> void:
+	_starting_reel_editor = StartingReelEditor.new()
+	_starting_reel_editor.changed.connect(func(message: String) -> void: _status.text = message)
+	parent.add_child(_starting_reel_editor)
 
 func _build_runs_tab(parent: VBoxContainer) -> void:
 	_add_heading(parent, "РОСТ СЛОЖНОСТИ МЕЖДУ ЗАБЕГАМИ")
@@ -145,69 +141,11 @@ func _build_progression_tab(parent: VBoxContainer) -> void:
 	_add_number(progression, "Базовый опыт для уровня", ["progression", "xp_base"], 1.0, 1000000.0, 1.0)
 	_add_number(progression, "Рост требования опыта", ["progression", "xp_step"], 0.0, 1000000.0, 1.0)
 	_add_number(progression, "Множитель получаемого опыта", ["progression", "xp_gain_multiplier"], 0.0, 10.0, 0.05)
+	_add_number(progression, "Множитель опыта за каждый следующий забег", ["progression", "xp_run_decay"], 0.0, 1.0, 0.05)
 	_add_number(progression, "Рост здоровья за уровень", ["progression", "hp_growth"], 0.0, 5.0, 0.01)
 	_add_number(progression, "Рост урона за уровень", ["progression", "damage_growth"], 0.0, 5.0, 0.01)
 	_add_number(progression, "Рост скорости атаки за уровень", ["progression", "attack_speed_growth"], 0.0, 2.0, 0.01)
 	_add_number(progression, "Рост передвижения за уровень", ["progression", "speed_growth"], 0.0, 2.0, 0.01)
-
-func _build_unit_table(parent: VBoxContainer, section: String) -> void:
-	var units: Dictionary = BalanceData.read_value([section])
-	var fields: Array = COMMON_FIELDS.duplicate()
-	for definition in OPTIONAL_FIELDS:
-		for unit in units.values():
-			if unit.has(definition["key"]):
-				fields.append(definition)
-				break
-	var table := GridContainer.new()
-	table.columns = fields.size() + 1
-	table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	table.add_theme_constant_override("h_separation", 6)
-	table.add_theme_constant_override("v_separation", 7)
-	parent.add_child(table)
-	_add_table_header(table, "Юнит")
-	for definition in fields:
-		_add_table_header(table, _table_header(definition["key"]))
-	for unit_id in units:
-		var unit: Dictionary = units[unit_id]
-		var name := UITheme.label(unit["name"], 14, UITheme.TEXT)
-		name.custom_minimum_size.x = 110
-		table.add_child(name)
-		for definition in fields:
-			if unit.has(definition["key"]):
-				_add_table_number(table, unit["name"], definition, [section, unit_id, definition["key"]])
-			else:
-				table.add_child(UITheme.label("—", 14, UITheme.MUTED))
-
-func _table_header(key: String) -> String:
-	var headers := {
-		"hp": "HP", "damage": "Урон", "attacks_per_second": "Атак/сек", "range": "Дальность", "speed": "Скорость",
-		"heal_per_second": "Леч./сек", "armor": "Броня", "xp_reward": "XP",
-		"aoe_damage": "AoE урон", "aoe_interval": "AoE сек", "aoe_radius": "AoE радиус",
-		"summon_interval": "Призыв сек", "summon_count": "Призыв кол.",
-		"enrage_threshold": "Порог ярости", "enrage_attack_speed": "Ярость атаки"
-	}
-	return headers.get(key, key)
-
-func _add_table_header(table: GridContainer, text: String) -> void:
-	var label := UITheme.label(text, 12, UITheme.MUTED)
-	label.custom_minimum_size.x = 105
-	label.tooltip_text = text
-	table.add_child(label)
-
-func _add_table_number(table: GridContainer, unit_name: String, definition: Dictionary, path: Array) -> void:
-	var input := SpinBox.new()
-	input.custom_minimum_size.x = 105
-	input.min_value = definition["min"]
-	input.max_value = definition["max"]
-	input.step = definition["step"]
-	input.value = float(BalanceData.read_value(path))
-	input.tooltip_text = "%s: %s" % [unit_name, definition["label"]]
-	table.add_child(input)
-	input.value_changed.connect(func(value: float) -> void:
-		var step := float(definition["step"])
-		BalanceData.write_value(path, roundi(value) if is_equal_approx(step, 1.0) else value)
-		_status.text = "%s: %s" % [unit_name, definition["label"]]
-	)
 
 func _add_heading(parent: VBoxContainer, text: String) -> void:
 	parent.add_child(UITheme.label(text, 15, UITheme.GOLD))
@@ -236,6 +174,18 @@ func _add_number(grid: GridContainer, title: String, path: Array, minimum: float
 		BalanceData.write_value(path, roundi(value) if is_equal_approx(step, 1.0) else value)
 		_status.text = "Изменено: %s" % title
 	)
+
+func _open_unit_editor() -> void:
+	if _unit_editor != null:
+		return
+	_unit_editor = UnitEditor.new()
+	_unit_editor.saved.connect(func() -> void:
+		_status.text = "Юниты сохранены в JSON и CSV"
+		_starting_reel_editor.reload()
+	)
+	_unit_editor.tree_exiting.connect(func() -> void: _unit_editor = null)
+	add_child(_unit_editor)
+	_unit_editor.popup_centered(Vector2i(1200, 740))
 
 func _reset() -> void:
 	BalanceData.reset_to_defaults()

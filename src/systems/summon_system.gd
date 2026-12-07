@@ -17,25 +17,23 @@ func resolve(result: SpinResult, lines_override: Variant = null) -> Dictionary:
 			"charge":
 				bonus += float(line["amount"])
 		if line["effect"] in ["gold", "charge"]:
-			var fighter: String = Services.rng().pick(BalanceData.get_data()["allies"].keys())
+			var available: Array = BalanceData.get_data()["allies"].keys().filter(func(unit_id: String) -> bool: return bool(BalanceData.ally_data(unit_id).get("summonable", true)))
+			var fighter: String = Services.rng().pick(available)
 			summoned.append(fighter)
 			line_units[line["line"]] = fighter
 	return {"units": summoned, "gold": gold, "damage_bonus": bonus, "line_units": line_units}
 
 func create_allies(unit_ids: Array, existing: Array = []) -> Array:
 	var allies: Array = []
-	var role_counts := {"guardian": 0, "archer": 0, "healer": 0}
-	for existing_unit in existing:
-		role_counts[existing_unit.data.id] = int(role_counts.get(existing_unit.data.id, 0)) + 1
 	for descriptor in unit_ids:
 		var unit_id: String = descriptor if descriptor is String else descriptor["id"]
-		var index: int = role_counts.get(unit_id, 0)
-		role_counts[unit_id] = index + 1
-		var x: float = 250.0 if unit_id == "guardian" else (130.0 if unit_id == "archer" else 85.0)
-		var y: float = 55.0 + float(index % 5) * 56.0
-		x -= float(index / 5) * 38.0
-		var unit := UnitInstance.new(UnitData.new(unit_id, "ally"), Vector2(x, y))
+		var unit := UnitInstance.new(UnitData.new(unit_id, "ally"), Vector2.ZERO)
 		if descriptor is Dictionary:
+			unit.equipment = descriptor.get("equipment", {}).duplicate(true)
 			unit.set_progress(int(descriptor.get("level", 1)), float(descriptor.get("experience", 0.0)), float(descriptor.get("hp", unit.data.max_hp)))
 		allies.append(unit)
+	if existing.is_empty():
+		FormationSystem.new().apply_allies(allies)
+	else:
+		FormationSystem.new().place_new_allies(existing, allies)
 	return allies
