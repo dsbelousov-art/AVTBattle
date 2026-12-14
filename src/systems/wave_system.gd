@@ -1,25 +1,42 @@
 class_name WaveSystem
 extends RefCounted
 
-func create_enemies(wave: int, run_number: int = 1) -> Array:
+func create_enemies(wave: int, _run_number: int = 1, power: float = 1.0) -> Array:
 	var enemies: Array = []
 	var wave_info := BalanceData.wave_data(wave)
-	var scaling: Dictionary = BalanceData.get_data()["run_scaling"]
-	var current_run := maxi(1, run_number)
-	var extra := mini(int(scaling["max_extra_enemies"]), (current_run - 1) * int(scaling["extra_enemies_per_run"]))
-	var enemy_level := mini(int(scaling["max_enemy_level"]), 1 + (current_run - 1) * int(scaling["enemy_levels_per_run"]))
+	var enemy_level := enemy_level_for_wave(wave)
 	var counts: Dictionary = {}
 	for unit_id in wave_info["enemies"]:
-		var count := maxi(0, int(wave_info["enemies"][unit_id]) + extra)
-		var selected_id := resolved_enemy_id(str(unit_id), wave, current_run)
+		var count := maxi(0, int(wave_info["enemies"][unit_id]))
+		var selected_id := resolved_enemy_id(str(unit_id), wave, 1)
 		counts[selected_id] = int(counts.get(selected_id, 0)) + count
 	var index: int = 0
 	for unit_id in counts:
 		for copy in range(int(counts[unit_id])):
-			enemies.append(_create_enemy(unit_id, index, enemy_level))
+			var enemy := _create_enemy(unit_id, index, enemy_level)
+			apply_power(enemy, power)
+			enemies.append(enemy)
 			index += 1
 	FormationSystem.new().apply_enemies(enemies)
 	return enemies
+
+func enemy_level_for_wave(wave: int) -> int:
+	var campaign: Dictionary = BalanceData.get_data().get("campaign", {})
+	var level_step := maxi(1, int(campaign.get("enemy_level_step", 1)))
+	var level := maxi(1, 1 + floori(float(wave - 1) / float(level_step)))
+	var late_wave := int(campaign.get("late_level_wave", 0))
+	if late_wave > 0 and wave >= late_wave:
+		level += maxi(0, int(campaign.get("late_level_bonus", 0)))
+	return level
+
+static func apply_power(enemy: UnitInstance, power: float) -> void:
+	if is_equal_approx(power, 1.0):
+		return
+	enemy.data.max_hp = maxf(1.0, roundf(enemy.data.max_hp * power))
+	enemy.data.damage = maxf(0.0, enemy.data.damage * power)
+	if enemy.data.raw.has("aoe_damage"):
+		enemy.data.raw["aoe_damage"] = float(enemy.data.raw["aoe_damage"]) * power
+	enemy.hp = enemy.data.max_hp
 
 func total_hp(wave: int, run_number: int = 1) -> int:
 	var result: int = 0
@@ -36,7 +53,10 @@ func special_description(wave: int, run_number: int = 1) -> String:
 		if bool(data.get("boss", false)):
 			var abilities: Array = []
 			if data.has("aoe_interval"):
-				abilities.append("AoE каждые %.1f сек" % float(data["aoe_interval"]))
+				var aoe_text := "AoE каждые %.1f сек" % float(data["aoe_interval"])
+				if float(data.get("aoe_radius", 0.0)) >= 450.0:
+					aoe_text = "обрушивает всю арену каждые %.1f сек" % float(data["aoe_interval"])
+				abilities.append(aoe_text)
 			if data.has("summon_interval"):
 				abilities.append("призыв каждые %.1f сек" % float(data["summon_interval"]))
 			if data.has("enrage_threshold"):

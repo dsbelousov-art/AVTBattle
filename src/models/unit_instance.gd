@@ -67,21 +67,32 @@ func experience_required() -> int:
 func gain_experience(amount: float) -> int:
 	if side != "ally" or not is_alive():
 		return 0
+	var max_level := _max_ally_level()
+	if level >= max_level:
+		experience = 0.0
+		return 0
 	experience += amount * float(BalanceData.get_data()["progression"]["xp_gain_multiplier"])
 	var levels_gained: int = 0
-	while experience >= float(experience_required()):
+	while level < max_level and experience >= float(experience_required()):
 		experience -= float(experience_required())
 		_level_up()
 		levels_gained += 1
+	if level >= max_level:
+		experience = 0.0
 	return levels_gained
 
 func set_progress(saved_level: int, saved_experience: float, saved_hp: float) -> void:
 	var target_level := maxi(1, saved_level)
+	if side == "ally":
+		target_level = mini(target_level, _max_ally_level())
 	while level < target_level:
 		_level_up()
 	_rebuild_stats()
 	experience = clampf(saved_experience, 0.0, float(experience_required() - 1))
 	hp = clampf(saved_hp, 0.0, data.max_hp)
+
+func _max_ally_level() -> int:
+	return maxi(1, int(BalanceData.get_data()["progression"].get("max_ally_level", 999)))
 
 func set_equipment(items: Dictionary) -> void:
 	var ratio := health_ratio()
@@ -185,6 +196,9 @@ func _rebuild_stats() -> void:
 	rebuilt.attack_range *= 1.0 + float(bonuses["range_pct"])
 	rebuilt.speed *= 1.0 + float(bonuses["speed_pct"])
 	rebuilt.armor = clampf(rebuilt.armor + float(bonuses["armor"]), 0.0, 0.6)
+	if has_special("bulwark"):
+		var bulwark: Dictionary = BalanceData.get_data()["loot"]["specials"].get("bulwark", {})
+		rebuilt.armor = clampf(rebuilt.armor + float(bulwark.get("armor", 0.0)), 0.0, 0.6)
 	if data.id == "healer":
 		var staff_type := str(equipment.get("weapon", {}).get("type_id", ""))
 		if staff_type == "ice_staff":

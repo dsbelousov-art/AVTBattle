@@ -10,6 +10,7 @@ var finished: bool = false
 var victory: bool = false
 var reason: String = ""
 var damage_bonus: float = 0.0
+var enemy_power: float = 1.0
 var record_events: bool = true
 var _pending_events: Array = []
 var _full_log: Array = []
@@ -21,12 +22,13 @@ var _polymorphs: Array = []
 var _rage_remaining: float = 0.0
 var _rage_data: Dictionary = {}
 
-func setup(spawned_allies: Array, spawned_enemies: Array, ally_damage_bonus: float = 0.0) -> void:
+func setup(spawned_allies: Array, spawned_enemies: Array, ally_damage_bonus: float = 0.0, summoned_enemy_power: float = 1.0) -> void:
 	allies = spawned_allies
 	enemies = spawned_enemies
 	units = allies + enemies
 	rifts.clear()
 	damage_bonus = ally_damage_bonus
+	enemy_power = summoned_enemy_power
 	elapsed = 0.0
 	finished = false
 	victory = false
@@ -50,6 +52,7 @@ func setup(spawned_allies: Array, spawned_enemies: Array, ally_damage_bonus: flo
 		unit.link_remaining = 0.0
 	_log("start", "Бой: %d союзников против %d врагов" % [allies.size(), enemies.size()])
 	_apply_bastions()
+	_apply_bulwarks()
 	_check_end()
 
 func apply_passive(data: Dictionary) -> void:
@@ -285,6 +288,7 @@ func _process_special(unit: UnitInstance) -> void:
 			if unit.level > 1:
 				summoned.set_progress(unit.level, 0.0, summoned.data.max_hp)
 				summoned.hp = summoned.data.max_hp
+			WaveSystem.apply_power(summoned, enemy_power)
 			enemies.append(summoned)
 			units.append(summoned)
 		unit.special_cooldown = float(unit.data.raw["summon_interval"])
@@ -381,12 +385,16 @@ func _try_attack(unit: UnitInstance, target: UnitInstance) -> void:
 		if crit_chance > 0.0 and Services.rng().randf() < crit_chance:
 			amount *= float(_spell_modifiers["crit_multiplier"])
 			_log("critical", "Критический удар: %s" % unit.data.display_name, unit.uid, target.uid)
+	if unit.has_special("giant_slayer") and target.data.is_boss:
+		amount *= 1.0 + float(_special_data("giant_slayer")["bonus"])
+	if unit.has_special("backline_hunter") and _is_backline(target):
+		amount *= 1.0 + float(_special_data("backline_hunter")["bonus"])
 	if unit.has_special("execute"):
 		var execute := _special_data("execute")
 		if target.data.is_boss and target.health_ratio() < float(execute["boss_threshold"]):
 			amount *= float(execute["boss_multiplier"])
 		elif not target.data.is_boss and target.health_ratio() < float(execute["normal_threshold"]):
-			amount = maxf(amount, (target.hp + target.shield_hp + 1.0) * 2.0 / maxf(0.05, 1.0 - _effective_armor(target)))
+			amount = maxf(amount, (target.hp + target.shield_hp + 1.0) * 2.0 / maxf(0.05, 1.0 - _damage_armor(target, unit.uid)))
 			_log("execute", "Добивание: %s" % target.data.display_name, unit.uid, target.uid)
 	var dealt := _apply_damage(target, amount, unit.uid, true)
 	_log("attack", "%s наносит %.1f урона" % [unit.data.display_name, dealt], unit.uid, target.uid)
@@ -415,6 +423,14 @@ func _try_attack(unit: UnitInstance, target: UnitInstance) -> void:
 				hit += 1
 		if hit > 0:
 			_log("aoe", "Рассечение: дополнительных целей — %d" % hit, unit.uid, target.uid)
+	if unit.has_special("chain") and unit.attacks_made % int(_special_data("chain")["every"]) == 0:
+		var chain := _special_data("chain")
+		var chain_targets := _alive(enemies).filter(func(other: UnitInstance) -> bool: return other != target)
+		chain_targets.sort_custom(func(first: UnitInstance, second: UnitInstance) -> bool: return first.position.distance_squared_to(target.position) < second.position.distance_squared_to(target.position))
+		var ratios: Array = chain["ratios"]
+		for index in range(mini(ratios.size(), chain_targets.size())):
+			_apply_damage(chain_targets[index], amount * float(ratios[index]), unit.uid)
+			_log("chain", "Цепная буря: %s" % chain_targets[index].data.display_name, unit.uid, chain_targets[index].uid)
 	if unit.has_special("piercing"):
 		var line_targets := _alive(enemies).filter(func(other: UnitInstance) -> bool: return other != target and other.position.x >= target.position.x - 5.0)
 		line_targets.sort_custom(func(first: UnitInstance, second: UnitInstance) -> bool: return first.position.x < second.position.x)
@@ -462,6 +478,8 @@ func _apply_damage(target: UnitInstance, amount: float, source_uid: int = 0, dir
 			modified *= 1.0 + float(_special_data("rift")["damage_bonus"])
 	elif target.side == "ally":
 		modified *= 1.0 - _living_wall_reduction(target)
+		if not direct_attack and target.has_special("ward"):
+			modified *= 1.0 - float(_special_data("ward")["reduction"])
 	for zone in _zones:
 		if zone["kind"] == "dome" and _inside_zone(target.position, zone):
 			modified *= 1.0 - float(zone["reduction"])
@@ -472,7 +490,7 @@ func _apply_damage(target: UnitInstance, amount: float, source_uid: int = 0, dir
 			var share := float(_special_data("life_link")["share"])
 			_apply_damage(partner, modified * share, source_uid, false, true)
 			modified *= 1.0 - share
-	var reduced := modified * (1.0 - _effective_armor(target))
+	var reduced := modified * (1.0 - _damage_armor(target, source_uid))
 	if target.hp + target.shield_hp - reduced <= 0.0 and target.has_special("last_stand") and not target.last_stand_used:
 		target.last_stand_used = true
 		target.hp = 1.0
@@ -545,6 +563,22 @@ func _apply_bastions() -> void:
 			target.shield_hp += unit.data.max_hp * float(data["shield_ratio"])
 			_log("shield", "Оплот: щит %s" % target.data.display_name, unit.uid, target.uid)
 
+func _apply_bulwarks() -> void:
+	for unit in allies:
+		if not unit.has_special("bulwark"):
+			continue
+		var data := _special_data("bulwark")
+		var hit := 0
+		for enemy in _alive(enemies):
+			if enemy.control_immune_remaining > 0.0:
+				continue
+			if unit.position.distance_to(enemy.position) <= float(data["radius"]):
+				enemy.taunted_uid = unit.uid
+				enemy.taunt_remaining = maxf(enemy.taunt_remaining, float(data["duration"]))
+				hit += 1
+		if hit > 0:
+			_log("taunt", "Оплот %s провоцирует целей — %d" % [unit.data.display_name, hit], unit.uid)
+
 func _cleanse(target: UnitInstance) -> void:
 	target.stun_remaining = 0.0
 	target.taunt_remaining = 0.0
@@ -587,6 +621,15 @@ func _select_target(unit: UnitInstance, targets: Array) -> UnitInstance:
 		var unburned := targets.filter(func(candidate: UnitInstance) -> bool: return candidate.burn_remaining <= 0.0)
 		if not unburned.is_empty():
 			targets = unburned
+	if unit.side == "ally" and unit.has_special("backline_hunter"):
+		var backline := targets.filter(func(candidate: UnitInstance) -> bool: return _is_backline(candidate))
+		if not backline.is_empty():
+			targets = backline
+		var farthest_hunter: UnitInstance = targets[0]
+		for candidate in targets:
+			if unit.position.distance_squared_to(candidate.position) > unit.position.distance_squared_to(farthest_hunter.position):
+				farthest_hunter = candidate
+		return farthest_hunter
 	if unit.data.raw.get("target", "") == "farthest_non_tank":
 		var non_tanks := targets.filter(func(candidate: UnitInstance) -> bool: return candidate.data.id != "guardian")
 		if not non_tanks.is_empty():
@@ -650,6 +693,16 @@ func _effective_armor(target: UnitInstance) -> float:
 			reduction += float(zone["armor_break"])
 	var bonus := float(_spell_modifiers["armor"]) if target.side == "ally" else 0.0
 	return clampf(target.data.armor + bonus - reduction, 0.0, 0.95)
+
+func _damage_armor(target: UnitInstance, source_uid: int) -> float:
+	var armor := _effective_armor(target)
+	var source := _unit_by_uid(source_uid)
+	if source != null and source.has_special("armor_breaker"):
+		armor *= 1.0 - float(_special_data("armor_breaker")["pierce"])
+	return clampf(armor, 0.0, 0.95)
+
+func _is_backline(unit: UnitInstance) -> bool:
+	return unit.data.attack_range >= 120.0 or str(unit.data.raw.get("target", "")) == "farthest_non_tank"
 
 func _living_wall_reduction(target: UnitInstance) -> float:
 	for wall in _alive(allies):

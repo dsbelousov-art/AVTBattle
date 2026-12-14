@@ -70,19 +70,11 @@ func _build() -> void:
 	scroll.add_child(_tables)
 	_rebuild_tables()
 	page.add_child(UITheme.label("ПАЛИТРА ИЗОБРАЖЕНИЙ  •  перетаскивайте на портрет нужного юнита", 13, UITheme.GOLD))
-	var asset_scroll := ScrollContainer.new()
-	asset_scroll.custom_minimum_size.y = 76
-	asset_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(asset_scroll)
-	var assets := HBoxContainer.new()
-	assets.add_theme_constant_override("separation", 5)
-	asset_scroll.add_child(assets)
-	for art_id in UnitArt.ASSET_ORDER:
-		var item := UnitArtButton.new()
-		item.art_id = art_id
-		item.asset_only = true
-		item.custom_minimum_size = Vector2(62, 58)
-		assets.add_child(item)
+	var asset_tabs := TabContainer.new()
+	asset_tabs.custom_minimum_size.y = 218
+	page.add_child(asset_tabs)
+	_add_palette_page(asset_tabs, "Tiny RPG 01  •  17 изображений", UnitArt.ASSET_PACK_01)
+	_add_palette_page(asset_tabs, "Tiny RPG 02  •  все 20 моделей", UnitArt.ASSET_PACK_02)
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 10)
 	page.add_child(footer)
@@ -98,6 +90,25 @@ func _build() -> void:
 	close.pressed.connect(_close)
 	footer.add_child(close)
 
+func _add_palette_page(tabs: TabContainer, title_text: String, art_ids: Array) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = title_text
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	var assets := GridContainer.new()
+	assets.columns = 10
+	assets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	assets.add_theme_constant_override("h_separation", 5)
+	assets.add_theme_constant_override("v_separation", 5)
+	scroll.add_child(assets)
+	for art_id in art_ids:
+		var item := UnitArtButton.new()
+		item.art_id = art_id
+		item.asset_only = true
+		item.show_label = true
+		item.custom_minimum_size = Vector2(106, 82)
+		assets.add_child(item)
+
 func _rebuild_tables() -> void:
 	for child in _tables.get_children():
 		_tables.remove_child(child)
@@ -106,7 +117,7 @@ func _rebuild_tables() -> void:
 	_build_section("enemies", "ВРАЖЕСКИЕ ЮНИТЫ")
 
 func _build_section(section: String, heading: String) -> void:
-	_tables.add_child(UITheme.label(heading, 16, UITheme.BLUE if section == "allies" else UITheme.RED))
+	_tables.add_child(UITheme.label(heading + "  •  ПО ВОЗРАСТАНИЮ HP", 16, UITheme.BLUE if section == "allies" else UITheme.RED))
 	var grid := GridContainer.new()
 	grid.columns = COMMON_FIELDS.size() + OPTIONAL_FIELDS.size() + 3
 	grid.add_theme_constant_override("h_separation", 6)
@@ -118,8 +129,19 @@ func _build_section(section: String, heading: String) -> void:
 		_add_header(grid, definition["label"], 102)
 	_add_header(grid, "Комментарий / нужные изменения", 250)
 	var units: Dictionary = BalanceData.get_data()[section]
-	for unit_id in units:
+	for unit_id in unit_ids_by_hp(units):
 		_build_row(grid, section, str(unit_id), units[unit_id])
+
+static func unit_ids_by_hp(units: Dictionary) -> Array:
+	var unit_ids := units.keys()
+	unit_ids.sort_custom(func(first: String, second: String) -> bool:
+		var first_hp := float(units[first].get("hp", 0.0))
+		var second_hp := float(units[second].get("hp", 0.0))
+		if is_equal_approx(first_hp, second_hp):
+			return first < second
+		return first_hp < second_hp
+	)
+	return unit_ids
 
 func _add_header(parent: GridContainer, text: String, width: float) -> void:
 	var label := UITheme.label(text, 12, UITheme.MUTED)

@@ -3,6 +3,7 @@ extends Control
 var _status: Label
 var _starting_reel_editor: StartingReelEditor
 var _unit_editor: UnitEditor
+var _backpack_confirm: ConfirmationDialog
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,18 +46,33 @@ func _build_ui() -> void:
 	reset.custom_minimum_size.x = 180
 	reset.pressed.connect(_reset)
 	buttons.add_child(reset)
+	var reset_backpack := UITheme.button("СБРОСИТЬ РЮКЗАК", UITheme.RED)
+	reset_backpack.custom_minimum_size.x = 200
+	reset_backpack.pressed.connect(_ask_reset_backpack)
+	buttons.add_child(reset_backpack)
 	var save := UITheme.button("СОХРАНИТЬ В JSON", UITheme.BLUE)
 	save.custom_minimum_size.x = 220
 	save.pressed.connect(_save)
 	buttons.add_child(save)
+	var bank := UITheme.button("БАНК КАЗИНО", UITheme.GOLD)
+	bank.custom_minimum_size.x = 170
+	bank.pressed.connect(func() -> void: GameState.show_meta())
+	buttons.add_child(bank)
 	_status = UITheme.label("Изменения применяются автоматически", 13, UITheme.MUTED)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	buttons.add_child(_status)
-	var start := UITheme.button("НАЧАТЬ НОВЫЙ ЗАБЕГ  →", UITheme.GREEN)
+	var start := UITheme.button("НАЧАТЬ КАМПАНИЮ  →", UITheme.GREEN)
 	start.custom_minimum_size = Vector2(300, 54)
 	start.pressed.connect(func() -> void: GameState.start_configured_run())
 	buttons.add_child(start)
+	_backpack_confirm = ConfirmationDialog.new()
+	_backpack_confirm.title = "Сброс рюкзака"
+	_backpack_confirm.ok_button_text = "Удалить предметы"
+	_backpack_confirm.cancel_button_text = "Отмена"
+	_backpack_confirm.confirmed.connect(_reset_backpack)
+	add_child(_backpack_confirm)
 
 func _make_tab(tabs: TabContainer, title: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
@@ -112,6 +128,7 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 	for index in range(BalanceData.read_value(["bets"]).size()):
 		_add_number(bets, "Ставка %d: залог" % (index + 1), ["bets", index, "stake"], 0.0, 1000000.0, 1.0)
 		_add_number(bets, "Ставка %d: множитель" % (index + 1), ["bets", index, "multiplier"], 1.0, 100.0, 1.0)
+		_add_number(bets, "Ставка %d: сила врагов" % (index + 1), ["bets", index, "enemy_power"], 1.0, 3.0, 0.01)
 	_add_heading(parent, "БАЗОВЫЕ НАГРАДЫ ЗА ВОЛНЫ")
 	var rewards := _make_grid(parent)
 	for index in range(BalanceData.read_value(["waves"]).size()):
@@ -123,13 +140,18 @@ func _build_starting_reel_tab(parent: VBoxContainer) -> void:
 	parent.add_child(_starting_reel_editor)
 
 func _build_runs_tab(parent: VBoxContainer) -> void:
-	_add_heading(parent, "РОСТ СЛОЖНОСТИ МЕЖДУ ЗАБЕГАМИ")
-	var scaling := _make_grid(parent)
-	_add_number(scaling, "Дополнительные враги каждого типа за забег", ["run_scaling", "extra_enemies_per_run"], 0.0, 100.0, 1.0)
-	_add_number(scaling, "Уровни врагов за забег", ["run_scaling", "enemy_levels_per_run"], 0.0, 100.0, 1.0)
-	_add_number(scaling, "Максимум дополнительных врагов", ["run_scaling", "max_extra_enemies"], 0.0, 1000.0, 1.0)
-	_add_number(scaling, "Максимальный уровень врагов", ["run_scaling", "max_enemy_level"], 1.0, 1000.0, 1.0)
-	_add_heading(parent, "ПАРАМЕТРЫ ЗАБЕГА")
+	_add_heading(parent, "СТРУКТУРА КАМПАНИИ")
+	var campaign := _make_grid(parent)
+	_add_number(campaign, "Волн в кампании", ["campaign", "waves"], 1.0, 30.0, 1.0)
+	_add_number(campaign, "Волн на один уровень врагов", ["campaign", "enemy_level_step"], 1.0, 10.0, 1.0)
+	_add_number(campaign, "Скачок уровня врагов с волны", ["campaign", "late_level_wave"], 0.0, 30.0, 1.0)
+	_add_number(campaign, "Бонус уровней на поздних волнах", ["campaign", "late_level_bonus"], 0.0, 10.0, 1.0)
+	_add_number(campaign, "Целевая длина кампании, минут от", ["campaign", "target_minutes", 0], 1.0, 120.0, 1.0)
+	_add_number(campaign, "Целевая длина кампании, минут до", ["campaign", "target_minutes", 1], 1.0, 180.0, 1.0)
+	var campaign_hint := UITheme.label("Боссы кампании задаются в campaign.boss_waves: волны 5, 10 и 15. С волны late_level_wave враги получают late_level_bonus уровней — это поздний скачок сложности. Рост сложности между забегами больше не используется — вся кампания идёт одним походом.", 13, UITheme.MUTED)
+	campaign_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(campaign_hint)
+	_add_heading(parent, "ПАРАМЕТРЫ КАМПАНИИ")
 	var run := _make_grid(parent)
 	_add_number(run, "Спинов на волну", ["run", "spins_per_wave"], 1.0, 3.0, 1.0)
 	_add_number(run, "Минимальный размер ленты", ["run", "min_reel_size"], 1.0, 50.0, 1.0)
@@ -141,7 +163,6 @@ func _build_progression_tab(parent: VBoxContainer) -> void:
 	_add_number(progression, "Базовый опыт для уровня", ["progression", "xp_base"], 1.0, 1000000.0, 1.0)
 	_add_number(progression, "Рост требования опыта", ["progression", "xp_step"], 0.0, 1000000.0, 1.0)
 	_add_number(progression, "Множитель получаемого опыта", ["progression", "xp_gain_multiplier"], 0.0, 10.0, 0.05)
-	_add_number(progression, "Множитель опыта за каждый следующий забег", ["progression", "xp_run_decay"], 0.0, 1.0, 0.05)
 	_add_number(progression, "Рост здоровья за уровень", ["progression", "hp_growth"], 0.0, 5.0, 0.01)
 	_add_number(progression, "Рост урона за уровень", ["progression", "damage_growth"], 0.0, 5.0, 0.01)
 	_add_number(progression, "Рост скорости атаки за уровень", ["progression", "attack_speed_growth"], 0.0, 2.0, 0.01)
@@ -186,6 +207,21 @@ func _open_unit_editor() -> void:
 	_unit_editor.tree_exiting.connect(func() -> void: _unit_editor = null)
 	add_child(_unit_editor)
 	_unit_editor.popup_centered(Vector2i(1200, 740))
+
+func _ask_reset_backpack() -> void:
+	var count := maxi(GameState.meta_save.load_backpack().size(), RunState.backpack.size())
+	if count == 0:
+		_status.text = "Рюкзак уже пуст"
+		return
+	_backpack_confirm.dialog_text = "Предметов в рюкзаке: %d.\nУдалить их? Надетая экипировка и армия сохранятся. Действие нельзя отменить." % count
+	_backpack_confirm.popup_centered(Vector2i(560, 190))
+
+func _reset_backpack() -> void:
+	if not GameState.meta_save.reset_backpack():
+		_status.text = "Не удалось сохранить пустой рюкзак"
+		return
+	RunState.backpack.clear()
+	_status.text = "Рюкзак очищен; экипировка на юнитах сохранена"
 
 func _reset() -> void:
 	BalanceData.reset_to_defaults()

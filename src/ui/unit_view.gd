@@ -144,7 +144,7 @@ func _draw() -> void:
 	if _sprite == null:
 		var sprite_modulate := Color(2.2, 2.2, 2.2) if _hit_flash > 0.0 else Color.WHITE
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if face_left else 1.0, 1.0))
-		var texture := UnitArt.static_texture(unit.data.texture_id)
+		var texture := UnitArt.portrait(unit.data.texture_id)
 		if texture != null:
 			draw_texture_rect(texture, Rect2(sprite_origin, sprite_size), false, sprite_modulate)
 		draw_set_transform(Vector2.ZERO)

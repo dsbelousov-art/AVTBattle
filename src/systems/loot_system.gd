@@ -52,7 +52,7 @@ func generate_drops(enemies: Array, bonuses: Dictionary, wave: int, run_number: 
 	var result: Array = []
 	var loot: Dictionary = BalanceData.get_data()["loot"]
 	var quantity := float(bonuses.get("quantity", 0.0))
-	var quality := float(bonuses.get("quality", 1.0))
+	var quality: float = float(bonuses.get("quality", 1.0)) + float(_state().meta_loot_quality)
 	var sale := float(bonuses.get("sale", 1.0))
 	var classes: Array = []
 	for ally in allies:
@@ -61,19 +61,32 @@ func generate_drops(enemies: Array, bonuses: Dictionary, wave: int, run_number: 
 	for enemy in enemies:
 		if not enemy is UnitInstance or enemy.side != "enemy" or enemy.is_alive():
 			continue
-		if enemy.data.is_boss:
+		var encounter_boss: bool = enemy.data.is_boss and BalanceData.is_boss_wave(wave) and enemy.data.id == BalanceData.boss_id_for_wave(wave, run_number)
+		if encounter_boss:
 			var boss_items: Array = []
-			boss_items.append(_create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name))
+			boss_items.append_array(_create_relics_for_boss(wave, sale, enemy.data.display_name))
+			var boss_item := _create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name)
+			boss_items.append(boss_item)
 			for extra_roll in range(int(loot["boss_extra_rolls"])):
 				var extra_count := drop_count(float(loot["boss_extra_chance"]), quantity)
 				for extra_item in range(extra_count):
 					boss_items.append(_create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name))
 			var has_legendary := boss_items.any(func(item: Dictionary) -> bool: return item["quality"] == "orange")
 			if not has_legendary and int(_state().legendary_pity) >= int(loot["pity_bosses"]):
-				boss_items[0] = _create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name, "orange")
+				var replacement := _create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name, "orange")
+				var boss_index := boss_items.find(boss_item)
+				if boss_index >= 0:
+					boss_items[boss_index] = replacement
+				else:
+					boss_items.append(replacement)
 				has_legendary = true
 			_state().legendary_pity = 0 if has_legendary else int(_state().legendary_pity) + 1
 			result.append_array(boss_items)
+		elif enemy.data.is_boss:
+			var elite_chance := float(loot.get("elite_drop_chance", loot["regular_drop_chance"]))
+			var elite_count := drop_count(elite_chance, quantity)
+			for item_index in range(elite_count):
+				result.append(_create_item(false, quality, sale, wave, run_number, classes, enemy.data.display_name))
 		else:
 			var count := drop_count(float(loot["regular_drop_chance"]), quantity)
 			for item_index in range(count):
@@ -116,6 +129,34 @@ func recover_from_dead(allies: Array) -> Dictionary:
 		lost.append_array(unit_lost)
 		unit.equipment.clear()
 	return {"recovered": recovered, "lost": lost, "units": unit_reports}
+
+func _create_relics_for_boss(wave: int, sale_coefficient: float, source: String) -> Array:
+	var result: Array = []
+	var loot: Dictionary = BalanceData.get_data()["loot"]
+	var state := _state()
+	var dropped: Array = state.relics_dropped
+	for template in loot.get("relics", []):
+		if int(template.get("boss_wave", 0)) != wave:
+			continue
+		var relic_id := str(template.get("id", ""))
+		if relic_id.is_empty() or dropped.has(relic_id):
+			continue
+		var quality := "orange" if wave >= BalanceData.campaign_waves() else "purple"
+		var item := ItemInstance.new({
+			"uid": int(state.next_item_uid),
+			"type_id": str(template["type_id"]),
+			"quality": quality,
+			"item_level": maxi(1, wave),
+			"stats": template.get("stats", {}).duplicate(true),
+			"sale_coefficient": sale_coefficient,
+			"source": "Реликвия: %s" % source,
+			"special": str(template.get("special", ""))
+		})
+		state.next_item_uid += 1
+		dropped.append(relic_id)
+		state.relics_dropped = dropped
+		result.append(item.to_dict())
+	return result
 
 func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: float, wave: int, run_number: int, classes: Array, source: String, forced_quality: String = "") -> Dictionary:
 	var loot: Dictionary = BalanceData.get_data()["loot"]

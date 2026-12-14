@@ -42,7 +42,7 @@ func refresh() -> void:
 	if _gold == null:
 		return
 	_gold.text = "●  %d" % RunState.gold
-	_wave.text = "ЗАБЕГ %d  •  ВОЛНА %d / 10" % [RunState.run_number, RunState.wave]
+	_wave.text = "КАМПАНИЯ  •  ВОЛНА %d / %d" % [RunState.wave, BalanceData.campaign_waves()]
 	var free_percent := int(float(BalanceData.get_data()["run"]["free_reward_multiplier"]) * 100.0)
 	_bet.text = "Без ставки  •  %d%% награды" % free_percent if RunState.stake == 0 else "Залог  %d  •  ×%d" % [RunState.stake, RunState.multiplier]
 	_reel.text = "Лента  %d / %d  •  Армия  %d" % [RunState.reel.size(), int(BalanceData.get_data()["run"]["max_reel_size"]), RunState.army_roster.size()]

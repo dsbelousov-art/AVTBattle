@@ -26,6 +26,14 @@ var legendary_pity: int = 0
 var loot_return: String = "result"
 var spell_hand: Array = []
 var next_spell_uid: int = 1
+var extra_spins: int = 0
+var meta_loot_quality: float = 0.0
+var starting_level: int = 1
+var relics_dropped: Array = []
+var campaign_banked: bool = false
+var bank_earned: int = 0
+var campaign_started_msec: int = 0
+var campaign_duration: float = 0.0
 
 func start_run(requested_seed: int = 0) -> void:
 	var data := BalanceData.get_data()
@@ -34,15 +42,18 @@ func start_run(requested_seed: int = 0) -> void:
 	reel = data["run"]["starting_reel"].duplicate()
 	stake = 0
 	multiplier = 1
-	spins_left = int(data["run"]["spins_per_wave"])
+	extra_spins = 0
+	meta_loot_quality = 0.0
+	starting_level = 1
+	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
 	removals = 0
 	history = []
 	finished = false
 	won = false
-	run_number = 0
+	run_number = 1
 	reroll_used = false
-	inherited_army = data["run"]["starting_army"].duplicate()
+	inherited_army = []
 	army_roster = data["run"]["starting_army"].duplicate()
 	final_army = []
 	backpack = []
@@ -54,6 +65,11 @@ func start_run(requested_seed: int = 0) -> void:
 	loot_return = "result"
 	spell_hand = []
 	next_spell_uid = 1
+	relics_dropped = []
+	campaign_banked = false
+	bank_earned = 0
+	campaign_started_msec = Time.get_ticks_msec()
+	campaign_duration = 0.0
 	seed = Services.rng().start_run(requested_seed)
 	Services.events().gold_changed.emit(gold)
 	Services.events().wave_changed.emit(wave)
@@ -86,9 +102,18 @@ func add_gold(amount: int) -> void:
 	gold = maxi(0, gold + amount)
 	Services.events().gold_changed.emit(gold)
 
+func max_spins_per_wave() -> int:
+	return int(BalanceData.get_data()["run"]["spins_per_wave"]) + extra_spins
+
+func enemy_power() -> float:
+	for bet in BalanceData.get_data()["bets"]:
+		if int(bet["stake"]) == stake:
+			return float(bet.get("enemy_power", 1.0))
+	return 1.0
+
 func next_spin_cost() -> int:
 	var costs: Array = BalanceData.get_data()["run"]["spin_costs"]
-	var index := int(BalanceData.get_data()["run"]["spins_per_wave"]) - spins_left
+	var index := max_spins_per_wave() - spins_left
 	return int(costs[index]) if index >= 0 and index < costs.size() else 0
 
 func pay_spin() -> bool:
@@ -101,10 +126,20 @@ func pay_spin() -> bool:
 func reset_wave() -> void:
 	stake = 0
 	multiplier = 1
-	spins_left = int(BalanceData.get_data()["run"]["spins_per_wave"])
+	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
 	reroll_used = false
 	Services.events().bet_changed.emit(stake, multiplier)
+
+func campaign_elapsed_seconds() -> float:
+	if campaign_duration > 0.0:
+		return campaign_duration
+	if campaign_started_msec <= 0:
+		return 0.0
+	return maxf(0.0, float(Time.get_ticks_msec() - campaign_started_msec) / 1000.0)
+
+func freeze_campaign_clock() -> void:
+	campaign_duration = campaign_elapsed_seconds()
 
 func record_wave(result: BattleResult, reward_delta: int) -> void:
 	history.append({
@@ -144,6 +179,32 @@ func normalize_army() -> void:
 		elif army_roster[index] is Dictionary and not army_roster[index].has("equipment"):
 			army_roster[index]["equipment"] = {}
 
+func apply_meta(meta: Dictionary) -> void:
+	normalize_army()
+	var upgrades: Dictionary = meta.get("upgrades", {})
+	extra_spins = int(upgrades.get("extra_spin", 0))
+	meta_loot_quality = float(upgrades.get("loot_quality", 0)) * float(BalanceData.meta_upgrade("loot_quality").get("effect_per_level", 0.1))
+	starting_level = 1 + int(upgrades.get("barracks", 0))
+	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
+	if starting_gold_bonus > 0:
+		add_gold(starting_gold_bonus)
+	if starting_level > 1:
+		_set_roster_level(starting_level)
+	spins_left = max_spins_per_wave()
+
+func _set_roster_level(target_level: int) -> void:
+	for index in range(army_roster.size()):
+		var descriptor: Variant = army_roster[index]
+		if not descriptor is Dictionary:
+			continue
+		var unit := UnitInstance.new(UnitData.new(str(descriptor["id"]), "ally"))
+		unit.equipment = descriptor.get("equipment", {}).duplicate(true)
+		unit.set_progress(target_level, 0.0, unit.data.max_hp)
+		descriptor["level"] = unit.level
+		descriptor["experience"] = 0.0
+		descriptor["hp"] = unit.data.max_hp
+		army_roster[index] = descriptor
+
 func serialize() -> Dictionary:
 	return {
 		"run_number": run_number,
@@ -154,6 +215,9 @@ func serialize() -> Dictionary:
 		"stake": stake,
 		"multiplier": multiplier,
 		"spins_left": spins_left,
+		"extra_spins": extra_spins,
+		"meta_loot_quality": meta_loot_quality,
+		"starting_level": starting_level,
 		"reroll_used": reroll_used,
 		"damage_bonus": damage_bonus,
 		"removals": removals,
@@ -171,5 +235,8 @@ func serialize() -> Dictionary:
 		"legendary_pity": legendary_pity,
 		"loot_return": loot_return,
 		"spell_hand": spell_hand.duplicate(true),
-		"next_spell_uid": next_spell_uid
+		"next_spell_uid": next_spell_uid,
+		"relics_dropped": relics_dropped.duplicate(),
+		"campaign_banked": campaign_banked,
+		"bank_earned": bank_earned
 	}

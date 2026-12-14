@@ -1,31 +1,33 @@
 class_name ArmySaveSystem
 extends RefCounted
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 
 var save_path: String = "user://meta_army.json"
 
 func reset_progress() -> void:
-	var previous := _read_data()
-	var backpack: Array = _valid_items(previous.get("backpack", [])).filter(func(item: Dictionary) -> bool: return str(item.get("quality", "")) == "orange")
-	var seen: Dictionary = {}
-	for item in backpack:
-		seen[int(item.get("uid", 0))] = true
-	for unit in previous.get("army", []):
-		if not unit is Dictionary:
-			continue
-		for slot_id in unit.get("equipment", {}):
-			var item: Variant = unit["equipment"][slot_id]
-			if item is Dictionary and str(item.get("quality", "")) == "orange" and not seen.has(int(item.get("uid", 0))):
-				backpack.append(item.duplicate(true))
-				seen[int(item.get("uid", 0))] = true
-	_write_data({
-		"run_number": 1,
-		"army": [],
-		"backpack": backpack,
-		"next_item_uid": maxi(1, int(previous.get("next_item_uid", 1))),
-		"legendary_pity": maxi(0, int(previous.get("legendary_pity", 0)))
-	})
+	var data := _read_data()
+	data["run_number"] = 1
+	data["army"] = []
+	data["backpack"] = []
+	data["next_item_uid"] = maxi(1, int(data.get("next_item_uid", 1)))
+	data["legendary_pity"] = 0
+	_write_data(data)
+
+func reset_meta() -> bool:
+	var data := _read_data()
+	data["bank"] = 0
+	data["upgrades"] = {}
+	data["campaigns"] = 0
+	data["wins"] = 0
+	data["best_wave"] = 0
+	data["total_banked"] = 0
+	data["run_number"] = 1
+	data["army"] = []
+	data["backpack"] = []
+	data["legendary_pity"] = 0
+	data["next_item_uid"] = maxi(1, int(data.get("next_item_uid", 1)))
+	return _write_data(data)
 
 func begin_run() -> int:
 	var data := _read_data()
@@ -82,13 +84,95 @@ func save_army(units: Array, run_number: int, backpack: Array, next_item_uid: in
 	return army
 
 func save_roster(army: Array, run_number: int, backpack: Array, next_item_uid: int, legendary_pity: int) -> void:
-	_write_data({
-		"run_number": maxi(1, run_number),
-		"army": army.duplicate(true),
-		"backpack": _valid_items(backpack),
-		"next_item_uid": maxi(1, next_item_uid),
-		"legendary_pity": maxi(0, legendary_pity)
-	})
+	var data := _read_data()
+	data["run_number"] = maxi(1, run_number)
+	data["army"] = army.duplicate(true)
+	data["backpack"] = _valid_items(backpack)
+	data["next_item_uid"] = maxi(1, next_item_uid)
+	data["legendary_pity"] = maxi(0, legendary_pity)
+	_write_data(data)
+
+func reset_backpack() -> bool:
+	var data := _read_data()
+	data["backpack"] = []
+	return _write_data(data)
+
+func load_meta() -> Dictionary:
+	var data := _read_data()
+	var upgrades: Dictionary = {}
+	var definitions: Dictionary = BalanceData.get_data().get("meta", {}).get("upgrades", {})
+	var stored: Dictionary = data.get("upgrades", {})
+	for upgrade_id in definitions:
+		var definition: Dictionary = definitions[upgrade_id]
+		var level := clampi(int(stored.get(upgrade_id, 0)), 0, int(definition.get("max_level", 0)))
+		upgrades[upgrade_id] = level
+	return {
+		"bank": maxi(0, int(data.get("bank", 0))),
+		"upgrades": upgrades,
+		"campaigns": maxi(0, int(data.get("campaigns", 0))),
+		"wins": maxi(0, int(data.get("wins", 0))),
+		"best_wave": maxi(0, int(data.get("best_wave", 0))),
+		"total_banked": maxi(0, int(data.get("total_banked", 0)))
+	}
+
+func load_bank() -> int:
+	return int(load_meta()["bank"])
+
+func load_upgrades() -> Dictionary:
+	return load_meta()["upgrades"]
+
+func upgrade_level(upgrade_id: String) -> int:
+	return int(load_upgrades().get(upgrade_id, 0))
+
+func upgrade_cost(upgrade_id: String) -> int:
+	var definition := BalanceData.meta_upgrade(upgrade_id)
+	var costs: Array = definition.get("costs", [])
+	var level := upgrade_level(upgrade_id)
+	return int(costs[level]) if level >= 0 and level < costs.size() else -1
+
+func buy_upgrade(upgrade_id: String) -> Dictionary:
+	var definition := BalanceData.meta_upgrade(upgrade_id)
+	if definition.is_empty():
+		return {"success": false, "message": "Улучшение не найдено"}
+	var level := upgrade_level(upgrade_id)
+	var max_level := int(definition.get("max_level", 0))
+	if level >= max_level:
+		return {"success": false, "message": "Улучшение уже максимального уровня"}
+	var cost := upgrade_cost(upgrade_id)
+	if cost < 0:
+		return {"success": false, "message": "Не задана стоимость следующего уровня"}
+	var data := _read_data()
+	var bank := maxi(0, int(data.get("bank", 0)))
+	if bank < cost:
+		return {"success": false, "message": "В банке недостаточно золота: нужно %d" % cost}
+	data["bank"] = bank - cost
+	var upgrades: Dictionary = data.get("upgrades", {})
+	upgrades[upgrade_id] = level + 1
+	data["upgrades"] = upgrades
+	_write_data(data)
+	return {
+		"success": true,
+		"message": "%s улучшено до уровня %d" % [str(definition.get("name", upgrade_id)), level + 1],
+		"level": level + 1,
+		"cost": cost
+	}
+
+func bank_campaign(amount: int, won: bool, wave: int) -> Dictionary:
+	var data := _read_data()
+	var gain := maxi(0, amount)
+	data["bank"] = maxi(0, int(data.get("bank", 0)) + gain)
+	data["total_banked"] = maxi(0, int(data.get("total_banked", 0)) + gain)
+	data["campaigns"] = maxi(0, int(data.get("campaigns", 0)) + 1)
+	data["wins"] = maxi(0, int(data.get("wins", 0)) + (1 if won else 0))
+	data["best_wave"] = maxi(int(data.get("best_wave", 0)), maxi(0, wave))
+	_write_data(data)
+	return {
+		"bank": int(data["bank"]),
+		"total_banked": int(data["total_banked"]),
+		"campaigns": int(data["campaigns"]),
+		"wins": int(data["wins"]),
+		"best_wave": int(data["best_wave"])
+	}
 
 func _read_data() -> Dictionary:
 	if not FileAccess.file_exists(save_path):

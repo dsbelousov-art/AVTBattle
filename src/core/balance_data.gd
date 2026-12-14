@@ -86,6 +86,30 @@ static func wave_data(wave: int) -> Dictionary:
 static func wave_reward(wave: int) -> int:
 	return roundi(float(wave_data(wave)["reward"]) * float(get_data()["run"]["reward_multiplier"]))
 
+static func campaign_waves() -> int:
+	var campaign: Dictionary = get_data().get("campaign", {})
+	var configured := int(campaign.get("waves", get_data()["waves"].size()))
+	return clampi(configured, 1, get_data()["waves"].size())
+
+static func is_final_wave(wave: int) -> bool:
+	return wave >= campaign_waves()
+
+static func is_boss_wave(wave: int) -> bool:
+	var campaign: Dictionary = get_data().get("campaign", {})
+	for boss_wave in campaign.get("boss_waves", []):
+		if int(boss_wave) == int(wave):
+			return true
+	return false
+
+static func boss_id_for_wave(wave: int, run_number: int = 1) -> String:
+	var variants: Array = get_data().get("boss_variants", {}).get(str(wave), [])
+	if variants.is_empty():
+		return ""
+	return str(variants[clampi(run_number - 1, 0, variants.size() - 1)])
+
+static func meta_upgrade(upgrade_id: String) -> Dictionary:
+	return get_data().get("meta", {}).get("upgrades", {}).get(upgrade_id, {})
+
 static func wave_snapshot(wave: int) -> Dictionary:
 	var info := wave_data(wave)
 	return {"enemies": info["enemies"].duplicate(true), "comment": str(info.get("comment", ""))}

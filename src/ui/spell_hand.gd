@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal spell_requested(index: int)
 signal spell_targeting_started(index: int)
+signal spell_targeting_finished(index: int)
 
 var battle_active: bool = false
 var _cards: Array = []
@@ -22,13 +23,8 @@ func _ready() -> void:
 		var card := SpellCard.new()
 		row.add_child(card)
 		card.pressed.connect(func() -> void: spell_requested.emit(index))
-		card.button_down.connect(func() -> void:
-			if card.disabled or index >= RunState.spell_hand.size():
-				return
-			var data := MagicSystem.spell_data(str(RunState.spell_hand[index]["id"]))
-			if data.get("type", "") == "target":
-				spell_targeting_started.emit(index)
-		)
+		card.spell_drag_started.connect(func(drag_index: int) -> void: spell_targeting_started.emit(drag_index))
+		card.spell_drag_finished.connect(func(drag_index: int) -> void: spell_targeting_finished.emit(drag_index))
 		_cards.append(card)
 	var hint := UITheme.label("Пассивные — автоматически  •  Мгновенные — нажатие  •  Полевые — перетащить на бой", 11, UITheme.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

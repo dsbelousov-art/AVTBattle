@@ -14,6 +14,18 @@ static func profile_for(unit: UnitInstance) -> String:
 		"healer": return "wizard" if not battle_staff_type(unit).is_empty() else "priest"
 	return UnitArt.profile_for(unit.data.texture_id)
 
+static func uses_ranged_soldier(unit: UnitInstance) -> bool:
+	return unit.data.texture_id == "archer" and unit.level < 3
+
+static func preview_texture(unit: UnitInstance) -> Texture2D:
+	var profile := profile_for(unit)
+	if profile.is_empty():
+		return UnitArt.portrait(unit.data.texture_id)
+	var frames := _frames_for(profile, uses_ranged_soldier(unit))
+	if frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
+		return UnitArt.crop_transparent(frames.get_frame_texture("idle", 0))
+	return UnitArt.portrait(unit.data.texture_id)
+
 static func battle_staff_type(unit: UnitInstance) -> String:
 	var item: Variant = unit.equipment.get("weapon", {})
 	if not item is Dictionary:
@@ -33,7 +45,7 @@ static func configure(sprite: AnimatedSprite2D, unit: UnitInstance, foot_y: floa
 	var profile := profile_for(unit)
 	var metrics := _metrics(profile)
 	var sprite_scale: float = target_size.y / 21.0
-	sprite.sprite_frames = _frames_for(profile, unit.data.texture_id == "archer" and unit.level < 3)
+	sprite.sprite_frames = _frames_for(profile, uses_ranged_soldier(unit))
 	sprite.show_behind_parent = true
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = modulation_for(unit.data.id)
@@ -79,12 +91,12 @@ static func attack_for(unit: UnitInstance, alternate: bool, kind: String = "atta
 		"armored", "juggernaut":
 			if alternate:
 				return "block"
-	return "attack_02" if alternate and _frames_for(profile_for(unit), unit.data.texture_id == "archer" and unit.level < 3).has_animation("attack_02") else "attack_01"
+	return "attack_02" if alternate and _frames_for(profile_for(unit), uses_ranged_soldier(unit)).has_animation("attack_02") else "attack_01"
 
 static func _metrics(profile: String) -> Dictionary:
 	if _metrics_cache.has(profile):
 		return _metrics_cache[profile]
-	var texture: Texture2D = load("res://assets/tiny_rpg/%s/%s.png" % [profile, "flying" if profile == "bat" else "idle"])
+	var texture: Texture2D = load("res://assets/tiny_rpg/%s/%s.png" % [profile, UnitArt.idle_file(profile)])
 	var image := texture.get_image()
 	var used := image.get_region(Rect2i(0, 0, 100, 100)).get_used_rect()
 	_metrics_cache[profile] = {"height": used.size.y, "foot": used.end.y}
@@ -116,17 +128,14 @@ static func _add_soldier(frames: SpriteFrames, ranged: bool) -> void:
 	_add(frames, "death", "soldier", "death", 8.0, false)
 
 static func _add_character(frames: SpriteFrames, folder: String) -> void:
-	if folder == "bat":
-		_add(frames, "idle", folder, "flying", 6.0)
-	else:
-		_add(frames, "idle", folder, "idle", 6.0)
+	_add(frames, "idle", folder, UnitArt.idle_file(folder), 6.0)
 	_add(frames, "walk", folder, "walk", 10.0)
 	if not frames.has_animation("walk"):
 		_add(frames, "walk", folder, "walk01", 10.0)
 	if not frames.has_animation("walk"):
 		_add(frames, "walk", folder, "flying", 10.0)
 	if not frames.has_animation("walk"):
-		_add(frames, "walk", folder, "idle", 10.0)
+		_add(frames, "walk", folder, UnitArt.idle_file(folder), 10.0)
 	_add(frames, "attack_01", folder, "attack01", 12.0, false)
 	if not frames.has_animation("attack_01"):
 		_add(frames, "attack_01", folder, "attack", 12.0, false)

@@ -60,6 +60,9 @@ func compatible_with(unit_id: String) -> bool:
 func is_legendary() -> bool:
 	return quality == "orange"
 
+func is_relic() -> bool:
+	return source.begins_with("Реликвия")
+
 func special_id() -> String:
 	if int(quality_data().get("rank", 0)) < 3:
 		return ""
@@ -89,12 +92,13 @@ func stat_lines() -> Array:
 	return lines
 
 func summary() -> String:
-	var lines := ["%s  •  %s  •  Ур.%d" % [display_name(), quality_name(), item_level], "  •  ".join(stat_lines())]
+	var title := "%s  •  %s  •  Ур.%d" % [display_name(), quality_name(), item_level]
+	if is_relic():
+		title += "  •  РЕЛИКВИЯ"
+	var lines := [title, "  •  ".join(stat_lines())]
 	if not special_description().is_empty():
 		lines.append("Особое: %s — %s" % [str(special_data().get("name", special_id())), special_description()])
 	lines.append("Продажа: %d золота" % sale_price())
-	if is_legendary():
-		lines.append("Легендарное наследие: сохраняется после поражения")
 	return "\n".join(lines)
 
 func power_score() -> float:
@@ -114,7 +118,7 @@ func power_score() -> float:
 	for stat_id in stats:
 		result += float(stats[stat_id]) * float(weights.get(stat_id, 0.0))
 	if not special_id().is_empty():
-		result += 12.0
+		result += 30.0 if is_relic() else 18.0
 	return result
 
 func to_dict() -> Dictionary:

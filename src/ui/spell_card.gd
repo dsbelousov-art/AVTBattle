@@ -1,9 +1,13 @@
 class_name SpellCard
 extends Button
 
+signal spell_drag_started(index: int)
+signal spell_drag_finished(index: int)
+
 var hand_index: int = -1
 var spell_id: String = ""
 var _targeted: bool = false
+var _drag_active: bool = false
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(104, 80)
@@ -53,4 +57,14 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	var preview := UITheme.label("%s\nОтпустите над полем" % data["name"], 15, Color(str(data["color"])))
 	preview.add_theme_stylebox_override("normal", UITheme.style(UITheme.PANEL_LIGHT, Color(str(data["color"]))))
 	set_drag_preview(preview)
+	_begin_spell_drag()
 	return {"type": "spell", "hand_index": hand_index}
+
+func _begin_spell_drag() -> void:
+	_drag_active = true
+	spell_drag_started.emit(hand_index)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _drag_active:
+		_drag_active = false
+		spell_drag_finished.emit(hand_index)

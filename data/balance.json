@@ -38,7 +38,7 @@
 			"attacks_per_second": 1.2,
 			"color": "#a0a7b4",
 			"damage": 14.0,
-			"hp": 110.0,
+			"hp": 200.0,
 			"name": "Латник",
 			"range": 60.0,
 			"role": "Призывной воин",
@@ -64,36 +64,46 @@
 	},
 	"bets": [
 		{
+			"enemy_power": 1.0,
 			"multiplier": 1.0,
 			"stake": 10.0
 		},
 		{
+			"enemy_power": 1.2,
 			"multiplier": 2.0,
 			"stake": 30.0
 		},
 		{
+			"enemy_power": 1.5,
 			"multiplier": 3.0,
 			"stake": 60.0
 		}
 	],
 	"boss_variants": {
 		"10": [
-			"dealer",
-			"banker",
-			"puppeteer",
-			"collector",
+			"berserker"
+		],
+		"15": [
 			"casino_king"
 		],
 		"5": [
-			"bruiser",
-			"ravager",
-			"berserker",
-			"juggernaut",
-			"colossus"
+			"bruiser"
 		]
 	},
 	"campaign": {
-		"max_runs": 5.0
+		"boss_waves": [
+			5.0,
+			10.0,
+			15.0
+		],
+		"enemy_level_step": 3.0,
+		"late_level_bonus": 2.0,
+		"late_level_wave": 13.0,
+		"target_minutes": [
+			20.0,
+			40.0
+		],
+		"waves": 15.0
 	},
 	"enemies": {
 		"armored": {
@@ -102,10 +112,11 @@
 			"color": "#a68bd4",
 			"damage": 8.0,
 			"hp": 150.0,
-			"name": "Латный орк",
+			"name": "Орк",
 			"range": 48.0,
 			"short": "БР",
 			"speed": 48.0,
+			"texture": "bruiser",
 			"xp_reward": 25.0
 		},
 		"banker": {
@@ -123,10 +134,13 @@
 			"summon_count": 1.0,
 			"summon_interval": 9.0,
 			"summon_unit": "armored",
-			"texture": "dealer",
+			"texture": "black_knight_c",
 			"xp_reward": 250.0
 		},
 		"berserker": {
+			"aoe_damage": 14.0,
+			"aoe_interval": 6.0,
+			"aoe_radius": 200.0,
 			"attacks_per_second": 0.9,
 			"boss": true,
 			"color": "#d62828",
@@ -134,14 +148,14 @@
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.6,
 			"hp": 800.0,
-			"name": "Элитный орк",
+			"name": "Вожак орков",
 			"range": 56.0,
 			"short": "БЕ",
 			"speed": 50.0,
 			"summon_count": 1.0,
 			"summon_interval": 7.0,
 			"summon_unit": "runner",
-			"texture": "bruiser",
+			"texture": "berserker",
 			"xp_reward": 130.0
 		},
 		"bruiser": {
@@ -153,29 +167,32 @@
 			"color": "#dc5a78",
 			"damage": 15.0,
 			"hp": 450.0,
-			"name": "Орк",
+			"name": "Орк-крушитель",
 			"range": 56.0,
 			"short": "Г",
 			"speed": 43.0,
-			"texture": "bruiser",
+			"texture": "armored",
 			"xp_reward": 75.0
 		},
 		"casino_king": {
-			"attacks_per_second": 0.9,
+			"aoe_damage": 35.0,
+			"aoe_interval": 5.0,
+			"aoe_radius": 600.0,
+			"attacks_per_second": 0.95,
 			"boss": true,
 			"color": "#ffd166",
-			"damage": 30.0,
-			"enrage_attack_speed": 1.6,
-			"enrage_threshold": 0.6,
-			"hp": 2600.0,
+			"damage": 44.0,
+			"enrage_attack_speed": 1.7,
+			"enrage_threshold": 0.55,
+			"hp": 6500.0,
 			"name": "Король орков",
 			"range": 60.0,
 			"short": "КК",
 			"speed": 75.0,
-			"summon_count": 1.0,
-			"summon_interval": 7.0,
+			"summon_count": 2.0,
+			"summon_interval": 5.0,
 			"summon_unit": "armored",
-			"texture": "dealer",
+			"texture": "juggernaut",
 			"xp_reward": 500.0
 		},
 		"collector": {
@@ -185,15 +202,15 @@
 			"damage": 26.0,
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.5,
-			"hp": 2100.0,
+			"hp": 1950.0,
 			"name": "Сборщик душ",
 			"range": 56.0,
 			"short": "СБ",
 			"speed": 72.0,
-			"summon_count": 2.0,
-			"summon_interval": 9.0,
+			"summon_count": 1.0,
+			"summon_interval": 10.0,
 			"summon_unit": "enemy_archer",
-			"texture": "dealer",
+			"texture": "minotaur",
 			"xp_reward": 350.0
 		},
 		"colossus": {
@@ -210,7 +227,7 @@
 			"range": 60.0,
 			"short": "КО",
 			"speed": 38.0,
-			"texture": "bruiser",
+			"texture": "black_knight_b",
 			"xp_reward": 220.0
 		},
 		"dealer": {
@@ -256,7 +273,7 @@
 			"range": 58.0,
 			"short": "ДЖ",
 			"speed": 40.0,
-			"texture": "bruiser",
+			"texture": "juggernaut",
 			"xp_reward": 170.0
 		},
 		"puppeteer": {
@@ -274,7 +291,7 @@
 			"summon_count": 2.0,
 			"summon_interval": 8.0,
 			"summon_unit": "runner",
-			"texture": "dealer",
+			"texture": "flame_golem",
 			"xp_reward": 300.0
 		},
 		"ravager": {
@@ -290,14 +307,14 @@
 			"range": 56.0,
 			"short": "О",
 			"speed": 46.0,
-			"texture": "bruiser",
+			"texture": "ravager",
 			"xp_reward": 100.0
 		},
 		"runner": {
 			"attacks_per_second": 1.0,
 			"color": "#ff9f68",
 			"damage": 8.0,
-			"hp": 50.0,
+			"hp": 80.0,
 			"name": "Вервольф",
 			"range": 46.0,
 			"short": "Б",
@@ -384,13 +401,14 @@
 				"value": 0.04
 			}
 		},
-		"boss_extra_chance": 0.5,
-		"boss_extra_rolls": 2.0,
+		"boss_extra_chance": 0.35,
+		"boss_extra_rolls": 1.0,
 		"caps": {
 			"quality": 2.0,
 			"quantity": 1.5,
 			"sale": 1.75
 		},
+		"elite_drop_chance": 0.25,
 		"item_level_per_run": 3.0,
 		"item_level_price_growth": 0.06,
 		"item_level_stat_growth": 0.05,
@@ -669,7 +687,68 @@
 				"regular_weight": 2.0
 			}
 		},
-		"regular_drop_chance": 0.12,
+		"regular_drop_chance": 0.08,
+		"relics": [
+			{
+				"boss_wave": 5.0,
+				"description": "Реликвия танка: провокация и броня.",
+				"id": "relic_bulwark",
+				"name": "Щит «Оплот»",
+				"special": "bulwark",
+				"stats": {
+					"armor": 0.05,
+					"hp_pct": 0.12
+				},
+				"type_id": "shield"
+			},
+			{
+				"boss_wave": 5.0,
+				"description": "Реликвия против брони: латники и боссы.",
+				"id": "relic_ram",
+				"name": "Топор «Взломщик»",
+				"special": "armor_breaker",
+				"stats": {
+					"damage_pct": 0.18
+				},
+				"type_id": "axe"
+			},
+			{
+				"boss_wave": 10.0,
+				"description": "Реликвия стрелка: каждая третья атака бьёт по толпе цепной молнией.",
+				"id": "relic_chain",
+				"name": "Арбалет «Цепная буря»",
+				"special": "chain",
+				"stats": {
+					"attack_speed_pct": 0.08,
+					"damage_pct": 0.14
+				},
+				"type_id": "crossbow"
+			},
+			{
+				"boss_wave": 10.0,
+				"description": "Реликвия стрелка: добивает дальних и диверсантов.",
+				"id": "relic_hunter",
+				"name": "Лук «Охотник»",
+				"special": "backline_hunter",
+				"stats": {
+					"damage_pct": 0.16,
+					"range_pct": 0.08
+				},
+				"type_id": "bow"
+			},
+			{
+				"boss_wave": 15.0,
+				"description": "Трофей финального босса: защита от AoE и магии.",
+				"id": "relic_crown",
+				"name": "Корона Казино",
+				"special": "ward",
+				"stats": {
+					"armor": 0.04,
+					"hp_pct": 0.15
+				},
+				"type_id": "amulet"
+			}
+		],
 		"smart_loot_chance": 0.7,
 		"special_pools": {
 			"archer": [
@@ -677,7 +756,10 @@
 				"hunter_mark",
 				"volley",
 				"execute",
-				"knockback"
+				"knockback",
+				"backline_hunter",
+				"giant_slayer",
+				"chain"
 			],
 			"guardian": [
 				"cleave",
@@ -687,7 +769,9 @@
 				"bastion",
 				"last_stand",
 				"sunder",
-				"living_wall"
+				"living_wall",
+				"armor_breaker",
+				"giant_slayer"
 			],
 			"healer": [
 				"double_heal",
@@ -695,17 +779,30 @@
 				"cleanse",
 				"life_link",
 				"healing_ring",
-				"last_prayer"
+				"last_prayer",
+				"chain"
 			],
 			"universal": [
 				"untargetable",
 				"death_charge",
 				"battle_trance",
 				"rift",
-				"echo"
+				"echo",
+				"bulwark",
+				"ward"
 			]
 		},
 		"specials": {
+			"armor_breaker": {
+				"description": "Атаки владельца игнорируют 50% брони цели. Ситуативно против латников и боссов.",
+				"name": "Взлом брони",
+				"pierce": 0.5
+			},
+			"backline_hunter": {
+				"bonus": 0.35,
+				"description": "Атакует самую дальнюю цель и наносит +35% урона стрелкам и диверсантам.",
+				"name": "Охотник за дальними"
+			},
 			"bastion": {
 				"description": "В начале боя даёт двум ближайшим союзникам щит в 25% от максимального HP владельца.",
 				"name": "Оплот",
@@ -718,6 +815,23 @@
 				"lifesteal": 0.15,
 				"name": "Боевой транс",
 				"threshold": 0.35
+			},
+			"bulwark": {
+				"armor": 0.15,
+				"description": "В начале боя провоцирует врагов в радиусе 420 на 3 сек. и получает +15% брони. Ситуативно против дальних и диверсантов.",
+				"duration": 3.0,
+				"name": "Оплот",
+				"radius": 420.0
+			},
+			"chain": {
+				"description": "Каждая третья атака поражает ещё две цели на 60% и 35% урона.",
+				"every": 3.0,
+				"max_targets": 2.0,
+				"name": "Цепная буря",
+				"ratios": [
+					0.6,
+					0.35
+				]
 			},
 			"cleanse": {
 				"description": "Лечение снимает отрицательные эффекты и даёт иммунитет к ним на 1 секунду.",
@@ -753,6 +867,11 @@
 				"description": "Добивает обычных врагов с HP ниже 15%; боссам с HP ниже 10% наносит двойной урон.",
 				"name": "Добивание",
 				"normal_threshold": 0.15
+			},
+			"giant_slayer": {
+				"bonus": 0.4,
+				"description": "+40% урона боссам. Ситуативно для босс-волн.",
+				"name": "Убийца гигантов"
 			},
 			"healing_ring": {
 				"description": "Каждые 9 секунд лечит союзников в радиусе 180 на 200% обычного лечения и ускоряет атаки на 15% на 3 секунды.",
@@ -862,6 +981,61 @@
 				"name": "Разрывной залп",
 				"radius": 60.0,
 				"shots": 3.0
+			},
+			"ward": {
+				"description": "Урон от области и заклинаний снижен на 30%. Ситуативно против боссов-AoE.",
+				"name": "Оберег",
+				"reduction": 0.3
+			}
+		}
+	},
+	"meta": {
+		"title": "БАНК КАЗИНО",
+		"upgrades": {
+			"barracks": {
+				"costs": [
+					80.0,
+					220.0
+				],
+				"description": "Стартовые бойцы начинают кампанию на уровне 1 + уровень улучшения (макс. 3).",
+				"effect_per_level": 1.0,
+				"kind": "unit_level",
+				"max_level": 2.0,
+				"name": "Казарма"
+			},
+			"extra_spin": {
+				"costs": [
+					180.0
+				],
+				"description": "+1 спин в каждой волне. Всего 4 спина вместо 3.",
+				"effect_per_level": 1.0,
+				"kind": "extra_spin",
+				"max_level": 1.0,
+				"name": "Лишний спин"
+			},
+			"loot_quality": {
+				"costs": [
+					60.0,
+					140.0,
+					240.0
+				],
+				"description": "+0.10 к коэффициенту качества лута за уровень.",
+				"effect_per_level": 0.1,
+				"kind": "loot_quality",
+				"max_level": 3.0,
+				"name": "Клеймо качества"
+			},
+			"war_chest": {
+				"costs": [
+					40.0,
+					90.0,
+					160.0
+				],
+				"description": "+20 стартового золота за каждый уровень.",
+				"effect_per_level": 20.0,
+				"kind": "starting_gold",
+				"max_level": 3.0,
+				"name": "Военный сундук"
 			}
 		}
 	},
@@ -869,10 +1043,11 @@
 		"attack_speed_growth": 0.03,
 		"damage_growth": 0.12,
 		"hp_growth": 0.15,
+		"max_ally_level": 6.0,
 		"speed_growth": 0.02,
 		"xp_base": 80.0,
 		"xp_gain_multiplier": 0.25,
-		"xp_run_decay": 0.75,
+		"xp_run_decay": 1.0,
 		"xp_step": 60.0
 	},
 	"run": {
@@ -880,13 +1055,14 @@
 			"guardian",
 			"guardian",
 			"guardian",
-			"guardian",
-			"guardian",
+			"archer",
+			"archer",
 			"archer",
 			"archer",
 			"archer",
 			"healer",
-			"healer"
+			"gold",
+			"charge"
 		],
 		"free_reward_multiplier": 0.5,
 		"max_reel_size": 20.0,
@@ -894,34 +1070,37 @@
 		"reward_multiplier": 1.0,
 		"spin_costs": [
 			0.0,
+			10.0,
 			15.0,
 			25.0
 		],
 		"spins_per_wave": 3.0,
 		"starting_army": [
 			"guardian",
+			"guardian",
 			"archer",
 			"healer"
 		],
-		"starting_gold": 50.0,
+		"starting_gold": 60.0,
 		"starting_reel": [
 			"guardian",
 			"guardian",
 			"guardian",
-			"guardian",
-			"guardian",
+			"archer",
+			"archer",
 			"archer",
 			"archer",
 			"archer",
 			"healer",
-			"healer"
+			"gold",
+			"charge"
 		]
 	},
 	"run_scaling": {
-		"enemy_levels_per_run": 3.0,
-		"extra_enemies_per_run": 2.0,
+		"enemy_levels_per_run": 0.0,
+		"extra_enemies_per_run": 0.0,
 		"max_enemy_level": 100.0,
-		"max_extra_enemies": 40.0
+		"max_extra_enemies": 0.0
 	},
 	"shop": {
 		"offer_pool": [
@@ -938,7 +1117,7 @@
 		"symbol_prices": {
 			"archer": 25.0,
 			"charge": 15.0,
-			"gold": 0.0,
+			"gold": 30.0,
 			"guardian": 35.0,
 			"healer": 25.0
 		}
@@ -1376,7 +1555,7 @@
 			"short": "—"
 		},
 		"gold": {
-			"amount": 15.0,
+			"amount": 12.0,
 			"color": "#f2cc60",
 			"effect": "gold",
 			"name": "Золото",
@@ -1397,108 +1576,425 @@
 	},
 	"timing": {
 		"estimated_decision_seconds_per_wave": 50.0,
+		"estimated_loot_seconds_per_wave": 15.0,
+		"estimated_shop_seconds_per_wave": 25.0,
 		"result_delay": 0.8,
 		"spin_column_delay": 0.14,
 		"spin_seconds": 0.85
 	},
 	"wave_history": {
-		"4": [
+		"1": [
 			{
-				"comment": "",
+				"comment": "Старт: знакомство с полем и спинами.",
 				"enemies": {
-					"armored": 1.0,
+					"enemy_archer": 2.0,
+					"swarmer": 5.0
+				},
+				"saved_at": "2026-12-08 09:26:58"
+			},
+			{
+				"comment": "Старт: знакомство с полем и спинами.",
+				"enemies": {
+					"enemy_archer": 2.0,
 					"swarmer": 3.0
 				},
-				"saved_at": "2026-12-07 12:10:12"
+				"saved_at": "2026-12-07 19:10:08"
+			},
+			{
+				"comment": "Старт: знакомство с полем и спинами.",
+				"enemies": {
+					"enemy_archer": 2.0,
+					"ravager": 1.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-07 12:58:06"
+			},
+			{
+				"comment": "Старт: знакомство с полем и спинами.",
+				"enemies": {
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-07 12:56:51"
+			}
+		],
+		"10": [
+			{
+				"comment": "БОСС: Сборщик душ, призывает лучников.",
+				"enemies": {
+					"armored": 2.0,
+					"collector": 1.0,
+					"enemy_archer": 1.0
+				},
+				"saved_at": "2026-12-11 15:46:30"
+			}
+		],
+		"11": [
+			{
+				"comment": "Три танка и стрелки: проверка фронта.",
+				"enemies": {
+					"armored": 3.0,
+					"enemy_archer": 2.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:50:22"
+			}
+		],
+		"12": [
+			{
+				"comment": "Быстрый фланговый прессинг.",
+				"enemies": {
+					"enemy_archer": 3.0,
+					"runner": 3.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:53:30"
+			}
+		],
+		"13": [
+			{
+				"comment": "Полный микс: все угрозы кампании.",
+				"enemies": {
+					"armored": 2.0,
+					"enemy_archer": 2.0,
+					"runner": 2.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:57:38"
+			}
+		],
+		"14": [
+			{
+				"comment": "Элитный отряд перед финалом.",
+				"enemies": {
+					"armored": 3.0,
+					"enemy_archer": 2.0,
+					"runner": 3.0
+				},
+				"saved_at": "2026-12-11 16:00:16"
+			}
+		],
+		"15": [
+			{
+				"comment": "ФИНАЛ: Король орков. Победа завершает кампанию.",
+				"enemies": {
+					"armored": 2.0,
+					"casino_king": 1.0,
+					"enemy_archer": 4.0
+				},
+				"saved_at": "2026-12-11 16:05:03"
+			}
+		],
+		"2": [
+			{
+				"comment": "Первая проверка темпа: много дешёвых целей.",
+				"enemies": {
+					"armored": 1.0,
+					"enemy_archer": 2.0,
+					"swarmer": 7.0
+				},
+				"saved_at": "2026-12-11 15:26:22"
+			},
+			{
+				"comment": "Первая проверка темпа: много дешёвых целей.",
+				"enemies": {
+					"armored": 1.0,
+					"enemy_archer": 1.0,
+					"swarmer": 4.0
+				},
+				"saved_at": "2026-12-08 09:28:45"
+			},
+			{
+				"comment": "Первая проверка темпа: много дешёвых целей.",
+				"enemies": {
+					"swarmer": 5.0
+				},
+				"saved_at": "2026-12-07 19:11:12"
+			}
+		],
+		"3": [
+			{
+				"comment": "Вервольф обходит танка и идёт к дальним.",
+				"enemies": {
+					"armored": 1.0,
+					"enemy_archer": 1.0,
+					"runner": 1.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:27:40"
+			},
+			{
+				"comment": "Вервольф обходит танка и идёт к дальним.",
+				"enemies": {
+					"runner": 1.0,
+					"swarmer": 4.0
+				},
+				"saved_at": "2026-12-07 19:12:43"
+			}
+		],
+		"4": [
+			{
+				"comment": "Первый тяжёлый танк: проверка брони.",
+				"enemies": {
+					"armored": 3.0,
+					"enemy_archer": 3.0,
+					"runner": 1.0,
+					"swarmer": 5.0
+				},
+				"saved_at": "2026-12-11 15:29:02"
+			},
+			{
+				"comment": "Первый тяжёлый танк: проверка брони.",
+				"enemies": {
+					"armored": 2.0,
+					"enemy_archer": 1.0,
+					"runner": 1.0,
+					"swarmer": 2.0
+				},
+				"saved_at": "2026-12-08 09:31:10"
+			},
+			{
+				"comment": "Первый тяжёлый танк: проверка брони.",
+				"enemies": {
+					"armored": 2.0,
+					"swarmer": 2.0
+				},
+				"saved_at": "2026-12-07 19:14:12"
+			}
+		],
+		"5": [
+			{
+				"comment": "БОСС: Орк-бруiser, AoE по площади.",
+				"enemies": {
+					"bruiser": 1.0,
+					"swarmer": 2.0
+				},
+				"saved_at": "2026-12-11 15:30:49"
+			}
+		],
+		"6": [
+			{
+				"comment": "Давление на заднюю линию.",
+				"enemies": {
+					"berserker": 1.0,
+					"enemy_archer": 3.0,
+					"runner": 3.0,
+					"swarmer": 5.0
+				},
+				"saved_at": "2026-12-11 15:33:35"
+			},
+			{
+				"comment": "Давление на заднюю линию.",
+				"enemies": {
+					"runner": 2.0,
+					"swarmer": 4.0
+				},
+				"saved_at": "2026-12-08 09:34:53"
+			}
+		],
+		"7": [
+			{
+				"comment": "Броня и щиты: нужен армор-брейк или магия.",
+				"enemies": {
+					"armored": 2.0,
+					"enemy_archer": 2.0,
+					"runner": 1.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:35:05"
+			},
+			{
+				"comment": "Броня и щиты: нужен армор-брейк или магия.",
+				"enemies": {
+					"armored": 2.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-07 19:18:20"
+			}
+		],
+		"8": [
+			{
+				"comment": "Дальний обстрел из-за танков.",
+				"enemies": {
+					"armored": 2.0,
+					"enemy_archer": 2.0,
+					"swarmer": 2.0
+				},
+				"saved_at": "2026-12-11 15:38:12"
+			}
+		],
+		"9": [
+			{
+				"comment": "Смешанный состав: танки, диверсанты, рой.",
+				"enemies": {
+					"armored": 2.0,
+					"runner": 3.0,
+					"swarmer": 3.0
+				},
+				"saved_at": "2026-12-11 15:41:28"
 			}
 		]
 	},
 	"waves": [
 		{
+			"comment": "Старт: знакомство с полем и спинами.",
 			"enemies": {
-				"swarmer": 3.0
+				"enemy_archer": 1.0,
+				"swarmer": 5.0
 			},
 			"reward": 24.0,
 			"wave": 1.0
 		},
 		{
+			"comment": "Первая проверка темпа: много дешёвых целей.",
 			"enemies": {
-				"swarmer": 5.0
+				"enemy_archer": 2.0,
+				"swarmer": 8.0
 			},
 			"reward": 30.0,
 			"wave": 2.0
 		},
 		{
+			"comment": "Плотный рой под прикрытием Орков: проверка AoE и фронта.",
 			"enemies": {
-				"runner": 1.0,
-				"swarmer": 4.0
+				"armored": 2.0,
+				"enemy_archer": 2.0,
+				"swarmer": 8.0
 			},
 			"reward": 36.0,
 			"wave": 3.0
 		},
 		{
-			"comment": "Тестирую инструмент ",
+			"comment": "Первый тяжёлый танк: проверка брони.",
 			"enemies": {
-				"armored": 1,
-				"casino_king": 1,
-				"collector": 1,
-				"colossus": 1,
-				"enemy_archer": 1,
-				"juggernaut": 1,
-				"runner": 1,
-				"swarmer": 3
+				"armored": 3.0,
+				"enemy_archer": 3.0,
+				"swarmer": 8.0
 			},
 			"reward": 42.0,
 			"wave": 4.0
 		},
 		{
+			"comment": "БОСС: Орк-крушитель, AoE по площади под прикрытием Орков.",
 			"enemies": {
+				"armored": 4.0,
 				"bruiser": 1.0,
-				"swarmer": 2.0
+				"enemy_archer": 3.0
 			},
 			"reward": 60.0,
 			"wave": 5.0
 		},
 		{
+			"comment": "Давление на заднюю линию.",
 			"enemies": {
-				"runner": 2.0,
-				"swarmer": 4.0
+				"armored": 4.0,
+				"enemy_archer": 4.0,
+				"swarmer": 12.0
 			},
-			"reward": 54.0,
+			"reward": 48.0,
 			"wave": 6.0
 		},
 		{
+			"comment": "Броня и щиты: нужен армор-брейк или магия.",
 			"enemies": {
-				"armored": 2.0,
-				"swarmer": 2.0
+				"armored": 4.0,
+				"enemy_archer": 4.0,
+				"runner": 2.0,
+				"swarmer": 8.0
 			},
-			"reward": 60.0,
+			"reward": 54.0,
 			"wave": 7.0
 		},
 		{
+			"comment": "Дальний обстрел из-за танков.",
 			"enemies": {
-				"armored": 2.0,
-				"runner": 2.0,
-				"swarmer": 3.0
+				"armored": 4.0,
+				"enemy_archer": 4.0,
+				"runner": 4.0,
+				"swarmer": 8.0
 			},
-			"reward": 72.0,
+			"reward": 60.0,
 			"wave": 8.0
 		},
 		{
+			"comment": "Смешанный состав: танки, диверсанты, рой.",
 			"enemies": {
-				"armored": 3.0,
-				"runner": 2.0,
-				"swarmer": 4.0
+				"armored": 2.0,
+				"bruiser": 1.0,
+				"enemy_archer": 4.0,
+				"runner": 4.0,
+				"swarmer": 8.0
 			},
-			"reward": 84.0,
+			"reward": 66.0,
 			"wave": 9.0
 		},
 		{
+			"comment": "БОСС: Вожак орков, ярость и призыв вервольфов.",
 			"enemies": {
-				"dealer": 1.0
+				"armored": 4.0,
+				"berserker": 1.0,
+				"enemy_archer": 2.0
 			},
-			"reward": 120.0,
+			"reward": 90.0,
 			"wave": 10.0
+		},
+		{
+			"comment": "Танки, Крушитель и рой: проверка фронта.",
+			"enemies": {
+				"armored": 4.0,
+				"bruiser": 1.0,
+				"enemy_archer": 4.0,
+				"runner": 8.0,
+				"swarmer": 8.0
+			},
+			"reward": 72.0,
+			"wave": 11.0
+		},
+		{
+			"comment": "Танковый кулак: много брони и дальний обстрел.",
+			"enemies": {
+				"armored": 6.0,
+				"bruiser": 2.0,
+				"enemy_archer": 4.0
+			},
+			"reward": 78.0,
+			"wave": 12.0
+		},
+		{
+			"comment": "Максимальный рой и два Вожака: держите фронт и не дайте вервольфам прорваться к дальним.",
+			"enemies": {
+				"armored": 4.0,
+				"berserker": 2.0,
+				"bruiser": 2.0,
+				"enemy_archer": 4.0,
+				"runner": 18.0,
+				"swarmer": 18.0
+			},
+			"reward": 84.0,
+			"wave": 13.0
+		},
+		{
+			"comment": "Элитный отряд перед финалом: два Вожака и рой.",
+			"enemies": {
+				"armored": 6.0,
+				"berserker": 2.0,
+				"bruiser": 2.0,
+				"enemy_archer": 4.0,
+				"runner": 12.0,
+				"swarmer": 12.0
+			},
+			"reward": 90.0,
+			"wave": 14.0
+		},
+		{
+			"comment": "ФИНАЛ: Король орков. Победа завершает кампанию.",
+			"enemies": {
+				"armored": 4.0,
+				"bruiser": 2.0,
+				"casino_king": 1.0,
+				"enemy_archer": 4.0
+			},
+			"reward": 150.0,
+			"wave": 15.0
 		}
 	]
 }

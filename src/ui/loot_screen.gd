@@ -82,8 +82,20 @@ func _build_ui() -> void:
 	var right_content := VBoxContainer.new()
 	right_content.add_theme_constant_override("separation", 8)
 	right.add_child(right_content)
-	right_content.add_child(UITheme.label("БОЙЦЫ  •  НАЖМИТЕ НА БОЙЦА, ЧТОБЫ НАДЕТЬ ВЫБРАННОЕ", 14, UITheme.GOLD))
-	var hint := UITheme.label("Нажатие на надетый предмет снимает его в рюкзак. Здоровье сохраняет текущий процент.", 11, UITheme.MUTED)
+	var roster_header := HBoxContainer.new()
+	roster_header.add_theme_constant_override("separation", 10)
+	right_content.add_child(roster_header)
+	var roster_title := UITheme.label("БОЙЦЫ  •  НАЖМИТЕ НА БОЙЦА, ЧТОБЫ НАДЕТЬ ВЫБРАННОЕ", 14, UITheme.GOLD)
+	roster_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_header.add_child(roster_title)
+	var auto_button := UITheme.button("АВТОРАСПРЕДЕЛИТЬ", UITheme.BLUE)
+	auto_button.custom_minimum_size = Vector2(190, 34)
+	auto_button.add_theme_font_size_override("font_size", 11)
+	auto_button.tooltip_text = "Надеть лучшие доступные предметы на всех бойцов."
+	auto_button.pressed.connect(_auto_equip)
+	roster_header.add_child(auto_button)
+	var hint := UITheme.label("Можно распределить вручную или нажать «Автораспределить». Сравнивайте характеристики и особые свойства под угрозу следующей волны. Нажатие на надетый предмет снимает его в рюкзак.", 11, UITheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_content.add_child(hint)
 	var roster_scroll := ScrollContainer.new()
@@ -103,9 +115,6 @@ func _build_ui() -> void:
 	_sell_button = UITheme.button("ПРОДАТЬ ВЫБРАННЫЙ", UITheme.GOLD)
 	_sell_button.pressed.connect(_sell_selected)
 	buttons.add_child(_sell_button)
-	var auto_button := UITheme.button("АВТОРАСПРЕДЕЛЕНИЕ", UITheme.BLUE)
-	auto_button.pressed.connect(_auto_equip)
-	buttons.add_child(auto_button)
 	_gray_button = UITheme.button("ПРОДАТЬ ВСЕ СЕРЫЕ ВЕЩИ", UITheme.RED)
 	_gray_button.pressed.connect(_ask_sell_gray)
 	buttons.add_child(_gray_button)
@@ -167,19 +176,18 @@ func _refresh() -> void:
 	_gray_button.text = "ПРОДАТЬ ВСЕ СЕРЫЕ  •  %d  •  +%d" % [int(gray["count"]), int(gray["total"])]
 	_gray_button.disabled = int(gray["count"]) == 0
 	var current := _loot.army_bonuses_from_roster(RunState.army_roster)
-	_bonuses.text = "Лут +%d%%  •  Качество ×%.2f  •  Продажа ×%.2f" % [roundi(float(current["quantity"]) * 100.0), float(current["quality"]), float(current["sale"])]
+	_bonuses.text = "Лут +%d%%  •  Качество ×%.2f  •  Продажа ×%.2f" % [roundi(float(current["quantity"]) * 100.0), float(current["quality"]) + RunState.meta_loot_quality, float(current["sale"])]
 	if RunState.loot_return == "result":
 		var drops: Array = RunState.loot_report.get("drops", [])
 		var recovered: Array = RunState.loot_report.get("recovered", [])
 		var lost: Array = RunState.loot_report.get("lost", [])
-		_report.text = "После боя: выпало %d • возвращено с погибших %d • потеряно %d. Выжившие полностью восстановили здоровье. После поражения сохраняются только оранжевые предметы." % [drops.size(), recovered.size(), lost.size()]
+		_report.text = "После боя: выпало %d • возвращено с погибших %d • потеряно %d. Выжившие полностью восстановили здоровье. Экипировка погибших частично теряется; оранжевые реликвии возвращаются всегда." % [drops.size(), recovered.size(), lost.size()]
 	else:
-		_report.text = "Рюкзак сохраняется между волнами и победными забегами. После поражения в новый забег переходят только оранжевые предметы."
+		_report.text = "Рюкзак и экипировка действуют до конца текущей кампании. После её завершения золото уйдёт в банк, а армия и предметы начнут новую кампанию с чистого листа."
 	if RunState.loot_return == "run":
 		_continue_button.text = "ВЕРНУТЬСЯ К ПОДГОТОВКЕ"
 	elif RunState.finished:
-		var next_run := RunState.won and RunState.wave == 10 and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"])
-		_continue_button.text = "СЛЕДУЮЩИЙ ЗАБЕГ" if next_run else "К ИТОГАМ ЗАБЕГА"
+		_continue_button.text = "К ИТОГАМ КАМПАНИИ  →"
 	else:
 		_continue_button.text = "В МАГАЗИН  →"
 
@@ -236,7 +244,7 @@ func _refresh_roster() -> void:
 			slot_button.pressed.connect(_slot_pressed.bind(index, slot_id))
 			slots.add_child(slot_button)
 	if RunState.army_roster.is_empty():
-		_roster_list.add_child(UITheme.label("Армия уничтожена. Оранжевые предметы и рюкзак сохранятся для следующего забега.", 15, UITheme.RED))
+		_roster_list.add_child(UITheme.label("Армия уничтожена. Кампания завершена: оставшееся золото уйдёт в банк.", 15, UITheme.RED))
 
 func _add_item_button(data: Dictionary) -> void:
 	var item := ItemInstance.new(data)
@@ -279,6 +287,15 @@ func _select_item(uid: int) -> void:
 	_selected_uid = uid
 	_refresh()
 
+func _auto_equip() -> void:
+	var equipped := _inventory.auto_equip()
+	if equipped > 0:
+		_selected_uid = -1
+		_set_message("Автораспределение: надето предметов — %d." % equipped, UITheme.GREEN)
+	else:
+		_set_message("Автораспределение не нашло улучшений: надеты лучшие доступные предметы.", UITheme.MUTED)
+	_refresh()
+
 func _equip_selected(unit_index: int) -> void:
 	if _selected_uid < 0:
 		_set_message("Сначала выберите предмет в рюкзаке.", UITheme.MUTED)
@@ -304,8 +321,8 @@ func _sell_selected() -> void:
 	var item := ItemInstance.new(data)
 	if item.is_legendary():
 		_confirm_action = "selected"
-		_confirm.dialog_text = "Оранжевый предмет — часть постоянной прогрессии.\nВсё равно продать «%s» за %d золота?" % [item.display_name(), item.sale_price()]
-		_confirm.popup_centered(Vector2i(540, 190))
+		_confirm.dialog_text = "Оранжевая реликвия — редкая вещь с особым свойством.\nВсё равно продать «%s» за %d золота? Золото попадёт в банк только в конце кампании." % [item.display_name(), item.sale_price()]
+		_confirm.popup_centered(Vector2i(620, 210))
 	else:
 		_sell_confirmed()
 
@@ -333,21 +350,12 @@ func _sell_confirmed() -> void:
 	_set_message(result["message"], UITheme.GREEN if result["success"] else UITheme.RED)
 	_refresh()
 
-func _auto_equip() -> void:
-	var count := _inventory.auto_equip()
-	_selected_uid = -1
-	_set_message("Автораспределение: обновлено предметов — %d. Проверьте результат перед продолжением." % count, UITheme.GREEN)
-	_refresh()
-
 func _continue() -> void:
-	GameState.save_progress()
 	if RunState.loot_return == "run":
+		GameState.save_progress()
 		GameState.show_run()
 	elif RunState.finished:
-		if RunState.won and RunState.wave == 10 and RunState.run_number < int(BalanceData.get_data()["campaign"]["max_runs"]):
-			GameState.start_new_run()
-		else:
-			GameState.show_game_over()
+		GameState.finish_campaign()
 	else:
 		RunState.pending_loot.clear()
 		GameState.save_progress()
