@@ -23,6 +23,7 @@ var _fight_button: Button
 var _wave_edit_button: Button
 var _wave_editor: WaveEditor
 var _reroll_buttons: Array = []
+var _reroll_hint: Label
 var _continue_button: Button
 var _retry_button: Button
 var _backpack_button: Button
@@ -99,9 +100,9 @@ func _build_ui() -> void:
 	_reel_grid = ReelGridScene.instantiate()
 	_reel_grid.spin_finished.connect(_on_spin_finished)
 	slot_content.add_child(_reel_grid)
-	var reroll_hint := UITheme.label("ДОКРУТКА КОЛОНКИ  •  1 РАЗ ЗА ВОЛНУ", 11, UITheme.MUTED)
-	reroll_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	slot_content.add_child(reroll_hint)
+	_reroll_hint = UITheme.label("ДОКРУТКА КОЛОНКИ  •  ОСТАЛОСЬ: 1", 11, UITheme.MUTED)
+	_reroll_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot_content.add_child(_reroll_hint)
 	var reroll_row := HBoxContainer.new()
 	reroll_row.add_theme_constant_override("separation", 7)
 	slot_content.add_child(reroll_row)
@@ -212,7 +213,7 @@ func _update_scout() -> void:
 		var group: Dictionary = groups[unit_id]
 		parts.append("%d× %s Ур.%d (%d HP)" % [group["count"], group["name"], group["level"], group["hp"]])
 	var boss_mark := "  •  БОСС" if BalanceData.is_boss_wave(RunState.wave) else ""
-	text.text = "ВОЛНА %d / %d%s     |     Награда: %d" % [RunState.wave, BalanceData.campaign_waves(), boss_mark, BalanceData.wave_reward(RunState.wave)]
+	text.text = "ВОЛНА %d / %d%s     |     Награда: %d" % [RunState.wave, BalanceData.campaign_waves(), boss_mark, RunState.wave_reward(RunState.wave)]
 	text.text += "\n" + "  •  ".join(parts)
 	special.text = _wave_system.special_description(RunState.wave, 1)
 
@@ -261,7 +262,9 @@ func _on_spin() -> void:
 	_refresh_controls()
 
 func _on_reroll(column: int) -> void:
-	if _phase != "spin" or RunState.reroll_used or _pending_result == null:
+	if _phase != "spin" or not RunState.can_reroll() or _pending_result == null:
+		return
+	if not RunState.consume_reroll():
 		return
 	var previous_keys: Array = []
 	for line in _pending_result.winning_lines:
@@ -273,7 +276,6 @@ func _on_reroll(column: int) -> void:
 		var key := "%d:%s" % [line["line"], line["symbol"]]
 		if not previous_keys.has(key):
 			_reroll_new_lines.append(line)
-	RunState.reroll_used = true
 	_is_reroll = true
 	_phase = "spinning"
 	_reel_grid.animate_column(_pending_result, column, RunState.reel)
@@ -312,10 +314,10 @@ func _on_spin_finished() -> void:
 	_reroll_new_lines.clear()
 	_hud.set_status("ПРИЗЫВ АРМИИ", UITheme.BLUE)
 	var cannot_afford := RunState.spins_left > 0 and RunState.gold < RunState.next_spin_cost()
-	var wait_for_reroll := not RunState.reroll_used and (RunState.spins_left == 0 or cannot_afford)
+	var wait_for_reroll := RunState.can_reroll() and (RunState.spins_left == 0 or cannot_afford)
 	if wait_for_reroll:
 		_hud.set_status("ДОКРУТКА ДОСТУПНА", UITheme.GOLD)
-		_field.show_message("Спины недоступны. Можно докрутить одну колонку или начать бой досрочно.", UITheme.GOLD)
+		_field.show_message("Спины недоступны. Можно докрутить колонку (осталось %d) или начать бой досрочно." % RunState.rerolls_left, UITheme.GOLD)
 	elif cannot_afford:
 		_hud.set_status("СПИН НЕДОСТУПЕН", UITheme.RED)
 		_field.show_message("Недостаточно золота для следующего спина. Бой начинается автоматически.", UITheme.GOLD)
@@ -387,7 +389,7 @@ func _finish_after_delay() -> void:
 
 func _resolve_battle() -> void:
 	_phase = "result"
-	var reward := int(BalanceData.wave_reward(RunState.wave))
+	var reward: int = RunState.wave_reward(RunState.wave)
 	var gold_delta := _bet_system.resolve(RunState.stake, RunState.multiplier, reward, _battle_result.victory)
 	RunState.add_gold(gold_delta)
 	_loot_system.resolve_after_battle(_allies, _battle.enemies)
@@ -500,9 +502,10 @@ func _refresh_controls() -> void:
 	_spin_button.disabled = _phase != "spin" or RunState.spins_left <= 0 or RunState.gold < cost
 	_spin_button.tooltip_text = "Нужно %d золота; можно начать бой досрочно" % cost if RunState.gold < cost else ""
 	_fight_button.disabled = _phase != "spin" or (RunState.spins_left == RunState.max_spins_per_wave() and _allies.is_empty())
+	_reroll_hint.text = "ДОКРУТКА КОЛОНКИ  •  ОСТАЛОСЬ: %d / %d" % [RunState.rerolls_left, RunState.max_rerolls()]
 	for reroll in _reroll_buttons:
-		reroll.disabled = _phase != "spin" or RunState.reroll_used or RunState.spins_left == RunState.max_spins_per_wave()
-		reroll.tooltip_text = "Докрутка уже использована в этой волне" if RunState.reroll_used else "Перекрутить три ячейки этой колонки"
+		reroll.disabled = _phase != "spin" or not RunState.can_reroll() or RunState.spins_left == RunState.max_spins_per_wave()
+		reroll.tooltip_text = "Докрутки на эту волну закончились" if not RunState.can_reroll() else "Перекрутить три ячейки этой колонки (осталось %d)" % RunState.rerolls_left
 	_bet_panel.visible = _phase == "bet"
 	_wave_edit_button.visible = _can_edit_wave()
 	_spell_hand.set_battle_active(_phase == "battle" and _battle_active)

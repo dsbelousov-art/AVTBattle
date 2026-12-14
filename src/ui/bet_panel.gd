@@ -19,7 +19,7 @@ func rebuild() -> void:
 	_buttons.clear()
 	var title := UITheme.label("СТАВКА", 12, UITheme.MUTED)
 	_row.add_child(title)
-	var reward := BalanceData.wave_reward(RunState.wave)
+	var reward: int = RunState.wave_reward(RunState.wave)
 	_add_option(0, 1, reward, 1.0)
 	for bet in BalanceData.get_data()["bets"]:
 		_add_option(int(bet["stake"]), int(bet["multiplier"]), reward, float(bet.get("enemy_power", 1.0)))
