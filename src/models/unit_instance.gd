@@ -71,7 +71,7 @@ func gain_experience(amount: float) -> int:
 	if level >= max_level:
 		experience = 0.0
 		return 0
-	experience += amount * float(BalanceData.get_data()["progression"]["xp_gain_multiplier"])
+	experience += amount * float(BalanceData.get_data()["progression"]["xp_gain_multiplier"]) * _experience_multiplier()
 	var levels_gained: int = 0
 	while level < max_level and experience >= float(experience_required()):
 		experience -= float(experience_required())
@@ -93,6 +93,12 @@ func set_progress(saved_level: int, saved_experience: float, saved_hp: float) ->
 
 func _max_ally_level() -> int:
 	return maxi(1, int(BalanceData.get_data()["progression"].get("max_ally_level", 999)))
+
+func _experience_multiplier() -> float:
+	var loop := Engine.get_main_loop()
+	if loop == null or not loop.root.has_node("RunState"):
+		return 1.0
+	return float(loop.root.get_node("RunState").experience_multiplier())
 
 func set_equipment(items: Dictionary) -> void:
 	var ratio := health_ratio()

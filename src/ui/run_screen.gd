@@ -24,6 +24,7 @@ var _wave_edit_button: Button
 var _wave_editor: WaveEditor
 var _reroll_buttons: Array = []
 var _continue_button: Button
+var _retry_button: Button
 var _backpack_button: Button
 var _menu_button: Button
 var _exit_confirm: ConfirmationDialog
@@ -48,6 +49,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
 	RunState.normalize_army()
+	RunState.store_wave_snapshot()
 	_allies = _summon_system.create_allies(RunState.army_roster)
 	_enemies = _wave_system.create_enemies(RunState.wave, 1)
 	_field.set_units(_allies, _enemies)
@@ -179,6 +181,11 @@ func _build_ui() -> void:
 	_continue_button.visible = false
 	_continue_button.pressed.connect(_continue)
 	log_content.add_child(_continue_button)
+	_retry_button = UITheme.button("ВТОРОЙ ШАНС  •  ПЕРЕИГРАТЬ ВОЛНУ", UITheme.GOLD)
+	_retry_button.add_theme_font_size_override("font_size", 13)
+	_retry_button.visible = false
+	_retry_button.pressed.connect(_retry_wave)
+	log_content.add_child(_retry_button)
 	_exit_confirm = ConfirmationDialog.new()
 	_exit_confirm.title = "Покинуть кампанию"
 	_exit_confirm.dialog_text = "Вернуться в банк?\nТекущий поход будет потерян, а золото не попадёт в банк."
@@ -403,6 +410,7 @@ func _resolve_battle() -> void:
 	_add_log("Добыча: %d • сохранено вещей погибших: %d • потеряно: %d" % [RunState.pending_loot.size(), RunState.loot_report["recovered"].size(), RunState.loot_report["lost"].size()])
 	_continue_button.text = "РАСПРЕДЕЛИТЬ ЛУТ  •  %d" % RunState.pending_loot.size()
 	_continue_button.visible = true
+	_retry_button.visible = not _battle_result.victory and RunState.can_retry_wave()
 	_refresh_controls()
 
 func _on_spell_targeting_started(index: int) -> void:
@@ -448,6 +456,12 @@ func _cast_spell(index: int, target: Vector2 = Vector2.INF) -> void:
 func _continue() -> void:
 	if _phase == "result":
 		GameState.show_loot()
+
+func _retry_wave() -> void:
+	if not RunState.retry_wave():
+		return
+	_retry_button.visible = false
+	GameState.show_run()
 
 func _open_backpack() -> void:
 	if _phase == "bet":

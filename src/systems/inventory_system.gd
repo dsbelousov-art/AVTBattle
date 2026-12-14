@@ -109,7 +109,7 @@ func _unit_descriptor(index: int) -> Dictionary:
 		descriptor = {
 			"id": descriptor,
 			"hp": float(BalanceData.ally_data(descriptor)["hp"]),
-			"level": 1,
+			"level": int(_state().spawn_level()),
 			"experience": 0.0,
 			"equipment": {}
 		}

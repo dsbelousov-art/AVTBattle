@@ -28,13 +28,18 @@ var spell_hand: Array = []
 var next_spell_uid: int = 1
 var extra_spins: int = 0
 var extra_spell_slots: int = 0
-var meta_loot_quality: float = 0.0
+var meta_item_stats: float = 0.0
+var meta_gold_line: float = 0.0
+var meta_experience: float = 0.0
+var extra_defeat_bank_ratio: float = 0.0
+var retries_left: int = 0
 var starting_level: int = 1
 var relics_dropped: Array = []
 var campaign_banked: bool = false
 var bank_earned: int = 0
 var campaign_started_msec: int = 0
 var campaign_duration: float = 0.0
+var wave_snapshot: Dictionary = {}
 
 func start_run(requested_seed: int = 0) -> void:
 	var data := BalanceData.get_data()
@@ -45,7 +50,11 @@ func start_run(requested_seed: int = 0) -> void:
 	multiplier = 1
 	extra_spins = 0
 	extra_spell_slots = 0
-	meta_loot_quality = 0.0
+	meta_item_stats = 0.0
+	meta_gold_line = 0.0
+	meta_experience = 0.0
+	extra_defeat_bank_ratio = 0.0
+	retries_left = 0
 	starting_level = 1
 	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
@@ -111,6 +120,18 @@ func max_spell_hand() -> int:
 	var base := int(BalanceData.get_data()["spell_shop"]["hand_size"])
 	return base + extra_spell_slots
 
+func spawn_level() -> int:
+	return maxi(1, starting_level)
+
+func item_stat_multiplier() -> float:
+	return 1.0 + meta_item_stats
+
+func gold_line_multiplier() -> float:
+	return 1.0 + meta_gold_line
+
+func experience_multiplier() -> float:
+	return 1.0 + meta_experience
+
 func enemy_power() -> float:
 	for bet in BalanceData.get_data()["bets"]:
 		if int(bet["stake"]) == stake:
@@ -173,11 +194,58 @@ func campaign_bank_amount() -> int:
 
 func defeat_bank_amount() -> int:
 	var campaign: Dictionary = BalanceData.get_data().get("campaign", {})
-	var ratio := float(campaign.get("defeat_bank_ratio", 0.2))
+	var ratio := float(campaign.get("defeat_bank_ratio", 0.2)) + extra_defeat_bank_ratio
 	var per_wave := int(campaign.get("defeat_bank_per_wave", 10))
 	var cap := int(campaign.get("defeat_bank_cap", 300))
 	var cleared := maxi(0, wave - 1)
 	return mini(cap, floori(float(gold) * ratio) + per_wave * cleared)
+
+func store_wave_snapshot() -> void:
+	wave_snapshot = {
+		"wave": wave,
+		"gold": gold,
+		"army_roster": army_roster.duplicate(true),
+		"spell_hand": spell_hand.duplicate(true),
+		"backpack": backpack.duplicate(true),
+		"next_item_uid": next_item_uid,
+		"next_spell_uid": next_spell_uid,
+		"legendary_pity": legendary_pity,
+		"battle_loot_bonuses": battle_loot_bonuses.duplicate(true),
+		"pending_loot": pending_loot.duplicate(),
+		"loot_report": loot_report.duplicate(true),
+		"history_size": history.size()
+	}
+
+func can_retry_wave() -> bool:
+	return retries_left > 0 and not wave_snapshot.is_empty() and int(wave_snapshot.get("wave", wave)) == wave
+
+func retry_wave() -> bool:
+	if not can_retry_wave():
+		return false
+	var snapshot := wave_snapshot
+	retries_left -= 1
+	gold = int(snapshot["gold"])
+	army_roster = (snapshot["army_roster"] as Array).duplicate(true)
+	spell_hand = (snapshot["spell_hand"] as Array).duplicate(true)
+	backpack = (snapshot["backpack"] as Array).duplicate(true)
+	next_item_uid = int(snapshot["next_item_uid"])
+	next_spell_uid = int(snapshot["next_spell_uid"])
+	legendary_pity = int(snapshot["legendary_pity"])
+	battle_loot_bonuses = (snapshot["battle_loot_bonuses"] as Dictionary).duplicate(true)
+	pending_loot = (snapshot["pending_loot"] as Array).duplicate()
+	loot_report = (snapshot["loot_report"] as Dictionary).duplicate(true)
+	while history.size() > int(snapshot["history_size"]):
+		history.pop_back()
+	finished = false
+	won = false
+	final_army = []
+	campaign_banked = false
+	bank_earned = 0
+	reset_wave()
+	Services.events().gold_changed.emit(gold)
+	Services.events().reel_changed.emit()
+	Services.events().spells_changed.emit()
+	return true
 
 func advance_wave() -> void:
 	wave += 1
@@ -203,7 +271,11 @@ func apply_meta(meta: Dictionary) -> void:
 	var upgrades: Dictionary = meta.get("upgrades", {})
 	extra_spins = int(upgrades.get("extra_spin", 0))
 	extra_spell_slots = int(upgrades.get("spell_slots", 0)) * int(BalanceData.meta_upgrade("spell_slots").get("effect_per_level", 1))
-	meta_loot_quality = float(upgrades.get("loot_quality", 0)) * float(BalanceData.meta_upgrade("loot_quality").get("effect_per_level", 0.1))
+	meta_item_stats = float(upgrades.get("forge", 0)) * float(BalanceData.meta_upgrade("forge").get("effect_per_level", 0.08))
+	meta_gold_line = float(upgrades.get("jeweler", 0)) * float(BalanceData.meta_upgrade("jeweler").get("effect_per_level", 0.25))
+	meta_experience = float(upgrades.get("mentor", 0)) * float(BalanceData.meta_upgrade("mentor").get("effect_per_level", 0.25))
+	extra_defeat_bank_ratio = float(upgrades.get("insurance", 0)) * float(BalanceData.meta_upgrade("insurance").get("effect_per_level", 0.1))
+	retries_left = int(upgrades.get("second_chance", 0))
 	starting_level = 1 + int(upgrades.get("barracks", 0))
 	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
 	if starting_gold_bonus > 0:
@@ -237,7 +309,11 @@ func serialize() -> Dictionary:
 		"spins_left": spins_left,
 		"extra_spins": extra_spins,
 		"extra_spell_slots": extra_spell_slots,
-		"meta_loot_quality": meta_loot_quality,
+		"meta_item_stats": meta_item_stats,
+		"meta_gold_line": meta_gold_line,
+		"meta_experience": meta_experience,
+		"extra_defeat_bank_ratio": extra_defeat_bank_ratio,
+		"retries_left": retries_left,
 		"starting_level": starting_level,
 		"reroll_used": reroll_used,
 		"damage_bonus": damage_bonus,

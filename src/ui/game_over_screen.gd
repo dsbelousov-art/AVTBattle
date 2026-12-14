@@ -110,4 +110,4 @@ func _upgrade_summary(meta: Dictionary) -> String:
 			continue
 		var definition := BalanceData.meta_upgrade(upgrade_id)
 		parts.append("%s %d/%d" % [str(definition.get("name", upgrade_id)), level, int(definition.get("max_level", 0))])
-	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из банка можно вложить в стартовый уровень, спины, слоты заклинаний и качество лута"
+	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из банка можно вложить в уровень юнитов, спины, слоты заклинаний, золото с линий и предметы"

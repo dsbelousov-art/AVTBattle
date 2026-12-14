@@ -176,7 +176,7 @@ func _refresh() -> void:
 	_gray_button.text = "ПРОДАТЬ ВСЕ СЕРЫЕ  •  %d  •  +%d" % [int(gray["count"]), int(gray["total"])]
 	_gray_button.disabled = int(gray["count"]) == 0
 	var current := _loot.army_bonuses_from_roster(RunState.army_roster)
-	_bonuses.text = "Лут +%d%%  •  Качество ×%.2f  •  Продажа ×%.2f" % [roundi(float(current["quantity"]) * 100.0), float(current["quality"]) + RunState.meta_loot_quality, float(current["sale"])]
+	_bonuses.text = "Лут +%d%%  •  Качество ×%.2f  •  Продажа ×%.2f" % [roundi(float(current["quantity"]) * 100.0), float(current["quality"]), float(current["sale"])]
 	if RunState.loot_return == "result":
 		var drops: Array = RunState.loot_report.get("drops", [])
 		var recovered: Array = RunState.loot_report.get("recovered", [])

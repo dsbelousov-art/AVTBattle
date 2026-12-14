@@ -178,22 +178,22 @@
 			"xp_reward": 75.0
 		},
 		"casino_king": {
-			"aoe_damage": 35.0,
+			"aoe_damage": 28.0,
 			"aoe_interval": 5.0,
 			"aoe_radius": 600.0,
 			"attacks_per_second": 0.95,
 			"boss": true,
 			"color": "#ffd166",
 			"damage": 44.0,
-			"enrage_attack_speed": 1.7,
-			"enrage_threshold": 0.55,
-			"hp": 6500.0,
+			"enrage_attack_speed": 1.6,
+			"enrage_threshold": 0.5,
+			"hp": 5200.0,
 			"name": "Король орков",
 			"range": 60.0,
 			"short": "КК",
 			"speed": 75.0,
 			"summon_count": 2.0,
-			"summon_interval": 5.0,
+			"summon_interval": 6.0,
 			"summon_unit": "armored",
 			"texture": "juggernaut",
 			"xp_reward": 500.0
@@ -998,12 +998,13 @@
 			"barracks": {
 				"costs": [
 					80.0,
-					220.0
+					220.0,
+					480.0
 				],
-				"description": "Стартовые бойцы начинают кампанию на уровне 1 + уровень улучшения (макс. 3).",
+				"description": "Все юниты — стартовые и призванные — начинают кампанию на уровне 1 + уровень улучшения (2/3/4).",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
-				"max_level": 2.0,
+				"max_level": 3.0,
 				"name": "Казарма"
 			},
 			"extra_spin": {
@@ -1016,17 +1017,58 @@
 				"max_level": 1.0,
 				"name": "Лишний спин"
 			},
-			"loot_quality": {
+			"forge": {
 				"costs": [
-					60.0,
-					140.0,
+					100.0,
 					240.0
 				],
-				"description": "+0.10 к коэффициенту качества лута за уровень.",
+				"description": "+8% к статам всех новых предметов за уровень.",
+				"effect_per_level": 0.08,
+				"kind": "item_stats",
+				"max_level": 2.0,
+				"name": "Кузница"
+			},
+			"insurance": {
+				"costs": [
+					100.0,
+					240.0
+				],
+				"description": "Банк при поражении: +10 п.п. за уровень (20% → 30% → 40%).",
 				"effect_per_level": 0.1,
-				"kind": "loot_quality",
-				"max_level": 3.0,
-				"name": "Клеймо качества"
+				"kind": "defeat_bank",
+				"max_level": 2.0,
+				"name": "Страховка"
+			},
+			"jeweler": {
+				"costs": [
+					120.0,
+					280.0
+				],
+				"description": "Золотые линии дают +25% золота за уровень: 200 → 250 → 300.",
+				"effect_per_level": 0.25,
+				"kind": "gold_line",
+				"max_level": 2.0,
+				"name": "Ювелир"
+			},
+			"mentor": {
+				"costs": [
+					180.0
+				],
+				"description": "+25% опыта всем юнитам.",
+				"effect_per_level": 0.25,
+				"kind": "experience",
+				"max_level": 1.0,
+				"name": "Наставник"
+			},
+			"second_chance": {
+				"costs": [
+					400.0
+				],
+				"description": "Один раз за кампанию можно переиграть проигранную волну.",
+				"effect_per_level": 1.0,
+				"kind": "retry_wave",
+				"max_level": 1.0,
+				"name": "Второй шанс"
 			},
 			"spell_slots": {
 				"costs": [

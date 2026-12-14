@@ -266,7 +266,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var bank: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks", "extra_spin", "spell_slots", "war_chest", "loot_quality"]
+	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "jeweler", "war_chest", "insurance", "mentor", "second_chance"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
 		bank += int(result["banked_gold"])
@@ -592,6 +592,33 @@ func _self_check() -> void:
 	RunState.won = true
 	RunState.gold = 300
 	_check(RunState.campaign_bank_amount() == 300, "Победа зачисляет всё золото")
+	RunState.won = false
+	RunState.extra_defeat_bank_ratio = 0.1
+	RunState.gold = 100
+	RunState.wave = 6
+	_check(RunState.campaign_bank_amount() == 80, "Страховка 1: 30% золота + 10 за волны")
+	RunState.extra_defeat_bank_ratio = 0.0
+	RunState.meta_gold_line = 0.5
+	var boosted_gold := _summons.resolve(gold_result)
+	_check(boosted_gold["gold"] == 2400, "Ювелир 2: золотая линия 200 → 300")
+	RunState.meta_gold_line = 0.0
+	RunState.start_run(777)
+	RunState.retries_left = 1
+	RunState.gold = 77
+	RunState.army_roster = [{"id": "archer", "hp": 30.0, "level": 1, "experience": 0.0, "equipment": {}}]
+	RunState.spell_hand = [{"uid": 1, "id": "rage"}]
+	RunState.store_wave_snapshot()
+	RunState.gold = 5
+	RunState.army_roster = []
+	RunState.spell_hand = []
+	RunState.history.append({"wave": 1})
+	RunState.finished = true
+	_check(RunState.can_retry_wave(), "Второй шанс доступен после поражения")
+	_check(RunState.retry_wave(), "Второй шанс переигрывает волну")
+	_check(RunState.gold == 77 and RunState.army_roster.size() == 1 and RunState.spell_hand.size() == 1, "Второй шанс восстанавливает армию, золото и руку")
+	_check(RunState.history.is_empty() and not RunState.finished, "Второй шанс откатывает запись волны")
+	_check(not RunState.can_retry_wave(), "Второй шанс тратится")
+	RunState.start_run(12345)
 	RunState.gold = 100
 	var low_bet: Dictionary = BalanceData.get_data()["bets"][0]
 	var mid_bet: Dictionary = BalanceData.get_data()["bets"][1]
@@ -731,12 +758,18 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "loot_quality": 2, "spell_slots": 2}})
+	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "jeweler": 2, "mentor": 1, "insurance": 2, "second_chance": 1, "spell_slots": 2}})
 	_check(RunState.gold == 60 + 60)
 	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.starting_level == 3 and RunState.army_roster.all(func(entry: Dictionary) -> bool: return int(entry.get("level", 1)) == 3))
-	_check(is_equal_approx(RunState.meta_loot_quality, 0.2))
+	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
+	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с линий")
+	_check(is_equal_approx(RunState.meta_experience, 0.25), "Наставник: +25% опыта")
+	_check(is_equal_approx(RunState.extra_defeat_bank_ratio, 0.2), "Страховка 2: +20 п.п. к банку")
+	_check(RunState.retries_left == 1, "Второй шанс даёт одну переигровку")
+	var spawned: UnitInstance = SummonSystem.new().create_allies(["archer"])[0]
+	_check(spawned.level == 3, "Призванные юниты получают уровень Казармы")
 	var meta_save: ArmySaveSystem = GameState.meta_save
 	var original_save_path := meta_save.save_path
 	meta_save.save_path = "user://meta_flow_test.json"

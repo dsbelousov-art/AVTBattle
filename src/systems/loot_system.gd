@@ -52,7 +52,7 @@ func generate_drops(enemies: Array, bonuses: Dictionary, wave: int, run_number: 
 	var result: Array = []
 	var loot: Dictionary = BalanceData.get_data()["loot"]
 	var quantity := float(bonuses.get("quantity", 0.0))
-	var quality: float = float(bonuses.get("quality", 1.0)) + float(_state().meta_loot_quality)
+	var quality: float = float(bonuses.get("quality", 1.0))
 	var sale := float(bonuses.get("sale", 1.0))
 	var classes: Array = []
 	for ally in allies:
@@ -182,6 +182,10 @@ func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: f
 		var special_pool: Array = loot["special_pools"].get(type_data.get("special_pool", ""), [])
 		if not special_pool.is_empty():
 			special = str(Services.rng().pick(special_pool))
+	var stat_multiplier := float(_state().item_stat_multiplier())
+	if not is_equal_approx(stat_multiplier, 1.0):
+		for stat_id in stats:
+			stats[stat_id] = float(stats[stat_id]) * stat_multiplier
 	var item := ItemInstance.new({
 		"uid": int(_state().next_item_uid),
 		"type_id": type_id,
