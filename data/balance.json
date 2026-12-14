@@ -69,12 +69,12 @@
 			"stake": 10.0
 		},
 		{
-			"enemy_power": 1.2,
+			"enemy_power": 1.4,
 			"multiplier": 2.0,
 			"stake": 30.0
 		},
 		{
-			"enemy_power": 1.5,
+			"enemy_power": 1.8,
 			"multiplier": 3.0,
 			"stake": 60.0
 		}
@@ -96,6 +96,9 @@
 			10.0,
 			15.0
 		],
+		"defeat_bank_cap": 300.0,
+		"defeat_bank_per_wave": 10.0,
+		"defeat_bank_ratio": 0.2,
 		"enemy_level_step": 3.0,
 		"late_level_bonus": 2.0,
 		"late_level_wave": 13.0,
@@ -1025,6 +1028,17 @@
 				"max_level": 3.0,
 				"name": "Клеймо качества"
 			},
+			"spell_slots": {
+				"costs": [
+					180.0,
+					420.0
+				],
+				"description": "+1 слот заклинаний. Базовая рука 3 карты, с улучшением — 4, затем 5.",
+				"effect_per_level": 1.0,
+				"kind": "spell_slot",
+				"max_level": 2.0,
+				"name": "Заклинательный зал"
+			},
 			"war_chest": {
 				"costs": [
 					40.0,
@@ -1055,13 +1069,17 @@
 			"guardian",
 			"guardian",
 			"guardian",
-			"archer",
+			"guardian",
+			"guardian",
 			"archer",
 			"archer",
 			"archer",
 			"archer",
 			"healer",
+			"healer",
 			"gold",
+			"gold",
+			"charge",
 			"charge"
 		],
 		"free_reward_multiplier": 0.5,
@@ -1070,9 +1088,9 @@
 		"reward_multiplier": 1.0,
 		"spin_costs": [
 			0.0,
-			10.0,
 			15.0,
-			25.0
+			25.0,
+			40.0
 		],
 		"spins_per_wave": 3.0,
 		"starting_army": [
@@ -1086,13 +1104,17 @@
 			"guardian",
 			"guardian",
 			"guardian",
-			"archer",
+			"guardian",
+			"guardian",
 			"archer",
 			"archer",
 			"archer",
 			"archer",
 			"healer",
+			"healer",
 			"gold",
+			"gold",
+			"charge",
 			"charge"
 		]
 	},
@@ -1123,7 +1145,7 @@
 		}
 	},
 	"spell_shop": {
-		"hand_size": 5.0,
+		"hand_size": 3.0,
 		"offers": 4.0
 	},
 	"spells": {
@@ -1133,7 +1155,7 @@
 			"description": "+8% брони союзникам до конца волны.",
 			"effect": "armor",
 			"name": "Тяжёлая колода I",
-			"price": 8.0,
+			"price": 16.0,
 			"short": "Б1",
 			"type": "passive"
 		},
@@ -1143,7 +1165,7 @@
 			"description": "+16% брони союзникам до конца волны.",
 			"effect": "armor",
 			"name": "Тяжёлая колода II",
-			"price": 14.0,
+			"price": 28.0,
 			"short": "Б2",
 			"type": "passive"
 		},
@@ -1153,7 +1175,7 @@
 			"description": "+24% брони союзникам до конца волны.",
 			"effect": "armor",
 			"name": "Тяжёлая колода III",
-			"price": 22.0,
+			"price": 44.0,
 			"short": "Б3",
 			"type": "passive"
 		},
@@ -1163,7 +1185,7 @@
 			"description": "90 урона по области. Ранит и союзников, и врагов.",
 			"effect": "burst",
 			"name": "Большой взрыв",
-			"price": 35.0,
+			"price": 70.0,
 			"radius": 125.0,
 			"short": "ВЗ",
 			"type": "target"
@@ -1175,7 +1197,7 @@
 			"effect": "critical",
 			"multiplier": 1.75,
 			"name": "Красная карта I",
-			"price": 10.0,
+			"price": 20.0,
 			"short": "К1",
 			"type": "passive"
 		},
@@ -1186,7 +1208,7 @@
 			"effect": "critical",
 			"multiplier": 2.0,
 			"name": "Красная карта II",
-			"price": 18.0,
+			"price": 36.0,
 			"short": "К2",
 			"type": "passive"
 		},
@@ -1197,7 +1219,7 @@
 			"effect": "critical",
 			"multiplier": 2.25,
 			"name": "Красная карта III",
-			"price": 28.0,
+			"price": 56.0,
 			"short": "К3",
 			"type": "passive"
 		},
@@ -1207,7 +1229,7 @@
 			"duration": 8.0,
 			"effect": "dome",
 			"name": "Купол крупье",
-			"price": 25.0,
+			"price": 50.0,
 			"radius": 120.0,
 			"reduction": 0.45,
 			"short": "КУ",
@@ -1221,7 +1243,7 @@
 			"effect": "fire_wall",
 			"height": 200.0,
 			"name": "Стена огня",
-			"price": 28.0,
+			"price": 56.0,
 			"short": "ОГ",
 			"type": "target",
 			"width": 36.0
@@ -1232,7 +1254,7 @@
 			"duration": 3.0,
 			"effect": "freeze_all",
 			"name": "Стоп-кран",
-			"price": 28.0,
+			"price": 56.0,
 			"short": "СТ",
 			"type": "instant"
 		},
@@ -1242,7 +1264,7 @@
 			"duration": 6.0,
 			"effect": "gravity",
 			"name": "Гравитационная рулетка",
-			"price": 28.0,
+			"price": 56.0,
 			"pull": 90.0,
 			"radius": 135.0,
 			"short": "ГР",
@@ -1255,7 +1277,7 @@
 			"effect": "attack_speed",
 			"multiplier": 1.2,
 			"name": "Быстрая раздача I",
-			"price": 10.0,
+			"price": 20.0,
 			"short": "С1",
 			"type": "passive"
 		},
@@ -1265,7 +1287,7 @@
 			"effect": "attack_speed",
 			"multiplier": 1.4,
 			"name": "Быстрая раздача II",
-			"price": 16.0,
+			"price": 32.0,
 			"short": "С2",
 			"type": "passive"
 		},
@@ -1275,7 +1297,7 @@
 			"effect": "attack_speed",
 			"multiplier": 1.65,
 			"name": "Быстрая раздача III",
-			"price": 25.0,
+			"price": 50.0,
 			"short": "С3",
 			"type": "passive"
 		},
@@ -1285,7 +1307,7 @@
 			"description": "Лечит всех юнитов в области на 55 HP, включая врагов.",
 			"effect": "heal_area",
 			"name": "Лечение области",
-			"price": 25.0,
+			"price": 50.0,
 			"radius": 125.0,
 			"short": "ЛО",
 			"type": "target"
@@ -1296,7 +1318,7 @@
 			"effect": "healing",
 			"multiplier": 2.0,
 			"name": "Лечение ×2",
-			"price": 12.0,
+			"price": 24.0,
 			"short": "H2",
 			"type": "passive"
 		},
@@ -1306,7 +1328,7 @@
 			"effect": "healing",
 			"multiplier": 3.0,
 			"name": "Лечение ×3",
-			"price": 20.0,
+			"price": 40.0,
 			"short": "H3",
 			"type": "passive"
 		},
@@ -1316,7 +1338,7 @@
 			"effect": "healing",
 			"multiplier": 4.0,
 			"name": "Лечение ×4",
-			"price": 30.0,
+			"price": 60.0,
 			"short": "H4",
 			"type": "passive"
 		},
@@ -1328,7 +1350,7 @@
 			"freeze_count": 3.0,
 			"freeze_duration": 1.5,
 			"name": "Ледяная ставка",
-			"price": 28.0,
+			"price": 56.0,
 			"radius": 120.0,
 			"short": "ЛС",
 			"slow": 0.45,
@@ -1340,7 +1362,7 @@
 			"description": "6 молний поражают случайных юнитов, включая союзников. Урон 42.",
 			"effect": "lightning",
 			"name": "Молнии",
-			"price": 24.0,
+			"price": 48.0,
 			"short": "М",
 			"strikes": 6.0,
 			"type": "instant"
@@ -1350,7 +1372,7 @@
 			"description": "+50% к количеству добычи за эту волну.",
 			"effect": "loot",
 			"name": "Богатый лут",
-			"price": 18.0,
+			"price": 36.0,
 			"quantity": 0.5,
 			"short": "Л",
 			"type": "passive"
@@ -1364,7 +1386,7 @@
 			"fire_dps": 10.0,
 			"fire_duration": 5.0,
 			"name": "Метеоритный джекпот",
-			"price": 42.0,
+			"price": 84.0,
 			"radius": 115.0,
 			"short": "МД",
 			"type": "target"
@@ -1377,7 +1399,7 @@
 			"duration": 8.0,
 			"effect": "poison",
 			"name": "Ядовитый тотализатор",
-			"price": 26.0,
+			"price": 52.0,
 			"radius": 110.0,
 			"short": "ЯД",
 			"type": "target"
@@ -1390,7 +1412,7 @@
 			"duration": 5.0,
 			"effect": "polymorph",
 			"name": "Смена дилера",
-			"price": 30.0,
+			"price": 60.0,
 			"short": "СД",
 			"type": "instant"
 		},
@@ -1402,7 +1424,7 @@
 			"duration": 8.0,
 			"effect": "rage",
 			"name": "Ярость армии",
-			"price": 22.0,
+			"price": 44.0,
 			"short": "Я",
 			"speed": 1.25,
 			"type": "instant"
@@ -1414,7 +1436,7 @@
 			"effect": "revive",
 			"health": 0.4,
 			"name": "Второй шанс I",
-			"price": 18.0,
+			"price": 36.0,
 			"short": "В1",
 			"type": "instant"
 		},
@@ -1425,7 +1447,7 @@
 			"effect": "revive",
 			"health": 0.4,
 			"name": "Второй шанс II",
-			"price": 30.0,
+			"price": 60.0,
 			"short": "В2",
 			"type": "instant"
 		},
@@ -1436,7 +1458,7 @@
 			"effect": "revive",
 			"health": 0.4,
 			"name": "Второй шанс III",
-			"price": 45.0,
+			"price": 90.0,
 			"short": "В3",
 			"type": "instant"
 		},
@@ -1445,7 +1467,7 @@
 			"description": "Телепортирует врагов в случайные точки их половины и сбивает атаки.",
 			"effect": "shuffle",
 			"name": "Перемешивание",
-			"price": 18.0,
+			"price": 36.0,
 			"short": "ПК",
 			"stun": 0.6,
 			"type": "instant"
@@ -1456,7 +1478,7 @@
 			"description": "Мгновенно призывает 3 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
 			"name": "Призыв 3",
-			"price": 20.0,
+			"price": 40.0,
 			"short": "П3",
 			"type": "instant"
 		},
@@ -1466,7 +1488,7 @@
 			"description": "Мгновенно призывает 5 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
 			"name": "Призыв 5",
-			"price": 32.0,
+			"price": 64.0,
 			"short": "П5",
 			"type": "instant"
 		},
@@ -1476,7 +1498,7 @@
 			"description": "Мгновенно призывает 8 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
 			"name": "Призыв 8",
-			"price": 50.0,
+			"price": 100.0,
 			"short": "П8",
 			"type": "instant"
 		},
@@ -1486,7 +1508,7 @@
 			"description": "Призывает Латника — копейщика с сильной атакой. Выживший остаётся в армии.",
 			"effect": "summon_unit",
 			"name": "Призыв Латника",
-			"price": 24.0,
+			"price": 48.0,
 			"short": "ЛТ",
 			"type": "instant",
 			"unit_id": "lancer"
@@ -1498,7 +1520,7 @@
 			"effect": "wall",
 			"height": 210.0,
 			"name": "Стена",
-			"price": 28.0,
+			"price": 56.0,
 			"short": "ЩТ",
 			"type": "target",
 			"width": 38.0
@@ -1509,7 +1531,7 @@
 			"effect": "experience",
 			"multiplier": 2.0,
 			"name": "Опыт ×2",
-			"price": 12.0,
+			"price": 24.0,
 			"short": "X2",
 			"type": "passive"
 		},
@@ -1519,7 +1541,7 @@
 			"effect": "experience",
 			"multiplier": 3.0,
 			"name": "Опыт ×3",
-			"price": 20.0,
+			"price": 40.0,
 			"short": "X3",
 			"type": "passive"
 		},
@@ -1529,7 +1551,7 @@
 			"effect": "experience",
 			"multiplier": 4.0,
 			"name": "Опыт ×4",
-			"price": 30.0,
+			"price": 60.0,
 			"short": "X4",
 			"type": "passive"
 		}
@@ -1546,7 +1568,8 @@
 			"color": "#c793ff",
 			"effect": "charge",
 			"name": "Заряд",
-			"short": "↑"
+			"short": "↑",
+			"summon": "lancer"
 		},
 		"empty": {
 			"color": "#64748b",
@@ -1555,11 +1578,12 @@
 			"short": "—"
 		},
 		"gold": {
-			"amount": 12.0,
+			"amount": 200.0,
 			"color": "#f2cc60",
 			"effect": "gold",
 			"name": "Золото",
-			"short": "●"
+			"short": "●",
+			"summon": "lancer"
 		},
 		"guardian": {
 			"color": "#58a6ff",

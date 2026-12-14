@@ -253,7 +253,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 	return {
 		"won": campaign_won,
 		"reached_wave": reached_wave,
-		"banked_gold": RunState.gold,
+		"banked_gold": RunState.gold if campaign_won else RunState.defeat_bank_amount(),
 		"duration": campaign_duration,
 		"waves": wave_stats,
 		"final_army": RunState.army_roster.duplicate(true),
@@ -266,7 +266,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var bank: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks", "extra_spin", "war_chest", "loot_quality"]
+	var priority := ["barracks", "extra_spin", "spell_slots", "war_chest", "loot_quality"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
 		bank += int(result["banked_gold"])
@@ -382,7 +382,7 @@ func _bot_shop() -> void:
 	_bot_buy_spells()
 
 func _bot_buy_spells() -> void:
-	if RunState.spell_hand.size() >= 4:
+	if RunState.spell_hand.size() >= RunState.max_spell_hand():
 		return
 	var magic := MagicSystem.new()
 	var order: Array = []
@@ -395,7 +395,7 @@ func _bot_buy_spells() -> void:
 		return first["price"] < second["price"]
 	)
 	for entry in order:
-		if RunState.spell_hand.size() >= 4:
+		if RunState.spell_hand.size() >= RunState.max_spell_hand():
 			break
 		if RunState.gold < int(entry["price"]) + 15:
 			continue
@@ -511,7 +511,8 @@ func _print_summary(strategy: String, data: Dictionary) -> void:
 
 func _self_check() -> void:
 	var initial_reel: Array = BalanceData.get_data()["run"]["starting_reel"]
-	_check(initial_reel.size() == 11 and initial_reel.has("gold") and initial_reel.has("charge"))
+	_check(initial_reel.size() == 15 and initial_reel.count("gold") == 2 and initial_reel.count("charge") == 2)
+	_check(initial_reel.count("guardian") == 5 and initial_reel.count("archer") == 4 and initial_reel.count("healer") == 2)
 	var expected_rewards := [24, 30, 36, 42, 60, 48, 54, 60, 66, 90, 72, 78, 84, 90, 150]
 	_check(BalanceData.campaign_waves() == expected_rewards.size())
 	for wave_index in range(expected_rewards.size()):
@@ -526,11 +527,18 @@ func _self_check() -> void:
 	var gold_grid := ["gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold"]
 	var gold_result := SpinResult.new(gold_grid, _reel.evaluate(gold_grid))
 	var gold_effects := _summons.resolve(gold_result)
-	_check(gold_result.winning_lines.size() == 8 and gold_effects["units"].size() == 8 and gold_effects["gold"] == 96)
+	_check(gold_result.winning_lines.size() == 8 and gold_effects["units"].size() == 8 and gold_effects["gold"] == 1600)
+	_check(gold_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Золотая линия призывает Латника")
 	var charge_grid := ["charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge"]
 	var charge_result := SpinResult.new(charge_grid, _reel.evaluate(charge_grid))
 	var charge_effects := _summons.resolve(charge_result)
 	_check(charge_effects["units"].size() == 8 and is_equal_approx(charge_effects["damage_bonus"], 2.0))
+	_check(charge_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Линия заряда призывает Латника")
+	var unit_grid := ["guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian"]
+	var unit_result := SpinResult.new(unit_grid, _reel.evaluate(unit_grid))
+	var unit_effects := _summons.resolve(unit_result)
+	_check(unit_result.winning_lines.size() == 8 and unit_effects["units"].size() == 16, "Линия юнитов призывает двоих")
+	_check(unit_effects["line_counts"].values().all(func(count: int) -> bool: return count == 2))
 	var diagonal := ["guardian", "empty", "archer", "empty", "guardian", "empty", "healer", "empty", "guardian"]
 	var diagonal_wins := _reel.evaluate(diagonal)
 	_check(diagonal_wins.size() == 1 and diagonal_wins[0]["line"] == 3)
@@ -570,6 +578,20 @@ func _self_check() -> void:
 	RunState.gold = 5
 	_check(RunState.choose_bet(60) and RunState.stake == 0 and RunState.multiplier == 1)
 	_check(RunState.should_end_run(false, 3) and not RunState.should_end_run(true, 0))
+	RunState.start_run(4)
+	RunState.gold = 759
+	RunState.wave = 15
+	RunState.won = false
+	_check(RunState.max_spell_hand() == 3)
+	_check(RunState.campaign_bank_amount() == 291, "Поражение на 15-й: 20% золота + 10 за 14 волн")
+	RunState.gold = 5000
+	_check(RunState.campaign_bank_amount() == 300, "Банк за поражение ограничен капом")
+	RunState.gold = 60
+	RunState.wave = 5
+	_check(RunState.campaign_bank_amount() == 52, "Поражение на 5-й: 12 + 40")
+	RunState.won = true
+	RunState.gold = 300
+	_check(RunState.campaign_bank_amount() == 300, "Победа зачисляет всё золото")
 	RunState.gold = 100
 	var low_bet: Dictionary = BalanceData.get_data()["bets"][0]
 	var mid_bet: Dictionary = BalanceData.get_data()["bets"][1]
@@ -709,9 +731,10 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "loot_quality": 2}})
+	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "loot_quality": 2, "spell_slots": 2}})
 	_check(RunState.gold == 60 + 60)
 	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
+	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.starting_level == 3 and RunState.army_roster.all(func(entry: Dictionary) -> bool: return int(entry.get("level", 1)) == 3))
 	_check(is_equal_approx(RunState.meta_loot_quality, 0.2))
 	var meta_save: ArmySaveSystem = GameState.meta_save
@@ -1009,8 +1032,15 @@ func _magic_self_check() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}]
 	magic.finish_wave()
 	_check(RunState.spell_hand.size() == 1 and RunState.spell_hand[0]["id"] == "rage")
+	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "wall"}]
+	_check(RunState.max_spell_hand() == 3, "Базовая рука: 3 карты")
+	_check(not magic.buy_offer(1)["success"], "Базовая рука на 3 карты не принимает четвёртую")
+	RunState.extra_spell_slots = 1
+	_check(RunState.max_spell_hand() == 4, "Улучшение слота даёт четвёртую карту")
+	_check(magic.buy_offer(1)["success"] and RunState.spell_hand.size() == 4, "Четвёртая карта покупается при 4 слотах")
+	RunState.extra_spell_slots = 2
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "burst"}, {"uid": 4, "id": "wall"}, {"uid": 5, "id": "heal_area"}]
-	_check(not magic.buy_offer(1)["success"])
+	_check(not magic.buy_offer(2)["success"], "Рука на 5 карт не принимает шестую")
 	var lifecycle_battle := _spell_battle()
 	_check(magic.use_spell(1, lifecycle_battle)["success"])
 	_check(RunState.spell_hand.size() == 5 and RunState.spell_hand[1]["used"])
@@ -1018,6 +1048,7 @@ func _magic_self_check() -> void:
 	magic.finish_wave()
 	_check(RunState.spell_hand.size() == 3)
 	_check(RunState.spell_hand.all(func(entry: Dictionary) -> bool: return entry["id"] in ["burst", "wall", "heal_area"]))
+	RunState.extra_spell_slots = 0
 	RunState.spell_hand.clear()
 
 	var experience_buff := _spell_battle()
@@ -1147,7 +1178,7 @@ func _magic_self_check() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "burst"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
-	_check(run_screen._spell_hand._cards.size() == 5)
+	_check(run_screen._spell_hand._cards.size() == RunState.max_spell_hand())
 	run_screen._on_bet_selected(0)
 	run_screen._start_battle()
 	_check(run_screen._battle_active)
@@ -1190,7 +1221,7 @@ func _magic_self_check() -> void:
 	var shop_screen: Node = load("res://scenes/screens/shop_screen.tscn").instantiate()
 	root.add_child(shop_screen)
 	_check(shop_screen._spell_offers_row.get_child_count() == 4)
-	_check(shop_screen._hand_row.get_child_count() == 5)
+	_check(shop_screen._hand_row.get_child_count() == RunState.max_spell_hand())
 	shop_screen._buy_spell(0)
 	_check(RunState.spell_hand.size() == 1)
 	_check(MagicSystem.spell_data(str(RunState.spell_hand[0]["id"]))["type"] == "passive")

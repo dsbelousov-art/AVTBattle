@@ -137,7 +137,7 @@ func _refresh() -> void:
 		buy.custom_minimum_size = Vector2(112, 82)
 		buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		buy.tooltip_text = data["description"]
-		buy.disabled = offer["purchased"] or RunState.gold < int(offer["price"]) or RunState.spell_hand.size() >= int(BalanceData.get_data()["spell_shop"]["hand_size"])
+		buy.disabled = offer["purchased"] or RunState.gold < int(offer["price"]) or RunState.spell_hand.size() >= RunState.max_spell_hand()
 		buy.pressed.connect(_buy_spell.bind(index))
 		_spell_offers_row.add_child(buy)
 	_refresh_hand()
@@ -149,8 +149,8 @@ func _refresh_hand() -> void:
 	for child in _hand_row.get_children():
 		_hand_row.remove_child(child)
 		child.queue_free()
-	_hand_title.text = "ТЕКУЩАЯ РУКА  •  %d / 5" % RunState.spell_hand.size()
-	for index in range(int(BalanceData.get_data()["spell_shop"]["hand_size"])):
+	_hand_title.text = "ТЕКУЩАЯ РУКА  •  %d / %d" % [RunState.spell_hand.size(), RunState.max_spell_hand()]
+	for index in range(RunState.max_spell_hand()):
 		if index >= RunState.spell_hand.size():
 			var empty := UITheme.button("%d\nПУСТО" % (index + 1), UITheme.BORDER)
 			empty.custom_minimum_size = Vector2(105, 58)

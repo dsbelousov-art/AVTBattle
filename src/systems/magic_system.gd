@@ -31,7 +31,7 @@ func buy_offer(index: int) -> Dictionary:
 	if offer["purchased"]:
 		return _failure("Уже куплено")
 	var state := Services.run_state()
-	var hand_size := int(BalanceData.get_data()["spell_shop"]["hand_size"])
+	var hand_size: int = state.max_spell_hand()
 	if state.spell_hand.size() >= hand_size:
 		return _failure("Рука заполнена: максимум %d карт" % hand_size)
 	var price := int(offer["price"])

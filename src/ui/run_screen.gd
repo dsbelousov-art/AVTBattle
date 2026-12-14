@@ -290,7 +290,9 @@ func _on_spin_finished() -> void:
 			var symbol := ReelSymbol.new(line["symbol"])
 			var effect_text := ""
 			match line["effect"]:
-				"unit": effect_text = "призван: %s" % symbol.display_name
+				"unit":
+					var unit_count := int(effects["line_counts"].get(line["line"], 1))
+					effect_text = ("призваны: %d× %s" % [unit_count, symbol.display_name]) if unit_count > 1 else ("призван: %s" % symbol.display_name)
 				"gold": effect_text = "+%d золота" % int(line["amount"])
 				"charge": effect_text = "+%d%% урона до конца волны" % int(line["amount"] * 100)
 			if line["effect"] in ["gold", "charge"]:

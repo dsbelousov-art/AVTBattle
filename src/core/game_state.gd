@@ -48,7 +48,7 @@ func reset_meta() -> bool:
 func finish_campaign() -> void:
 	RunState.freeze_campaign_clock()
 	if not RunState.campaign_banked:
-		var banked := maxi(0, RunState.gold)
+		var banked := RunState.campaign_bank_amount()
 		RunState.bank_earned = banked
 		RunState.campaign_banked = true
 		meta_save.bank_campaign(banked, RunState.won, RunState.wave)

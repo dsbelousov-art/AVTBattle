@@ -27,6 +27,7 @@ var loot_return: String = "result"
 var spell_hand: Array = []
 var next_spell_uid: int = 1
 var extra_spins: int = 0
+var extra_spell_slots: int = 0
 var meta_loot_quality: float = 0.0
 var starting_level: int = 1
 var relics_dropped: Array = []
@@ -43,6 +44,7 @@ func start_run(requested_seed: int = 0) -> void:
 	stake = 0
 	multiplier = 1
 	extra_spins = 0
+	extra_spell_slots = 0
 	meta_loot_quality = 0.0
 	starting_level = 1
 	spins_left = max_spins_per_wave()
@@ -105,6 +107,10 @@ func add_gold(amount: int) -> void:
 func max_spins_per_wave() -> int:
 	return int(BalanceData.get_data()["run"]["spins_per_wave"]) + extra_spins
 
+func max_spell_hand() -> int:
+	var base := int(BalanceData.get_data()["spell_shop"]["hand_size"])
+	return base + extra_spell_slots
+
 func enemy_power() -> float:
 	for bet in BalanceData.get_data()["bets"]:
 		if int(bet["stake"]) == stake:
@@ -160,6 +166,19 @@ func record_wave(result: BattleResult, reward_delta: int) -> void:
 func should_end_run(victory: bool, _surviving_allies: int) -> bool:
 	return not victory
 
+func campaign_bank_amount() -> int:
+	if won:
+		return maxi(0, gold)
+	return defeat_bank_amount()
+
+func defeat_bank_amount() -> int:
+	var campaign: Dictionary = BalanceData.get_data().get("campaign", {})
+	var ratio := float(campaign.get("defeat_bank_ratio", 0.2))
+	var per_wave := int(campaign.get("defeat_bank_per_wave", 10))
+	var cap := int(campaign.get("defeat_bank_cap", 300))
+	var cleared := maxi(0, wave - 1)
+	return mini(cap, floori(float(gold) * ratio) + per_wave * cleared)
+
 func advance_wave() -> void:
 	wave += 1
 	reset_wave()
@@ -183,6 +202,7 @@ func apply_meta(meta: Dictionary) -> void:
 	normalize_army()
 	var upgrades: Dictionary = meta.get("upgrades", {})
 	extra_spins = int(upgrades.get("extra_spin", 0))
+	extra_spell_slots = int(upgrades.get("spell_slots", 0)) * int(BalanceData.meta_upgrade("spell_slots").get("effect_per_level", 1))
 	meta_loot_quality = float(upgrades.get("loot_quality", 0)) * float(BalanceData.meta_upgrade("loot_quality").get("effect_per_level", 0.1))
 	starting_level = 1 + int(upgrades.get("barracks", 0))
 	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
@@ -216,6 +236,7 @@ func serialize() -> Dictionary:
 		"multiplier": multiplier,
 		"spins_left": spins_left,
 		"extra_spins": extra_spins,
+		"extra_spell_slots": extra_spell_slots,
 		"meta_loot_quality": meta_loot_quality,
 		"starting_level": starting_level,
 		"reroll_used": reroll_used,

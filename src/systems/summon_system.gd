@@ -1,27 +1,36 @@
 class_name SummonSystem
 extends RefCounted
 
+## Длинная лента режет частоту линий; линия юнитов компенсирует это двумя бойцами.
+const UNIT_SUMMONS_PER_LINE := 2
+
 func resolve(result: SpinResult, lines_override: Variant = null) -> Dictionary:
 	var summoned: Array = []
 	var gold: int = 0
 	var bonus: float = 0.0
 	var line_units: Dictionary = {}
+	var line_counts: Dictionary = {}
 	var lines: Array = result.winning_lines if lines_override == null else lines_override
 	for line in lines:
 		match line["effect"]:
 			"unit":
-				summoned.append(line["symbol"])
+				for _index in range(UNIT_SUMMONS_PER_LINE):
+					summoned.append(line["symbol"])
 				line_units[line["line"]] = line["symbol"]
+				line_counts[line["line"]] = UNIT_SUMMONS_PER_LINE
 			"gold":
 				gold += int(line["amount"])
 			"charge":
 				bonus += float(line["amount"])
 		if line["effect"] in ["gold", "charge"]:
-			var available: Array = BalanceData.get_data()["allies"].keys().filter(func(unit_id: String) -> bool: return bool(BalanceData.ally_data(unit_id).get("summonable", true)))
-			var fighter: String = Services.rng().pick(available)
+			var fighter := str(BalanceData.symbol_data(str(line["symbol"])).get("summon", ""))
+			if fighter.is_empty():
+				var available: Array = BalanceData.get_data()["allies"].keys().filter(func(unit_id: String) -> bool: return bool(BalanceData.ally_data(unit_id).get("summonable", true)))
+				fighter = Services.rng().pick(available)
 			summoned.append(fighter)
 			line_units[line["line"]] = fighter
-	return {"units": summoned, "gold": gold, "damage_bonus": bonus, "line_units": line_units}
+			line_counts[line["line"]] = 1
+	return {"units": summoned, "gold": gold, "damage_bonus": bonus, "line_units": line_units, "line_counts": line_counts}
 
 func create_allies(unit_ids: Array, existing: Array = []) -> Array:
 	var allies: Array = []

@@ -31,7 +31,7 @@ func _build_ui() -> void:
 	content.add_child(title)
 
 	var summary := UITheme.label(
-		"Волн пройдено: %d / %d   •   Побед: %d   •   Время: %s   •   Осталось золота: %d" % [
+		"Дошёл до волны: %d / %d   •   Побед: %d   •   Время: %s   •   В банк: %d" % [
 			RunState.wave, BalanceData.campaign_waves(), RunState.history.filter(func(entry: Dictionary) -> bool: return bool(entry.get("victory", false))).size(), _format_duration(RunState.campaign_elapsed_seconds()), RunState.bank_earned
 		], 18)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -110,4 +110,4 @@ func _upgrade_summary(meta: Dictionary) -> String:
 			continue
 		var definition := BalanceData.meta_upgrade(upgrade_id)
 		parts.append("%s %d/%d" % [str(definition.get("name", upgrade_id)), level, int(definition.get("max_level", 0))])
-	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из банка можно вложить в стартовый уровень, спины и качество лута"
+	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из банка можно вложить в стартовый уровень, спины, слоты заклинаний и качество лута"
