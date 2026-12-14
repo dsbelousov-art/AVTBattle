@@ -161,6 +161,7 @@ func _create_relics_for_boss(wave: int, sale_coefficient: float, source: String)
 func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: float, wave: int, run_number: int, classes: Array, source: String, forced_quality: String = "") -> Dictionary:
 	var loot: Dictionary = BalanceData.get_data()["loot"]
 	var rarity := forced_quality if not forced_quality.is_empty() else _roll_quality(is_boss, quality_coefficient)
+	rarity = apply_rarity_floor(rarity, is_boss)
 	var type_id := _choose_type(classes)
 	var type_data: Dictionary = loot["item_types"][type_id]
 	var rarity_data: Dictionary = loot["rarities"][rarity]
@@ -198,6 +199,15 @@ func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: f
 	})
 	_state().next_item_uid += 1
 	return item.to_dict()
+
+func apply_rarity_floor(rarity: String, is_boss: bool) -> String:
+	var state := Services.run_state()
+	var floor_level := int(state.rarity_floor_level) if state != null else 0
+	if floor_level >= 1 and rarity == "gray":
+		rarity = "green"
+	if floor_level >= 2 and is_boss and RARITY_ORDER.find(rarity) < RARITY_ORDER.find("purple"):
+		rarity = "purple"
+	return rarity
 
 func _roll_quality(is_boss: bool, quality_coefficient: float) -> String:
 	var rarities: Dictionary = BalanceData.get_data()["loot"]["rarities"]

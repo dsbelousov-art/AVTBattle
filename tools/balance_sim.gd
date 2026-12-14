@@ -266,7 +266,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var bank: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "jeweler", "war_chest", "insurance", "mentor", "second_chance"]
+	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "guarantee", "jeweler", "war_chest", "insurance", "mentor", "second_chance"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
 		bank += int(result["banked_gold"])
@@ -758,7 +758,7 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "jeweler": 2, "mentor": 1, "insurance": 2, "second_chance": 1, "spell_slots": 2}})
+	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 1, "insurance": 2, "second_chance": 1, "spell_slots": 2}})
 	_check(RunState.gold == 60 + 60)
 	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
@@ -768,6 +768,11 @@ func _self_check() -> void:
 	_check(is_equal_approx(RunState.meta_experience, 0.25), "Наставник: +25% опыта")
 	_check(is_equal_approx(RunState.extra_defeat_bank_ratio, 0.2), "Страховка 2: +20 п.п. к банку")
 	_check(RunState.retries_left == 1, "Второй шанс даёт одну переигровку")
+	_check(RunState.rarity_floor_level == 2, "Гарантия 2 активна")
+	_check(_loot.apply_rarity_floor("gray", false) == "green", "Гарантия: серый дроп становится зелёным")
+	_check(_loot.apply_rarity_floor("blue", true) == "purple", "Гарантия 2: дроп босса не ниже фиолетового")
+	_check(_loot.apply_rarity_floor("blue", false) == "blue", "Гарантия не поднимает обычный синий дроп")
+	_check(_loot.apply_rarity_floor("orange", true) == "orange", "Гарантия не понижает оранжевый")
 	var spawned: UnitInstance = SummonSystem.new().create_allies(["archer"])[0]
 	_check(spawned.level == 3, "Призванные юниты получают уровень Казармы")
 	var meta_save: ArmySaveSystem = GameState.meta_save

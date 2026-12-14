@@ -33,6 +33,7 @@ var meta_gold_line: float = 0.0
 var meta_experience: float = 0.0
 var extra_defeat_bank_ratio: float = 0.0
 var retries_left: int = 0
+var rarity_floor_level: int = 0
 var starting_level: int = 1
 var relics_dropped: Array = []
 var campaign_banked: bool = false
@@ -55,6 +56,7 @@ func start_run(requested_seed: int = 0) -> void:
 	meta_experience = 0.0
 	extra_defeat_bank_ratio = 0.0
 	retries_left = 0
+	rarity_floor_level = 0
 	starting_level = 1
 	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
@@ -276,6 +278,7 @@ func apply_meta(meta: Dictionary) -> void:
 	meta_experience = float(upgrades.get("mentor", 0)) * float(BalanceData.meta_upgrade("mentor").get("effect_per_level", 0.25))
 	extra_defeat_bank_ratio = float(upgrades.get("insurance", 0)) * float(BalanceData.meta_upgrade("insurance").get("effect_per_level", 0.1))
 	retries_left = int(upgrades.get("second_chance", 0))
+	rarity_floor_level = int(upgrades.get("guarantee", 0))
 	starting_level = 1 + int(upgrades.get("barracks", 0))
 	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
 	if starting_gold_bonus > 0:
@@ -314,6 +317,7 @@ func serialize() -> Dictionary:
 		"meta_experience": meta_experience,
 		"extra_defeat_bank_ratio": extra_defeat_bank_ratio,
 		"retries_left": retries_left,
+		"rarity_floor_level": rarity_floor_level,
 		"starting_level": starting_level,
 		"reroll_used": reroll_used,
 		"damage_bonus": damage_bonus,

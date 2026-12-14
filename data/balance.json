@@ -1028,6 +1028,17 @@
 				"max_level": 2.0,
 				"name": "Кузница"
 			},
+			"guarantee": {
+				"costs": [
+					100.0,
+					300.0
+				],
+				"description": "Ур. 1: все дропы не ниже зелёного. Ур. 2: дропы босса не ниже фиолетового.",
+				"effect_per_level": 1.0,
+				"kind": "rarity_floor",
+				"max_level": 2.0,
+				"name": "Гарантия"
+			},
 			"insurance": {
 				"costs": [
 					100.0,
