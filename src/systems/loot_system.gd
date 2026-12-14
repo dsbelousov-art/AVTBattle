@@ -31,6 +31,16 @@ func resolve_after_battle(allies: Array, enemies: Array) -> Dictionary:
 	for item in drops:
 		state.backpack.append(item)
 		state.pending_loot.append(int(item["uid"]))
+	var revived := 0
+	var revive_slots := int(state.revive_count())
+	if revive_slots > 0:
+		for ally in allies:
+			if revive_slots <= 0:
+				break
+			if ally is UnitInstance and ally.side == "ally" and not ally.is_alive():
+				ally.hp = maxf(1.0, roundf(ally.data.max_hp * 0.35))
+				revived += 1
+				revive_slots -= 1
 	var losses := recover_from_dead(allies)
 	state.backpack.append_array(losses["recovered"])
 	var healed := 0
@@ -44,7 +54,8 @@ func resolve_after_battle(allies: Array, enemies: Array) -> Dictionary:
 		"recovered": losses["recovered"],
 		"lost": losses["lost"],
 		"units": losses["units"],
-		"healed": healed
+		"healed": healed,
+		"revived": revived
 	}
 	return state.loot_report
 
@@ -68,7 +79,7 @@ func generate_drops(enemies: Array, bonuses: Dictionary, wave: int, run_number: 
 			var boss_item := _create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name)
 			boss_items.append(boss_item)
 			for extra_roll in range(int(loot["boss_extra_rolls"])):
-				var extra_count := drop_count(float(loot["boss_extra_chance"]), quantity)
+				var extra_count := drop_count(float(loot["boss_extra_chance"]) + float(_state().meta_boss_extra), quantity)
 				for extra_item in range(extra_count):
 					boss_items.append(_create_item(true, quality, sale, wave, run_number, classes, enemy.data.display_name))
 			var has_legendary := boss_items.any(func(item: Dictionary) -> bool: return item["quality"] == "orange")
@@ -83,7 +94,7 @@ func generate_drops(enemies: Array, bonuses: Dictionary, wave: int, run_number: 
 			_state().legendary_pity = 0 if has_legendary else int(_state().legendary_pity) + 1
 			result.append_array(boss_items)
 		elif enemy.data.is_boss:
-			var elite_chance := float(loot.get("elite_drop_chance", loot["regular_drop_chance"]))
+			var elite_chance := float(loot.get("elite_drop_chance", loot["regular_drop_chance"])) + float(_state().meta_elite_drop)
 			var elite_count := drop_count(elite_chance, quantity)
 			for item_index in range(elite_count):
 				result.append(_create_item(false, quality, sale, wave, run_number, classes, enemy.data.display_name))
@@ -148,7 +159,7 @@ func _create_relics_for_boss(wave: int, sale_coefficient: float, source: String)
 			"quality": quality,
 			"item_level": maxi(1, wave),
 			"stats": template.get("stats", {}).duplicate(true),
-			"sale_coefficient": sale_coefficient,
+			"sale_coefficient": sale_coefficient * float(state.sale_multiplier()),
 			"source": "Реликвия: %s" % source,
 			"special": str(template.get("special", ""))
 		})
@@ -157,6 +168,29 @@ func _create_relics_for_boss(wave: int, sale_coefficient: float, source: String)
 		state.relics_dropped = dropped
 		result.append(item.to_dict())
 	return result
+
+func create_starting_relic() -> Dictionary:
+	var loot: Dictionary = BalanceData.get_data()["loot"]
+	var templates: Array = loot.get("relics", [])
+	if templates.is_empty():
+		return {}
+	var state := _state()
+	var template: Dictionary = Services.rng().pick(templates)
+	var relic_id := str(template.get("id", ""))
+	var item := ItemInstance.new({
+		"uid": int(state.next_item_uid),
+		"type_id": str(template["type_id"]),
+		"quality": "purple",
+		"item_level": 5,
+		"stats": template.get("stats", {}).duplicate(true),
+		"sale_coefficient": float(state.sale_multiplier()),
+		"source": "Реликварий",
+		"special": str(template.get("special", ""))
+	})
+	state.next_item_uid += 1
+	if not relic_id.is_empty() and not state.relics_dropped.has(relic_id):
+		state.relics_dropped.append(relic_id)
+	return item.to_dict()
 
 func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: float, wave: int, run_number: int, classes: Array, source: String, forced_quality: String = "") -> Dictionary:
 	var loot: Dictionary = BalanceData.get_data()["loot"]
@@ -193,7 +227,7 @@ func _create_item(is_boss: bool, quality_coefficient: float, sale_coefficient: f
 		"quality": rarity,
 		"item_level": item_level,
 		"stats": stats,
-		"sale_coefficient": sale_coefficient,
+		"sale_coefficient": sale_coefficient * float(_state().sale_multiplier()),
 		"source": source,
 		"special": special
 	})

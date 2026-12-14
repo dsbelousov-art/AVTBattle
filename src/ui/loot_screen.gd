@@ -182,6 +182,9 @@ func _refresh() -> void:
 		var recovered: Array = RunState.loot_report.get("recovered", [])
 		var lost: Array = RunState.loot_report.get("lost", [])
 		_report.text = "После боя: выпало %d • возвращено с погибших %d • потеряно %d. Выжившие полностью восстановили здоровье. Экипировка погибших частично теряется; оранжевые реликвии возвращаются всегда." % [drops.size(), recovered.size(), lost.size()]
+		var revived := int(RunState.loot_report.get("revived", 0))
+		if revived > 0:
+			_report.text += " Госпиталь вернул бойцов: %d." % revived
 	else:
 		_report.text = "Рюкзак и экипировка действуют до конца текущей кампании. После её завершения золото уйдёт в банк, а армия и предметы начнут новую кампанию с чистого листа."
 	if RunState.loot_return == "run":

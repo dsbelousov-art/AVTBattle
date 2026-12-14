@@ -231,7 +231,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 		stats["loot_total"] = int(loot_report["drops"].size())
 		stats["legendary_total"] = int(loot_report["drops"].filter(func(item: Dictionary) -> bool: return item["quality"] == "orange").size())
 		stats["loot_gold_total"] = int(gray_sale.get("total", 0))
-		var reward := BalanceData.wave_reward(wave)
+		var reward: int = RunState.wave_reward(wave)
 		var gold_delta := _bets.resolve(RunState.stake, RunState.multiplier, reward, result.victory)
 		RunState.add_gold(gold_delta)
 		RunState.record_wave(result, gold_delta)
@@ -266,7 +266,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var bank: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "guarantee", "jeweler", "war_chest", "insurance", "mentor", "second_chance"]
+	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "mentor", "reliquary", "second_chance"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
 		bank += int(result["banked_gold"])
@@ -758,14 +758,14 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 1, "insurance": 2, "second_chance": 1, "spell_slots": 2}})
+	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2}})
 	_check(RunState.gold == 60 + 60)
 	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.starting_level == 3 and RunState.army_roster.all(func(entry: Dictionary) -> bool: return int(entry.get("level", 1)) == 3))
 	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
 	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с линий")
-	_check(is_equal_approx(RunState.meta_experience, 0.25), "Наставник: +25% опыта")
+	_check(is_equal_approx(RunState.meta_experience, 0.5), "Наставник 2: +50% опыта")
 	_check(is_equal_approx(RunState.extra_defeat_bank_ratio, 0.2), "Страховка 2: +20 п.п. к банку")
 	_check(RunState.retries_left == 1, "Второй шанс даёт одну переигровку")
 	_check(RunState.rarity_floor_level == 2, "Гарантия 2 активна")
@@ -773,6 +773,19 @@ func _self_check() -> void:
 	_check(_loot.apply_rarity_floor("blue", true) == "purple", "Гарантия 2: дроп босса не ниже фиолетового")
 	_check(_loot.apply_rarity_floor("blue", false) == "blue", "Гарантия не поднимает обычный синий дроп")
 	_check(_loot.apply_rarity_floor("orange", true) == "orange", "Гарантия не понижает оранжевый")
+	_check(RunState.revive_count() == 1, "Госпиталь возвращает одного бойца")
+	_check(is_equal_approx(RunState.meta_elite_drop, 0.2), "Трофейщик 2: элита +20 п.п.")
+	_check(is_equal_approx(RunState.meta_boss_extra, 0.3), "Трофейщик 2: босс +30 п.п.")
+	_check(is_equal_approx(RunState.sale_multiplier(), 1.4), "Оценщик 2: продажа +40%")
+	_check(is_equal_approx(RunState.meta_wave_reward, 0.2) and RunState.wave_reward(1) == 29, "Щедрые награды 2: 24 → 29")
+	_check(RunState.backpack.size() == 1 and str(RunState.backpack[0].get("source", "")) == "Реликварий", "Реликварий кладёт реликвию в рюкзак")
+	var revived_unit := UnitInstance.new(UnitData.new("archer", "ally"), Vector2.ZERO)
+	revived_unit.hp = 0.0
+	var survivor := UnitInstance.new(UnitData.new("guardian", "ally"), Vector2.ZERO)
+	RunState.wave = 3
+	_loot.resolve_after_battle([revived_unit, survivor], [])
+	_check(revived_unit.is_alive() and revived_unit.hp > 0.0, "Госпиталь поднимает павшего после боя")
+	_check(int(RunState.loot_report.get("revived", 0)) == 1, "Госпиталь пишет возврат в отчёт")
 	var spawned: UnitInstance = SummonSystem.new().create_allies(["archer"])[0]
 	_check(spawned.level == 3, "Призванные юниты получают уровень Казармы")
 	var meta_save: ArmySaveSystem = GameState.meta_save

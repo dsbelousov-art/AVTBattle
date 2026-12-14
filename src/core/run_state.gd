@@ -34,6 +34,12 @@ var meta_experience: float = 0.0
 var extra_defeat_bank_ratio: float = 0.0
 var retries_left: int = 0
 var rarity_floor_level: int = 0
+var meta_revive: int = 0
+var meta_elite_drop: float = 0.0
+var meta_boss_extra: float = 0.0
+var meta_sale: float = 0.0
+var meta_wave_reward: float = 0.0
+var reliquary_level: int = 0
 var starting_level: int = 1
 var relics_dropped: Array = []
 var campaign_banked: bool = false
@@ -57,6 +63,12 @@ func start_run(requested_seed: int = 0) -> void:
 	extra_defeat_bank_ratio = 0.0
 	retries_left = 0
 	rarity_floor_level = 0
+	meta_revive = 0
+	meta_elite_drop = 0.0
+	meta_boss_extra = 0.0
+	meta_sale = 0.0
+	meta_wave_reward = 0.0
+	reliquary_level = 0
 	starting_level = 1
 	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
@@ -133,6 +145,15 @@ func gold_line_multiplier() -> float:
 
 func experience_multiplier() -> float:
 	return 1.0 + meta_experience
+
+func revive_count() -> int:
+	return maxi(0, meta_revive)
+
+func sale_multiplier() -> float:
+	return 1.0 + meta_sale
+
+func wave_reward(wave: int) -> int:
+	return roundi(float(BalanceData.wave_reward(wave)) * (1.0 + meta_wave_reward))
 
 func enemy_power() -> float:
 	for bet in BalanceData.get_data()["bets"]:
@@ -279,12 +300,23 @@ func apply_meta(meta: Dictionary) -> void:
 	extra_defeat_bank_ratio = float(upgrades.get("insurance", 0)) * float(BalanceData.meta_upgrade("insurance").get("effect_per_level", 0.1))
 	retries_left = int(upgrades.get("second_chance", 0))
 	rarity_floor_level = int(upgrades.get("guarantee", 0))
+	meta_revive = int(upgrades.get("hospital", 0))
+	var trophies := int(upgrades.get("trophies", 0))
+	meta_elite_drop = float(trophies) * float(BalanceData.meta_upgrade("trophies").get("effect_per_level", 0.1))
+	meta_boss_extra = float(trophies) * float(BalanceData.meta_upgrade("trophies").get("effect_per_level", 0.1)) * 1.5
+	meta_sale = float(upgrades.get("appraiser", 0)) * float(BalanceData.meta_upgrade("appraiser").get("effect_per_level", 0.2))
+	meta_wave_reward = float(upgrades.get("generous", 0)) * float(BalanceData.meta_upgrade("generous").get("effect_per_level", 0.1))
+	reliquary_level = int(upgrades.get("reliquary", 0))
 	starting_level = 1 + int(upgrades.get("barracks", 0))
 	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
 	if starting_gold_bonus > 0:
 		add_gold(starting_gold_bonus)
 	if starting_level > 1:
 		_set_roster_level(starting_level)
+	if reliquary_level > 0:
+		var relic := LootSystem.new().create_starting_relic()
+		if not relic.is_empty():
+			backpack.append(relic)
 	spins_left = max_spins_per_wave()
 
 func _set_roster_level(target_level: int) -> void:
@@ -318,6 +350,12 @@ func serialize() -> Dictionary:
 		"extra_defeat_bank_ratio": extra_defeat_bank_ratio,
 		"retries_left": retries_left,
 		"rarity_floor_level": rarity_floor_level,
+		"meta_revive": meta_revive,
+		"meta_elite_drop": meta_elite_drop,
+		"meta_boss_extra": meta_boss_extra,
+		"meta_sale": meta_sale,
+		"meta_wave_reward": meta_wave_reward,
+		"reliquary_level": reliquary_level,
 		"starting_level": starting_level,
 		"reroll_used": reroll_used,
 		"damage_bonus": damage_bonus,

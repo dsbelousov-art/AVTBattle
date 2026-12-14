@@ -995,11 +995,22 @@
 	"meta": {
 		"title": "БАНК КАЗИНО",
 		"upgrades": {
-			"barracks": {
+			"appraiser": {
 				"costs": [
 					80.0,
-					220.0,
-					480.0
+					200.0
+				],
+				"description": "Продажа предметов +20% за уровень.",
+				"effect_per_level": 0.2,
+				"kind": "sale_value",
+				"max_level": 2.0,
+				"name": "Оценщик"
+			},
+			"barracks": {
+				"costs": [
+					200.0,
+					500.0,
+					1000.0
 				],
 				"description": "Все юниты — стартовые и призванные — начинают кампанию на уровне 1 + уровень улучшения (2/3/4).",
 				"effect_per_level": 1.0,
@@ -1028,6 +1039,17 @@
 				"max_level": 2.0,
 				"name": "Кузница"
 			},
+			"generous": {
+				"costs": [
+					160.0,
+					380.0
+				],
+				"description": "+10% золота за победу на волне за уровень.",
+				"effect_per_level": 0.1,
+				"kind": "wave_reward",
+				"max_level": 2.0,
+				"name": "Щедрые награды"
+			},
 			"guarantee": {
 				"costs": [
 					100.0,
@@ -1038,6 +1060,16 @@
 				"kind": "rarity_floor",
 				"max_level": 2.0,
 				"name": "Гарантия"
+			},
+			"hospital": {
+				"costs": [
+					300.0
+				],
+				"description": "Первый погибший боец за волну возвращается после боя с 35% HP.",
+				"effect_per_level": 1.0,
+				"kind": "revive",
+				"max_level": 1.0,
+				"name": "Госпиталь"
 			},
 			"insurance": {
 				"costs": [
@@ -1063,13 +1095,24 @@
 			},
 			"mentor": {
 				"costs": [
-					180.0
+					180.0,
+					300.0
 				],
-				"description": "+25% опыта всем юнитам.",
+				"description": "+25% опыта всем юнитам за уровень.",
 				"effect_per_level": 0.25,
 				"kind": "experience",
-				"max_level": 1.0,
+				"max_level": 2.0,
 				"name": "Наставник"
+			},
+			"reliquary": {
+				"costs": [
+					450.0
+				],
+				"description": "Кампания начинается со случайной реликвией в рюкзаке.",
+				"effect_per_level": 1.0,
+				"kind": "starting_relic",
+				"max_level": 1.0,
+				"name": "Реликварий"
 			},
 			"second_chance": {
 				"costs": [
@@ -1091,6 +1134,17 @@
 				"kind": "spell_slot",
 				"max_level": 2.0,
 				"name": "Заклинательный зал"
+			},
+			"trophies": {
+				"costs": [
+					120.0,
+					300.0
+				],
+				"description": "Шанс дропа с элиты +10 п.п. за уровень; у босса дополнительный бросок +15 п.п.",
+				"effect_per_level": 0.1,
+				"kind": "drop_chance",
+				"max_level": 2.0,
+				"name": "Трофейщик"
 			},
 			"war_chest": {
 				"costs": [
