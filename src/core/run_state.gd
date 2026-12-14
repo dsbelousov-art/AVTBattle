@@ -13,7 +13,8 @@ var history: Array = []
 var finished: bool = false
 var won: bool = false
 var run_number: int = 0
-var reroll_used: bool = false
+var rerolls_left: int = 1
+var meta_rerolls: int = 0
 var inherited_army: Array = []
 var army_roster: Array = []
 var final_army: Array = []
@@ -40,7 +41,7 @@ var meta_boss_extra: float = 0.0
 var meta_sale: float = 0.0
 var meta_wave_reward: float = 0.0
 var reliquary_level: int = 0
-var starting_level: int = 1
+var class_levels: Dictionary = {}
 var relics_dropped: Array = []
 var campaign_banked: bool = false
 var bank_earned: int = 0
@@ -69,7 +70,9 @@ func start_run(requested_seed: int = 0) -> void:
 	meta_sale = 0.0
 	meta_wave_reward = 0.0
 	reliquary_level = 0
-	starting_level = 1
+	meta_rerolls = 0
+	rerolls_left = max_rerolls()
+	class_levels = {}
 	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
 	removals = 0
@@ -77,7 +80,6 @@ func start_run(requested_seed: int = 0) -> void:
 	finished = false
 	won = false
 	run_number = 1
-	reroll_used = false
 	inherited_army = []
 	army_roster = data["run"]["starting_army"].duplicate()
 	final_army = []
@@ -134,8 +136,20 @@ func max_spell_hand() -> int:
 	var base := int(BalanceData.get_data()["spell_shop"]["hand_size"])
 	return base + extra_spell_slots
 
-func spawn_level() -> int:
-	return maxi(1, starting_level)
+func spawn_level_for(unit_id: String) -> int:
+	return maxi(1, int(class_levels.get(unit_id, 1)))
+
+func max_rerolls() -> int:
+	return 1 + meta_rerolls
+
+func can_reroll() -> bool:
+	return rerolls_left > 0
+
+func consume_reroll() -> bool:
+	if rerolls_left <= 0:
+		return false
+	rerolls_left -= 1
+	return true
 
 func item_stat_multiplier() -> float:
 	return 1.0 + meta_item_stats
@@ -178,7 +192,7 @@ func reset_wave() -> void:
 	multiplier = 1
 	spins_left = max_spins_per_wave()
 	damage_bonus = 0.0
-	reroll_used = false
+	rerolls_left = max_rerolls()
 	Services.events().bet_changed.emit(stake, multiplier)
 
 func campaign_elapsed_seconds() -> float:
@@ -307,22 +321,29 @@ func apply_meta(meta: Dictionary) -> void:
 	meta_sale = float(upgrades.get("appraiser", 0)) * float(BalanceData.meta_upgrade("appraiser").get("effect_per_level", 0.2))
 	meta_wave_reward = float(upgrades.get("generous", 0)) * float(BalanceData.meta_upgrade("generous").get("effect_per_level", 0.1))
 	reliquary_level = int(upgrades.get("reliquary", 0))
-	starting_level = 1 + int(upgrades.get("barracks", 0))
+	meta_rerolls = int(upgrades.get("reroll", 0)) * int(BalanceData.meta_upgrade("reroll").get("effect_per_level", 1))
+	class_levels = {}
+	for unit_id in ["guardian", "archer", "healer", "lancer"]:
+		var class_upgrade := int(upgrades.get("barracks_%s" % unit_id, 0))
+		class_levels[unit_id] = 1 + class_upgrade
 	var starting_gold_bonus := int(upgrades.get("war_chest", 0)) * int(BalanceData.meta_upgrade("war_chest").get("effect_per_level", 20))
 	if starting_gold_bonus > 0:
 		add_gold(starting_gold_bonus)
-	if starting_level > 1:
-		_set_roster_level(starting_level)
+	_set_roster_levels()
 	if reliquary_level > 0:
 		var relic := LootSystem.new().create_starting_relic()
 		if not relic.is_empty():
 			backpack.append(relic)
 	spins_left = max_spins_per_wave()
+	rerolls_left = max_rerolls()
 
-func _set_roster_level(target_level: int) -> void:
+func _set_roster_levels() -> void:
 	for index in range(army_roster.size()):
 		var descriptor: Variant = army_roster[index]
 		if not descriptor is Dictionary:
+			continue
+		var target_level := spawn_level_for(str(descriptor["id"]))
+		if target_level <= 1:
 			continue
 		var unit := UnitInstance.new(UnitData.new(str(descriptor["id"]), "ally"))
 		unit.equipment = descriptor.get("equipment", {}).duplicate(true)
@@ -356,8 +377,9 @@ func serialize() -> Dictionary:
 		"meta_sale": meta_sale,
 		"meta_wave_reward": meta_wave_reward,
 		"reliquary_level": reliquary_level,
-		"starting_level": starting_level,
-		"reroll_used": reroll_used,
+		"class_levels": class_levels.duplicate(true),
+		"meta_rerolls": meta_rerolls,
+		"rerolls_left": rerolls_left,
 		"damage_bonus": damage_bonus,
 		"removals": removals,
 		"history": history.duplicate(true),

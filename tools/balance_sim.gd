@@ -266,7 +266,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var bank: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks", "extra_spin", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "mentor", "reliquary", "second_chance"]
+	var priority := ["barracks_archer", "barracks_guardian", "barracks_healer", "extra_spin", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "barracks_lancer", "mentor", "reliquary", "second_chance", "reroll"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
 		bank += int(result["banked_gold"])
@@ -554,9 +554,9 @@ func _self_check() -> void:
 			_check(column_result.grid[cell_index] == vertical[cell_index])
 	var no_duplicate_effects := _summons.resolve(column_result, [])
 	_check(no_duplicate_effects["units"].is_empty() and no_duplicate_effects["gold"] == 0 and no_duplicate_effects["damage_bonus"] == 0.0)
-	RunState.reroll_used = true
+	_check(RunState.can_reroll() and RunState.consume_reroll() and not RunState.can_reroll(), "Докрутка тратится за волну")
 	RunState.reset_wave()
-	_check(not RunState.reroll_used)
+	_check(RunState.can_reroll() and RunState.rerolls_left == RunState.max_rerolls(), "Докрутка восстанавливается на новой волне")
 	RunState.start_run(1)
 	var spin_costs: Array = BalanceData.get_data()["run"]["spin_costs"]
 	_check(RunState.next_spin_cost() == int(spin_costs[0]) and RunState.pay_spin())
@@ -758,11 +758,18 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks": 2, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2}})
+	RunState.apply_meta({"upgrades": {"barracks_guardian": 2, "barracks_archer": 3, "barracks_healer": 2, "barracks_lancer": 1, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2, "reroll": 2}})
 	_check(RunState.gold == 60 + 60)
 	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
-	_check(RunState.starting_level == 3 and RunState.army_roster.all(func(entry: Dictionary) -> bool: return int(entry.get("level", 1)) == 3))
+	_check(RunState.spawn_level_for("guardian") == 3 and RunState.spawn_level_for("archer") == 4, "Казармы рыцарей и стрелков дают разные уровни")
+	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У знахарей и латников свои уровни")
+	var roster_levels_ok := true
+	for entry in RunState.army_roster:
+		if int(entry.get("level", 1)) != RunState.spawn_level_for(str(entry["id"])):
+			roster_levels_ok = false
+	_check(roster_levels_ok, "Стартовый отряд получает уровень своей ветки")
+	_check(RunState.max_rerolls() == 3 and RunState.rerolls_left == 3, "Докрутка 2: 3 докрутки за волну")
 	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
 	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с линий")
 	_check(is_equal_approx(RunState.meta_experience, 0.5), "Наставник 2: +50% опыта")
@@ -787,7 +794,9 @@ func _self_check() -> void:
 	_check(revived_unit.is_alive() and revived_unit.hp > 0.0, "Госпиталь поднимает павшего после боя")
 	_check(int(RunState.loot_report.get("revived", 0)) == 1, "Госпиталь пишет возврат в отчёт")
 	var spawned: UnitInstance = SummonSystem.new().create_allies(["archer"])[0]
-	_check(spawned.level == 3, "Призванные юниты получают уровень Казармы")
+	_check(spawned.level == 4, "Призванные стрелки получают уровень Казармы стрелков")
+	var spawned_lancer: UnitInstance = SummonSystem.new().create_allies(["lancer"])[0]
+	_check(spawned_lancer.level == 2, "Латники получают уровень Казармы латников")
 	var meta_save: ArmySaveSystem = GameState.meta_save
 	var original_save_path := meta_save.save_path
 	meta_save.save_path = "user://meta_flow_test.json"

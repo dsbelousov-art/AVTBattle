@@ -39,9 +39,9 @@ func resolve(result: SpinResult, lines_override: Variant = null) -> Dictionary:
 func create_allies(unit_ids: Array, existing: Array = []) -> Array:
 	var allies: Array = []
 	var state := _run_state()
-	var spawn_level: int = int(state.spawn_level()) if state != null else 1
 	for descriptor in unit_ids:
 		var unit_id: String = descriptor if descriptor is String else descriptor["id"]
+		var spawn_level: int = int(state.spawn_level_for(unit_id)) if state != null else 1
 		var unit := UnitInstance.new(UnitData.new(unit_id, "ally"), Vector2.ZERO)
 		if descriptor is Dictionary:
 			unit.equipment = descriptor.get("equipment", {}).duplicate(true)

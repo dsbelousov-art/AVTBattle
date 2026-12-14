@@ -1006,17 +1006,53 @@
 				"max_level": 2.0,
 				"name": "Оценщик"
 			},
-			"barracks": {
+			"barracks_archer": {
 				"costs": [
+					80.0,
 					200.0,
-					500.0,
-					1000.0
+					460.0
 				],
-				"description": "Все юниты — стартовые и призванные — начинают кампанию на уровне 1 + уровень улучшения (2/3/4).",
+				"description": "Стрелки — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
-				"name": "Казарма"
+				"name": "Казарма стрелков"
+			},
+			"barracks_guardian": {
+				"costs": [
+					70.0,
+					180.0,
+					420.0
+				],
+				"description": "Рыцари — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
+				"effect_per_level": 1.0,
+				"kind": "unit_level",
+				"max_level": 3.0,
+				"name": "Казарма рыцарей"
+			},
+			"barracks_healer": {
+				"costs": [
+					50.0,
+					120.0,
+					280.0
+				],
+				"description": "Знахари — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
+				"effect_per_level": 1.0,
+				"kind": "unit_level",
+				"max_level": 3.0,
+				"name": "Лазарет знахарей"
+			},
+			"barracks_lancer": {
+				"costs": [
+					40.0,
+					100.0,
+					240.0
+				],
+				"description": "Латники с золотых и зарядных линий появляются на уровне 2 / 3 / 4.",
+				"effect_per_level": 1.0,
+				"kind": "unit_level",
+				"max_level": 3.0,
+				"name": "Казарма латников"
 			},
 			"extra_spin": {
 				"costs": [
@@ -1113,6 +1149,17 @@
 				"kind": "starting_relic",
 				"max_level": 1.0,
 				"name": "Реликварий"
+			},
+			"reroll": {
+				"costs": [
+					250.0,
+					600.0
+				],
+				"description": "+1 докрутка колонки за волну. Базово 1, с улучшением — 2, затем 3.",
+				"effect_per_level": 1.0,
+				"kind": "extra_reroll",
+				"max_level": 2.0,
+				"name": "Докрутка"
 			},
 			"second_chance": {
 				"costs": [

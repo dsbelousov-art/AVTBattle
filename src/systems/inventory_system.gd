@@ -106,10 +106,11 @@ func equipped_item(unit_index: int, slot_id: String) -> Dictionary:
 func _unit_descriptor(index: int) -> Dictionary:
 	var descriptor: Variant = _state().army_roster[index]
 	if descriptor is String:
+		var unit_id: String = descriptor
 		descriptor = {
-			"id": descriptor,
-			"hp": float(BalanceData.ally_data(descriptor)["hp"]),
-			"level": int(_state().spawn_level()),
+			"id": unit_id,
+			"hp": float(BalanceData.ally_data(unit_id)["hp"]),
+			"level": int(_state().spawn_level_for(unit_id)),
 			"experience": 0.0,
 			"equipment": {}
 		}
