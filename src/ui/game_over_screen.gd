@@ -59,14 +59,15 @@ func _build_ui() -> void:
 	treasury_box.add_child(treasury_hint)
 
 	var table := GridContainer.new()
-	table.columns = 5
+	table.columns = 6
 	table.add_theme_constant_override("h_separation", 28)
 	table.add_theme_constant_override("v_separation", 6)
 	content.add_child(table)
-	for heading in ["ВОЛНА", "ИСХОД", "НАГРАДА", "ВРЕМЯ", "ЗОЛОТО"]:
+	for heading in ["ВОЛНА", "СЛОЖНОСТЬ", "ИСХОД", "НАГРАДА", "ВРЕМЯ", "ЗОЛОТО"]:
 		table.add_child(UITheme.label(heading, 12, UITheme.MUTED))
 	for entry in RunState.history:
 		table.add_child(UITheme.label(str(entry["wave"]), 14))
+		table.add_child(UITheme.label(entry.get("difficulty", "Обычная"), 14))
 		table.add_child(UITheme.label("Победа" if entry["victory"] else "Поражение", 14, UITheme.GREEN if entry["victory"] else UITheme.RED))
 		table.add_child(UITheme.label(str(entry.get("reward_delta", 0)), 14))
 		table.add_child(UITheme.label("%.1f сек" % entry["duration"], 14))

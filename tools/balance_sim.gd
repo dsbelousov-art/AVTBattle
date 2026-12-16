@@ -214,7 +214,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 				RunState.battle_loot_bonuses["quantity"] = float(RunState.battle_loot_bonuses["quantity"]) + float(spell["quantity"])
 		var battle := BattleSystem.new()
 		battle.record_events = false
-		battle.setup(allies, _waves.create_enemies(wave, 1, 1.0), RunState.damage_bonus, 1.0)
+		battle.setup(allies, _waves.create_enemies(wave, 1, RunState.enemy_power()), RunState.damage_bonus, RunState.enemy_power())
 		var magic := MagicSystem.new(false)
 		magic.apply_passives(battle)
 		_bot_cast_spells(battle, magic)
@@ -231,8 +231,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 		stats["loot_total"] = int(loot_report["drops"].size())
 		stats["legendary_total"] = int(loot_report["drops"].filter(func(item: Dictionary) -> bool: return item["quality"] == "orange").size())
 		stats["loot_gold_total"] = int(gray_sale.get("total", 0))
-		var reward: int = RunState.wave_reward(wave)
-		var gold_delta: int = reward if result.victory else 0
+		var gold_delta: int = RunState.victory_gold(result.victory)
 		RunState.add_gold(gold_delta)
 		RunState.record_wave(result, gold_delta)
 		stats["gold_total"] = RunState.gold
@@ -672,9 +671,20 @@ func _self_check() -> void:
 	wave_screen._cancel_exit_to_menu()
 	_check(wave_screen._phase == "muster")
 	var initial_count: int = wave_screen._allies.size()
+	var initial_gold: int = RunState.gold
+	var base_hp: float = wave_screen._enemies[0].data.max_hp
+	for level in [1, 2, 0, 2]:
+		wave_screen._difficulty_buttons[level].pressed.emit()
+		_check(RunState.gold == initial_gold and RunState.difficulty == level)
+		_check(RunState.victory_gold(true) == [24,30,36][level] and RunState.victory_gold(false) == 0)
+		_check(wave_screen._enemies[0].data.max_hp == roundf(base_hp * RunState.enemy_power()))
 	wave_screen._recruit("guardian")
 	_check(wave_screen._allies.size() == initial_count + 2 and wave_screen._phase == "muster")
+	wave_screen._select_difficulty(1)
+	_check(wave_screen._allies.size() == initial_count + 2 and RunState.gold == initial_gold)
 	wave_screen._recruit("archer")
+	wave_screen._select_difficulty(0)
+	_check(RunState.difficulty == 1 and is_equal_approx(wave_screen._battle.enemy_power, 1.15))
 	_check(wave_screen._allies.size() == initial_count + 4)
 	_check(wave_screen._battle_active)
 	wave_screen._ask_exit_to_menu()
@@ -683,6 +693,8 @@ func _self_check() -> void:
 	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
 	wave_screen._battle_active = false
 	wave_screen.queue_free()
+	RunState.advance_wave()
+	_check(RunState.difficulty == 0 and RunState.wave_reward(2) == BalanceData.wave_reward(2))
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)

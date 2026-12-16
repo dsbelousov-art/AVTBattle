@@ -34,6 +34,8 @@ var _battle_result: BattleResult
 var _battle_active: bool = false
 var _awaiting_spell_target: bool = false
 var _accumulator: float = 0.0
+var _difficulty_buttons: Array[Button] = []
+var _difficulty_info: Label
 var _phase: String = "muster"
 var _events: Array = []
 
@@ -43,7 +45,7 @@ func _ready() -> void:
 	RunState.normalize_army()
 	RunState.store_wave_snapshot()
 	_allies = _summon_system.create_allies(RunState.army_roster)
-	_enemies = _wave_system.create_enemies(RunState.wave, 1)
+	_enemies = _wave_system.create_enemies(RunState.wave, 1, RunState.enemy_power())
 	_field.set_units(_allies, _enemies)
 	_field.show_message("Выберите подкрепление или начните бой")
 	_refresh_controls()
@@ -105,6 +107,21 @@ func _build_ui() -> void:
 		slot_content.add_child(choice)
 	var hint := UITheme.label("После последнего призыва начнётся бой. Запас\nкарт восстанавливается после волны.", 14, UITheme.MUTED)
 	slot_content.add_child(hint)
+	slot_content.add_child(UITheme.heading("СЛОЖНОСТЬ  •  НАГРАДА ЗА ПОБЕДУ", 16, UITheme.GOLD))
+	var levels := HBoxContainer.new()
+	levels.add_theme_constant_override("separation", 5)
+	slot_content.add_child(levels)
+	for i in range(RunState.DIFFICULTIES.size()):
+		var button := UITheme.button("", UITheme.GOLD)
+		button.add_theme_font_size_override("font_size", 14)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 62
+		button.pressed.connect(_select_difficulty.bind(i))
+		levels.add_child(button)
+		_difficulty_buttons.append(button)
+	_difficulty_info = UITheme.label("", 14, UITheme.MUTED)
+	_difficulty_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot_content.add_child(_difficulty_info)
 	_fight_button = UITheme.primary_button("НАЧАТЬ БОЙ")
 	_fight_button.add_theme_font_size_override("font_size", 13)
 	_fight_button.pressed.connect(_start_battle)
@@ -189,8 +206,16 @@ func _open_wave_editor() -> void:
 	add_child(_wave_editor)
 	_wave_editor.popup_centered(Vector2i(760, 720))
 
+func _select_difficulty(level: int) -> void:
+	if _phase != "muster" or level == RunState.difficulty or level < 0 or level >= RunState.DIFFICULTIES.size():
+		return
+	RunState.difficulty = level
+	_refresh_wave_enemies()
+	_field.show_message("Выберите подкрепление или начните бой")
+	_refresh_controls()
+
 func _refresh_wave_enemies() -> void:
-	_enemies = _wave_system.create_enemies(RunState.wave, 1)
+	_enemies = _wave_system.create_enemies(RunState.wave, 1, RunState.enemy_power())
 	_field.set_units(_allies, _enemies)
 
 func _recruit(id: String) -> void:
@@ -220,7 +245,7 @@ func _start_battle() -> void:
 		if data.get("effect", "") == "loot":
 			RunState.battle_loot_bonuses["quantity"] = float(RunState.battle_loot_bonuses["quantity"]) + float(data["quantity"])
 	_battle = BattleSystem.new()
-	_battle.setup(_allies, _enemies, RunState.damage_bonus)
+	_battle.setup(_allies, _enemies, RunState.damage_bonus, RunState.enemy_power())
 	_magic.apply_passives(_battle)
 	_audio.start_battle(_battle)
 	_field.set_battle(_battle)
@@ -268,8 +293,7 @@ func _finish_after_delay() -> void:
 
 func _resolve_battle() -> void:
 	_phase = "result"
-	var reward: int = RunState.wave_reward(RunState.wave)
-	var gold_delta: int = reward if _battle_result.victory else 0
+	var gold_delta: int = RunState.victory_gold(_battle_result.victory)
 	RunState.add_gold(gold_delta)
 	_loot_system.resolve_after_battle(_allies, _battle.enemies)
 	_magic.finish_wave()
@@ -374,6 +398,19 @@ func _exit_to_menu() -> void:
 func _refresh_controls() -> void:
 	var phase_index: int = {"muster": 0, "battle": 1, "resolving": 1, "result": 2}.get(_phase, 0)
 	_hud.set_phase(phase_index)
+	_hud.refresh()
+	for i in range(_difficulty_buttons.size()):
+		var button := _difficulty_buttons[i]
+		var level: Dictionary = RunState.DIFFICULTIES[i]
+		var chosen := i == RunState.difficulty
+		button.text = "%s\n+%d золота" % [level.name, RunState.wave_reward(RunState.wave, i)]
+		button.tooltip_text = "Здоровье и урон врагов: %d%%. Выбор бесплатный." % roundi(level.power * 100)
+		button.disabled = _phase != "muster"
+		UITheme.select_button(button, chosen, UITheme.GOLD)
+		button.add_theme_color_override("font_color", UITheme.GOLD if chosen else UITheme.TEXT)
+		button.add_theme_color_override("font_disabled_color", UITheme.GOLD if chosen else UITheme.MUTED)
+	var power := roundi(RunState.enemy_power() * 100.0)
+	_difficulty_info.text = "Здоровье и урон врагов: %d%%" % power
 	_musters_label.text = "ПРИЗЫВЫ  %d / %d" % [RunState.musters_left, RunState.max_musters_per_wave()]
 	_slot_summary.text = "АРМИЯ  %d   •   ЛЕНТА  %d / %d" % [_allies.size(), RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"])]
 	var cost := RunState.next_muster_cost()
