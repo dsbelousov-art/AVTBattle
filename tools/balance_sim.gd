@@ -559,13 +559,16 @@ func _self_check() -> void:
 	_check(RunState.can_reroll() and RunState.rerolls_left == RunState.max_rerolls(), "Докрутка восстанавливается на новой волне")
 	RunState.start_run(1)
 	var spin_costs: Array = BalanceData.get_data()["run"]["spin_costs"]
+	_check(RunState.max_spins_per_wave() == 2, "Базово 2 спина за волну")
 	_check(RunState.next_spin_cost() == int(spin_costs[0]) and RunState.pay_spin())
-	RunState.spins_left = 2
+	RunState.spins_left = 1
 	var gold_before: int = RunState.gold
 	_check(RunState.next_spin_cost() == int(spin_costs[1]) and RunState.pay_spin() and RunState.gold == gold_before - int(spin_costs[1]))
+	RunState.extra_spins = 1
 	RunState.spins_left = 1
 	RunState.gold = int(spin_costs[2]) - 1
-	_check(RunState.next_spin_cost() == int(spin_costs[2]) and not RunState.pay_spin() and RunState.gold == int(spin_costs[2]) - 1)
+	_check(RunState.next_spin_cost() == int(spin_costs[2]) and not RunState.pay_spin() and RunState.gold == int(spin_costs[2]) - 1, "Третий спин с улучшением стоит spin_costs[2]")
+	RunState.extra_spins = 0
 	RunState.start_run(1)
 	_check(RunState.choose_bet(0) and RunState.stake == 0 and RunState.gold == 60)
 	_check(_bets.resolve(0, 1, 12, true) == 6 and _bets.resolve(0, 1, 12, false) == 0)
@@ -760,7 +763,7 @@ func _self_check() -> void:
 	RunState.start_run(9090)
 	RunState.apply_meta({"upgrades": {"barracks_guardian": 2, "barracks_archer": 3, "barracks_healer": 2, "barracks_lancer": 1, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2, "reroll": 2}})
 	_check(RunState.gold == 60 + 60)
-	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 4)
+	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 3)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.spawn_level_for("guardian") == 3 and RunState.spawn_level_for("archer") == 4, "Казармы рыцарей и стрелков дают разные уровни")
 	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У знахарей и латников свои уровни")
