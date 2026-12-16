@@ -1,0 +1,99 @@
+{
+  "frames": {
+    "heal": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 116
+      },
+      "duration": 100
+    },
+    "meteor": {
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 116
+      },
+      "duration": 100
+    },
+    "wall": {
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 116
+      },
+      "duration": 100
+    },
+    "locked": {
+      "frame": {
+        "x": 252,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 116
+      },
+      "duration": 100
+    }
+  },
+  "meta": {
+    "app": "Pixelbolt",
+    "version": "1",
+    "image": "cards.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 336,
+      "h": 116
+    },
+    "scale": "1"
+  }
+}
