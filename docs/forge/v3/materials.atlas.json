@@ -1,0 +1,141 @@
+{
+  "frames": {
+    "oak": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "stone": {
+      "frame": {
+        "x": 98,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "iron": {
+      "frame": {
+        "x": 196,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "bronze": {
+      "frame": {
+        "x": 294,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "wool": {
+      "frame": {
+        "x": 392,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "letter": {
+      "frame": {
+        "x": 490,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 56
+      },
+      "duration": 100
+    }
+  },
+  "meta": {
+    "app": "Pixelbolt",
+    "version": "1",
+    "image": "materials.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 588,
+      "h": 56
+    },
+    "scale": "1"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "frames": {
+    "idle": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 36
+      },
+      "duration": 100
+    },
+    "hover": {
+      "frame": {
+        "x": 163,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 36
+      },
+      "duration": 100
+    },
+    "pressed": {
+      "frame": {
+        "x": 326,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 36
+      },
+      "duration": 100
+    },
+    "disabled": {
+      "frame": {
+        "x": 489,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 36
+      },
+      "duration": 100
+    }
+  },
+  "meta": {
+    "app": "Pixelbolt",
+    "version": "1",
+    "image": "buttons.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 652,
+      "h": 36
+    },
+    "scale": "1"
+  }
+}
