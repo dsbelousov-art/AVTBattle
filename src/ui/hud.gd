@@ -1,103 +1,65 @@
 extends PanelContainer
 
+const Kit = preload("strongholds/kit.gd")
+const UI = preload("strongholds/campaign.gd")
 var _gold: Label
 var _wave: Label
 var _reward: Label
-var _ribbon: Label
 var _status: Label
 var _sound: Button
-var _phase_panels: Array = []
-var _phase_labels: Array = []
+var _phases: Array[Label] = []
 
 func _ready() -> void:
-	custom_minimum_size.y = 108
-	add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL, UITheme.BORDER, 0))
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 6)
-	add_child(content)
-	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 52
-	row.add_theme_constant_override("separation", 18)
-	content.add_child(row)
-
-	var brand_box := VBoxContainer.new()
-	brand_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	brand_box.add_theme_constant_override("separation", 0)
-	row.add_child(brand_box)
-	var brand := UITheme.heading("КУЗНИЦА ЛЕГЕНД", 24, UITheme.GOLD)
-	brand_box.add_child(brand)
-	_ribbon = UITheme.label("", 10, UITheme.MUTED)
-	brand_box.add_child(_ribbon)
-
-	var campaign_box := VBoxContainer.new()
-	campaign_box.custom_minimum_size.x = 300
-	campaign_box.add_theme_constant_override("separation", 0)
-	row.add_child(campaign_box)
-	_wave = UITheme.heading("", 18, UITheme.TEXT)
-	_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	campaign_box.add_child(_wave)
-	_status = UITheme.label("ПОДГОТОВКА", 11, UITheme.MUTED)
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	campaign_box.add_child(_status)
-
-	_sound = UITheme.button("", UITheme.MUTED)
-	_sound.custom_minimum_size = Vector2(88, 34)
-	_sound.add_theme_font_size_override("font_size", 11)
+	add_theme_stylebox_override("panel",UI.border("slate",11))
+	var row := UI.row(self,18)
+	row.add_child(Kit.picture("crest","strongholds",2))
+	var content := UI.stack(row,8)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var header := UI.row(content,20)
+	var brand := UI.text(header,"Кузница легенд",32,Kit.TEXT,true)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var campaign := UI.column(header,true)
+	_wave = UI.text(campaign,"",23,Kit.TEXT,true)
+	_status = UI.text(campaign,"Подготовка",14,Kit.MUTED)
+	header.add_child(Kit.picture("icons","coins"))
+	var wallet := UI.column(header)
+	wallet.custom_minimum_size.x = 186
+	_gold = UI.text(wallet,"",23,Kit.TEXT,true)
+	_reward = UI.text(wallet,"",15,Kit.GOLD)
+	_sound = Kit.button("")
+	_sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sound.custom_minimum_size.x = 144
 	_sound.pressed.connect(_toggle_sound)
-	row.add_child(_sound)
+	header.add_child(_sound)
 	_refresh_sound()
-
-	var gold_box := VBoxContainer.new()
-	gold_box.custom_minimum_size.x = 190
-	gold_box.add_theme_constant_override("separation", 0)
-	row.add_child(gold_box)
-	_gold = UITheme.heading("", 22, UITheme.GOLD)
-	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	gold_box.add_child(_gold)
-	_reward = UITheme.label("", 11, UITheme.MUTED)
-	_reward.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	gold_box.add_child(_reward)
-
-	var phases := HBoxContainer.new()
-	phases.custom_minimum_size.y = 24
-	phases.add_theme_constant_override("separation", 8)
-	content.add_child(phases)
-	for index in range(4):
-		var panel := PanelContainer.new()
-		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		phases.add_child(panel)
-		var label := UITheme.label(["01  СЛОЖНОСТЬ", "02  ПОДКРЕПЛЕНИЯ", "03  АВТОБОЙ", "04  РЕЗУЛЬТАТ"][index], 11)
+	var phases := UI.row(content,5)
+	for title in ["I    СЛОЖНОСТЬ","II    ПОДКРЕПЛЕНИЯ","III    АВТОБОЙ","IV    РЕЗУЛЬТАТ"]:
+		var label := UI.text(phases,title,15)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		panel.add_child(label)
-		_phase_panels.append(panel)
-		_phase_labels.append(label)
-	UITheme.ornament(self)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.custom_minimum_size.y = 28
+		_phases.append(label)
 	EventBus.gold_changed.connect(func(_value: int) -> void: refresh())
 	EventBus.wave_changed.connect(func(_value: int) -> void: refresh())
-	EventBus.ribbon_changed.connect(refresh)
-	set_phase(0)
 	refresh()
 
 func refresh() -> void:
-	if _gold == null:
-		return
-	_gold.text = "●  %d" % RunState.gold
-	_wave.text = "ВОЛНА %d / %d" % [RunState.wave, BalanceData.campaign_waves()]
-	_reward.text = "За победу  %d" % RunState.wave_reward(RunState.wave) if RunState.difficulty >= 0 else "Выберите сложность"
-	_ribbon.text = "Лента  %d / %d  •  Армия  %d" % [RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"]), RunState.army_roster.size()]
+	_gold.text = str(RunState.gold)
+	_wave.text = "Волна %d из %d" % [RunState.wave,BalanceData.campaign_waves()]
+	_reward.text = "За победу  +%d" % RunState.wave_reward(RunState.wave) if RunState.difficulty >= 0 else "Выберите сложность"
 
-func set_status(text: String, color: Color = UITheme.MUTED) -> void:
-	_status.text = text
-	_status.add_theme_color_override("font_color", color)
+func set_status(value: String, color: Color = Kit.MUTED) -> void:
+	_status.text = value
+	_status.add_theme_color_override("font_color",color)
 
 func set_phase(index: int) -> void:
-	for phase in range(_phase_panels.size()):
-		var active := phase == index
-		var complete := phase < index
-		var border := UITheme.SELECTION if active else (UITheme.GREEN.darkened(0.45) if complete else UITheme.BORDER.darkened(0.35))
-		var fill := Color(UITheme.SELECTION, 0.20) if active else (Color(UITheme.GREEN, 0.07) if complete else UITheme.INSET)
-		_phase_panels[phase].add_theme_stylebox_override("panel", UITheme.style(fill, border, 0))
-		_phase_labels[phase].add_theme_color_override("font_color", UITheme.TEXT if active else (UITheme.GREEN if complete else UITheme.MUTED.darkened(0.25)))
+	for i in range(_phases.size()):
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("#29364c") if index==i else Kit.NIGHT
+		box.border_color = Kit.GOLD
+		box.border_width_bottom = 2 if index==i else 0
+		_phases[i].add_theme_stylebox_override("normal",box)
+		_phases[i].add_theme_color_override("font_color",Kit.TEXT if i==index else Kit.MUTED)
 
 func _toggle_sound() -> void:
 	var master := AudioServer.get_bus_index("Master")
@@ -106,5 +68,8 @@ func _toggle_sound() -> void:
 
 func _refresh_sound() -> void:
 	var enabled := not AudioServer.is_bus_mute(AudioServer.get_bus_index("Master"))
-	_sound.text = "♪  ВКЛ" if enabled else "♪  ВЫКЛ"
+	_sound.text = "♪ Звук вкл." if enabled else "♪ Звук выкл."
 	_sound.tooltip_text = "Выключить звук" if enabled else "Включить звук"
+
+func set_earned(amount: int) -> void:
+	_reward.text = "Получено  +%d" % amount

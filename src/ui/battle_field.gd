@@ -8,7 +8,6 @@ const ARROW_TEXTURE := preload("res://assets/tiny_rpg/arrow.png")
 var _views: Dictionary = {}
 var _allies: Array = []
 var _enemies: Array = []
-var _message: Label
 var _traces: Array = []
 var _rifts: Array = []
 var _unit_scale: float = 1.0
@@ -18,19 +17,10 @@ var _spell_bursts: Array = []
 var accept_spell_drops: bool = false
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(650, 340)
+	custom_minimum_size = Vector2(650, 282)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	_message = UITheme.label("Подготовьте отряд", 16, UITheme.MUTED)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message.max_lines_visible = 2
-	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_message.position = Vector2(-350, -64)
-	_message.size = Vector2(700, 56)
-	add_child(_message)
-	UITheme.ornament(self)
 
 func set_battle(battle: BattleSystem) -> void:
 	_battle = battle
@@ -59,7 +49,6 @@ func set_units(allies: Array, enemies: Array) -> void:
 		add_child(view)
 		view.setup(unit, _screen_position(unit.position))
 		_views[unit.uid] = view
-	_message.visible = false
 	sync_units()
 
 func sync_units() -> void:
@@ -87,6 +76,7 @@ func _update_unit_scale() -> void:
 	var battle: Dictionary = BalanceData.get_data()["battle"]
 	var full_scale_count := int(battle["full_scale_unit_count"])
 	_unit_scale = clampf(sqrt(float(full_scale_count) / float(count)), float(battle["min_unit_scale"]), 1.0) if count > full_scale_count else 1.0
+	_unit_scale *= clampf(size.y / 326.0,1.0,1.35)
 	_field_scale = 1.0
 	for view in _views.values():
 		view.scale = Vector2.ONE * _unit_scale
@@ -113,11 +103,6 @@ func handle_event(event: Dictionary) -> void:
 		var projectile: bool = source.unit.data.attack_range >= 100.0
 		var duration: float = 0.28 if projectile else 0.13
 		_traces.append({"from": source.position, "to": target.position, "time": duration, "duration": duration, "color": source.unit.data.color, "projectile": projectile})
-
-func show_message(text: String, color: Color = UITheme.TEXT) -> void:
-	_message.text = text
-	_message.add_theme_color_override("font_color", color)
-	_message.visible = true
 
 func _process(delta: float) -> void:
 	for index in range(_spell_bursts.size() - 1, -1, -1):
@@ -169,7 +154,7 @@ func _spell_color(kind: String) -> Color:
 		_: return UITheme.RED
 
 func _draw() -> void:
-	draw_style_box(UITheme.style(UITheme.INSET, UITheme.BORDER), Rect2(Vector2.ZERO, size))
+	draw_texture_rect(preload("res://assets/strongholds/soil.png"),Rect2(Vector2.ZERO,size),true)
 	for rift in _rifts:
 		var center := _screen_position(rift["position"])
 		var radius := float(rift["radius"]) * size.x / float(BalanceData.get_data()["battle"]["field_width"]) / _field_scale
@@ -194,6 +179,3 @@ func _draw() -> void:
 			_draw_spell_zone(zone)
 	for burst in _spell_bursts:
 		_draw_spell_zone({"kind": burst["kind"], "position": burst["position"], "radius": float(burst["radius"]) * (1.0 + (0.5 - float(burst["time"])) * 0.4)})
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(18, 27), "ВАША АРМИЯ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.BLUE)
-	draw_string(font, Vector2(size.x - 105, 27), "ВРАГИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.RED)

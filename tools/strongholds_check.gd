@@ -72,12 +72,12 @@ func _test() -> void:
 	_mouse(view,start,1)
 	_mouse(view,start+Vector2(0,30),0,Vector2(0,30))
 	await process_frame
-	_check(first.dragging,"Начало перетаскивания")
+	_check(first._drag_active,"Начало перетаскивания")
 	_mouse(view,finish,0,finish-start-Vector2(0,30))
 	await process_frame
 	_mouse(view,finish,-1)
 	await process_frame
-	_check(not first.dragging,"Завершение перетаскивания")
+	_check(not first._drag_active,"Завершение перетаскивания")
 	_check(scene.hand[0].disabled,"Применение по области")
 	scene.hand[3].pressed.emit()
 	_check(scene.hand[3].disabled and scene.hand[4].disabled,"Мгновенные и пассивные карты")

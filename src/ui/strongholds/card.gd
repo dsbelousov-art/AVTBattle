@@ -6,7 +6,7 @@ signal spell_drag_finished(index: int)
 var hand_index := -1
 var spell_id := ""
 var targeted := false
-var dragging := false
+var _drag_active := false
 var art: TextureRect
 var caption: Label
 var summary: Label
@@ -120,7 +120,7 @@ func _magnify(on: bool) -> void:
 		return
 	if zoom:
 		zoom.kill()
-	var active := on and not dragging and not spell_id.is_empty()
+	var active := on and not _drag_active and not spell_id.is_empty()
 	z_index = 5 if active else 0
 	zoom = create_tween()
 	zoom.tween_property(self,"scale",Vector2.ONE * (1.10 if active else 1.0),0.12)
@@ -134,14 +134,17 @@ func _get_drag_data(_where: Vector2) -> Variant:
 	var ghost := Kit.picture("spells",spell_id)
 	ghost.modulate.a = 0.85
 	set_drag_preview(ghost)
-	dragging = true
+	_begin_spell_drag()
+	return {"type":"spell","hand_index":hand_index}
+
+func _begin_spell_drag() -> void:
+	_drag_active = true
 	_magnify(false)
 	modulate.a = 0.45
 	spell_drag_started.emit(hand_index)
-	return {"type":"spell","hand_index":hand_index}
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_DRAG_END and dragging:
-		dragging = false
+	if what == NOTIFICATION_DRAG_END and _drag_active:
+		_drag_active = false
 		modulate.a = 1.0
 		spell_drag_finished.emit(hand_index)

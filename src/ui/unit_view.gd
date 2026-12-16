@@ -99,7 +99,7 @@ func _on_animation_finished() -> void:
 		_sprite.play("idle")
 
 func _foot_y() -> float:
-	return 50.0
+	return 30.0
 
 func _faces_left() -> bool:
 	var facing := unit.facing_vector()

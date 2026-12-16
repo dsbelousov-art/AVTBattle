@@ -80,6 +80,8 @@ func _run() -> void:
 			quit(1)
 			return
 	if _self_check_only:
+		# Освобождаем тестовые сцены и даём аудиосерверу завершить воспроизведение.
+		await create_timer(0.15).timeout
 		print("OK. Все проверки завершены.")
 		quit()
 		return
@@ -705,6 +707,7 @@ func _self_check() -> void:
 	wave_screen._cancel_exit_to_menu()
 	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
 	wave_screen._battle_active = false
+	wave_screen._audio.stop_effects()
 	wave_screen.queue_free()
 	RunState.advance_wave()
 	_check(RunState.difficulty == -1 and RunState.victory_gold(true) == 0)
@@ -1192,7 +1195,7 @@ func _magic_self_check() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "burst"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
-	_check(run_screen._spell_hand._cards.size() == RunState.max_spell_hand())
+	_check(run_screen._spell_hand._cards.size() == 5 and run_screen._spell_hand._cards[3].disabled and run_screen._spell_hand._cards[4].disabled)
 	run_screen._select_difficulty(0)
 	run_screen._start_battle()
 	_check(run_screen._battle_active)
