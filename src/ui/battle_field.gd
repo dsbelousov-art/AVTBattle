@@ -22,7 +22,7 @@ func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	_message = UITheme.label("Сначала сделайте ставку", 18, UITheme.MUTED)
+	_message = UITheme.label("Сначала сделайте вызов", 18, UITheme.MUTED)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_message.position = Vector2(-240, -46)

@@ -1,4 +1,4 @@
-class_name ReelSystem
+class_name RibbonSystem
 extends RefCounted
 
 const LINES := [
@@ -12,20 +12,20 @@ const LINES := [
 	[2, 5, 8]
 ]
 
-func spin(strip: Array) -> SpinResult:
-	assert(not strip.is_empty(), "Cannot spin an empty reel")
+func muster(strip: Array) -> MusterResult:
+	assert(not strip.is_empty(), "Cannot muster an empty ribbon")
 	var grid: Array = []
 	for cell in range(9):
 		grid.append(strip[Services.rng().index(strip.size())])
-	return SpinResult.new(grid, evaluate(grid))
+	return MusterResult.new(grid, evaluate(grid))
 
-func spin_column(grid: Array, column: int, strip: Array) -> SpinResult:
+func muster_column(grid: Array, column: int, strip: Array) -> MusterResult:
 	assert(grid.size() == 9 and column >= 0 and column < 3 and not strip.is_empty())
-	var rerolled := grid.duplicate()
+	var redrawn := grid.duplicate()
 	for row in range(3):
 		var index := column + row * 3
-		rerolled[index] = strip[Services.rng().index(strip.size())]
-	return SpinResult.new(rerolled, evaluate(rerolled))
+		redrawn[index] = strip[Services.rng().index(strip.size())]
+	return MusterResult.new(redrawn, evaluate(redrawn))
 
 func evaluate(grid: Array) -> Array:
 	assert(grid.size() == 9)
@@ -36,7 +36,7 @@ func evaluate(grid: Array) -> Array:
 		if symbol_id == "empty":
 			continue
 		if grid[cells[1]] == symbol_id and grid[cells[2]] == symbol_id:
-			var symbol := ReelSymbol.new(symbol_id)
+			var symbol := RibbonSymbol.new(symbol_id)
 			wins.append({
 				"line": line_index,
 				"cells": cells.duplicate(),

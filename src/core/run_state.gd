@@ -2,10 +2,10 @@ extends Node
 
 var gold: int = 0
 var wave: int = 1
-var reel: Array = []
-var stake: int = 0
+var ribbon: Array = []
+var fee: int = 0
 var multiplier: int = 1
-var spins_left: int = 0
+var musters_left: int = 0
 var damage_bonus: float = 0.0
 var removals: int = 0
 var seed: int = 0
@@ -13,8 +13,8 @@ var history: Array = []
 var finished: bool = false
 var won: bool = false
 var run_number: int = 0
-var rerolls_left: int = 1
-var meta_rerolls: int = 0
+var redraws_left: int = 1
+var meta_redraws: int = 0
 var inherited_army: Array = []
 var army_roster: Array = []
 var final_army: Array = []
@@ -27,12 +27,12 @@ var legendary_pity: int = 0
 var loot_return: String = "result"
 var spell_hand: Array = []
 var next_spell_uid: int = 1
-var extra_spins: int = 0
+var extra_musters: int = 0
 var extra_spell_slots: int = 0
 var meta_item_stats: float = 0.0
 var meta_gold_line: float = 0.0
 var meta_experience: float = 0.0
-var extra_defeat_bank_ratio: float = 0.0
+var extra_defeat_treasury_ratio: float = 0.0
 var retries_left: int = 0
 var rarity_floor_level: int = 0
 var meta_revive: int = 0
@@ -43,8 +43,8 @@ var meta_wave_reward: float = 0.0
 var reliquary_level: int = 0
 var class_levels: Dictionary = {}
 var relics_dropped: Array = []
-var campaign_banked: bool = false
-var bank_earned: int = 0
+var campaign_deposited: bool = false
+var treasury_earned: int = 0
 var campaign_started_msec: int = 0
 var campaign_duration: float = 0.0
 var wave_snapshot: Dictionary = {}
@@ -53,15 +53,15 @@ func start_run(requested_seed: int = 0) -> void:
 	var data := BalanceData.get_data()
 	gold = int(data["run"]["starting_gold"])
 	wave = 1
-	reel = data["run"]["starting_reel"].duplicate()
-	stake = 0
+	ribbon = data["run"]["starting_ribbon"].duplicate()
+	fee = 0
 	multiplier = 1
-	extra_spins = 0
+	extra_musters = 0
 	extra_spell_slots = 0
 	meta_item_stats = 0.0
 	meta_gold_line = 0.0
 	meta_experience = 0.0
-	extra_defeat_bank_ratio = 0.0
+	extra_defeat_treasury_ratio = 0.0
 	retries_left = 0
 	rarity_floor_level = 0
 	meta_revive = 0
@@ -70,10 +70,10 @@ func start_run(requested_seed: int = 0) -> void:
 	meta_sale = 0.0
 	meta_wave_reward = 0.0
 	reliquary_level = 0
-	meta_rerolls = 0
-	rerolls_left = max_rerolls()
+	meta_redraws = 0
+	redraws_left = max_redraws()
 	class_levels = {}
-	spins_left = max_spins_per_wave()
+	musters_left = max_musters_per_wave()
 	damage_bonus = 0.0
 	removals = 0
 	history = []
@@ -93,35 +93,35 @@ func start_run(requested_seed: int = 0) -> void:
 	spell_hand = []
 	next_spell_uid = 1
 	relics_dropped = []
-	campaign_banked = false
-	bank_earned = 0
+	campaign_deposited = false
+	treasury_earned = 0
 	campaign_started_msec = Time.get_ticks_msec()
 	campaign_duration = 0.0
 	seed = Services.rng().start_run(requested_seed)
 	Services.events().gold_changed.emit(gold)
 	Services.events().wave_changed.emit(wave)
-	Services.events().reel_changed.emit()
-	Services.events().bet_changed.emit(stake, multiplier)
+	Services.events().ribbon_changed.emit()
+	Services.events().challenge_changed.emit(fee, multiplier)
 
-func choose_bet(requested_stake: int) -> bool:
-	if requested_stake == 0:
-		stake = 0
+func choose_challenge(requested_fee: int) -> bool:
+	if requested_fee == 0:
+		fee = 0
 		multiplier = 1
-		Services.events().bet_changed.emit(stake, multiplier)
+		Services.events().challenge_changed.emit(fee, multiplier)
 		return true
-	var minimum := int(BalanceData.get_data()["bets"][0]["stake"])
+	var minimum := int(BalanceData.get_data()["challenges"][0]["fee"])
 	if gold < minimum:
-		stake = 0
+		fee = 0
 		multiplier = 1
-		Services.events().bet_changed.emit(stake, multiplier)
+		Services.events().challenge_changed.emit(fee, multiplier)
 		return true
-	for bet in BalanceData.get_data()["bets"]:
-		if int(bet["stake"]) == requested_stake and gold >= requested_stake:
-			stake = requested_stake
-			multiplier = int(bet["multiplier"])
-			gold -= stake
+	for challenge in BalanceData.get_data()["challenges"]:
+		if int(challenge["fee"]) == requested_fee and gold >= requested_fee:
+			fee = requested_fee
+			multiplier = int(challenge["multiplier"])
+			gold -= fee
 			Services.events().gold_changed.emit(gold)
-			Services.events().bet_changed.emit(stake, multiplier)
+			Services.events().challenge_changed.emit(fee, multiplier)
 			return true
 	return false
 
@@ -129,8 +129,8 @@ func add_gold(amount: int) -> void:
 	gold = maxi(0, gold + amount)
 	Services.events().gold_changed.emit(gold)
 
-func max_spins_per_wave() -> int:
-	return int(BalanceData.get_data()["run"]["spins_per_wave"]) + extra_spins
+func max_musters_per_wave() -> int:
+	return int(BalanceData.get_data()["run"]["musters_per_wave"]) + extra_musters
 
 func max_spell_hand() -> int:
 	var base := int(BalanceData.get_data()["spell_shop"]["hand_size"])
@@ -139,16 +139,16 @@ func max_spell_hand() -> int:
 func spawn_level_for(unit_id: String) -> int:
 	return maxi(1, int(class_levels.get(unit_id, 1)))
 
-func max_rerolls() -> int:
-	return 1 + meta_rerolls
+func max_redraws() -> int:
+	return 1 + meta_redraws
 
-func can_reroll() -> bool:
-	return rerolls_left > 0
+func can_redraw() -> bool:
+	return redraws_left > 0
 
-func consume_reroll() -> bool:
-	if rerolls_left <= 0:
+func consume_redraw() -> bool:
+	if redraws_left <= 0:
 		return false
-	rerolls_left -= 1
+	redraws_left -= 1
 	return true
 
 func item_stat_multiplier() -> float:
@@ -170,30 +170,30 @@ func wave_reward(wave: int) -> int:
 	return roundi(float(BalanceData.wave_reward(wave)) * (1.0 + meta_wave_reward))
 
 func enemy_power() -> float:
-	for bet in BalanceData.get_data()["bets"]:
-		if int(bet["stake"]) == stake:
-			return float(bet.get("enemy_power", 1.0))
+	for challenge in BalanceData.get_data()["challenges"]:
+		if int(challenge["fee"]) == fee:
+			return float(challenge.get("enemy_power", 1.0))
 	return 1.0
 
-func next_spin_cost() -> int:
-	var costs: Array = BalanceData.get_data()["run"]["spin_costs"]
-	var index := max_spins_per_wave() - spins_left
+func next_muster_cost() -> int:
+	var costs: Array = BalanceData.get_data()["run"]["muster_costs"]
+	var index := max_musters_per_wave() - musters_left
 	return int(costs[index]) if index >= 0 and index < costs.size() else 0
 
-func pay_spin() -> bool:
-	var cost := next_spin_cost()
+func pay_muster() -> bool:
+	var cost := next_muster_cost()
 	if gold < cost:
 		return false
 	add_gold(-cost)
 	return true
 
 func reset_wave() -> void:
-	stake = 0
+	fee = 0
 	multiplier = 1
-	spins_left = max_spins_per_wave()
+	musters_left = max_musters_per_wave()
 	damage_bonus = 0.0
-	rerolls_left = max_rerolls()
-	Services.events().bet_changed.emit(stake, multiplier)
+	redraws_left = max_redraws()
+	Services.events().challenge_changed.emit(fee, multiplier)
 
 func campaign_elapsed_seconds() -> float:
 	if campaign_duration > 0.0:
@@ -210,7 +210,7 @@ func record_wave(result: BattleResult, reward_delta: int) -> void:
 		"wave": wave,
 		"victory": result.victory,
 		"duration": result.duration,
-		"stake": stake,
+		"fee": fee,
 		"multiplier": multiplier,
 		"gold_after": gold,
 		"reward_delta": reward_delta,
@@ -224,16 +224,16 @@ func record_wave(result: BattleResult, reward_delta: int) -> void:
 func should_end_run(victory: bool, _surviving_allies: int) -> bool:
 	return not victory
 
-func campaign_bank_amount() -> int:
+func campaign_treasury_amount() -> int:
 	if won:
 		return maxi(0, gold)
-	return defeat_bank_amount()
+	return defeat_treasury_amount()
 
-func defeat_bank_amount() -> int:
+func defeat_treasury_amount() -> int:
 	var campaign: Dictionary = BalanceData.get_data().get("campaign", {})
-	var ratio := float(campaign.get("defeat_bank_ratio", 0.2)) + extra_defeat_bank_ratio
-	var per_wave := int(campaign.get("defeat_bank_per_wave", 10))
-	var cap := int(campaign.get("defeat_bank_cap", 300))
+	var ratio := float(campaign.get("defeat_treasury_ratio", 0.2)) + extra_defeat_treasury_ratio
+	var per_wave := int(campaign.get("defeat_treasury_per_wave", 10))
+	var cap := int(campaign.get("defeat_treasury_cap", 300))
 	var cleared := maxi(0, wave - 1)
 	return mini(cap, floori(float(gold) * ratio) + per_wave * cleared)
 
@@ -276,11 +276,11 @@ func retry_wave() -> bool:
 	finished = false
 	won = false
 	final_army = []
-	campaign_banked = false
-	bank_earned = 0
+	campaign_deposited = false
+	treasury_earned = 0
 	reset_wave()
 	Services.events().gold_changed.emit(gold)
-	Services.events().reel_changed.emit()
+	Services.events().ribbon_changed.emit()
 	Services.events().spells_changed.emit()
 	return true
 
@@ -306,12 +306,12 @@ func normalize_army() -> void:
 func apply_meta(meta: Dictionary) -> void:
 	normalize_army()
 	var upgrades: Dictionary = meta.get("upgrades", {})
-	extra_spins = int(upgrades.get("extra_spin", 0))
+	extra_musters = int(upgrades.get("extra_muster", 0))
 	extra_spell_slots = int(upgrades.get("spell_slots", 0)) * int(BalanceData.meta_upgrade("spell_slots").get("effect_per_level", 1))
 	meta_item_stats = float(upgrades.get("forge", 0)) * float(BalanceData.meta_upgrade("forge").get("effect_per_level", 0.08))
 	meta_gold_line = float(upgrades.get("jeweler", 0)) * float(BalanceData.meta_upgrade("jeweler").get("effect_per_level", 0.25))
 	meta_experience = float(upgrades.get("mentor", 0)) * float(BalanceData.meta_upgrade("mentor").get("effect_per_level", 0.25))
-	extra_defeat_bank_ratio = float(upgrades.get("insurance", 0)) * float(BalanceData.meta_upgrade("insurance").get("effect_per_level", 0.1))
+	extra_defeat_treasury_ratio = float(upgrades.get("insurance", 0)) * float(BalanceData.meta_upgrade("insurance").get("effect_per_level", 0.1))
 	retries_left = int(upgrades.get("second_chance", 0))
 	rarity_floor_level = int(upgrades.get("guarantee", 0))
 	meta_revive = int(upgrades.get("hospital", 0))
@@ -321,7 +321,7 @@ func apply_meta(meta: Dictionary) -> void:
 	meta_sale = float(upgrades.get("appraiser", 0)) * float(BalanceData.meta_upgrade("appraiser").get("effect_per_level", 0.2))
 	meta_wave_reward = float(upgrades.get("generous", 0)) * float(BalanceData.meta_upgrade("generous").get("effect_per_level", 0.1))
 	reliquary_level = int(upgrades.get("reliquary", 0))
-	meta_rerolls = int(upgrades.get("reroll", 0)) * int(BalanceData.meta_upgrade("reroll").get("effect_per_level", 1))
+	meta_redraws = int(upgrades.get("column_redraw", 0)) * int(BalanceData.meta_upgrade("column_redraw").get("effect_per_level", 1))
 	class_levels = {}
 	for unit_id in ["guardian", "archer", "healer", "lancer"]:
 		var class_upgrade := int(upgrades.get("barracks_%s" % unit_id, 0))
@@ -334,8 +334,8 @@ func apply_meta(meta: Dictionary) -> void:
 		var relic := LootSystem.new().create_starting_relic()
 		if not relic.is_empty():
 			backpack.append(relic)
-	spins_left = max_spins_per_wave()
-	rerolls_left = max_rerolls()
+	musters_left = max_musters_per_wave()
+	redraws_left = max_redraws()
 
 func _set_roster_levels() -> void:
 	for index in range(army_roster.size()):
@@ -359,16 +359,16 @@ func serialize() -> Dictionary:
 		"seed": seed,
 		"gold": gold,
 		"wave": wave,
-		"reel": reel.duplicate(),
-		"stake": stake,
+		"ribbon": ribbon.duplicate(),
+		"fee": fee,
 		"multiplier": multiplier,
-		"spins_left": spins_left,
-		"extra_spins": extra_spins,
+		"musters_left": musters_left,
+		"extra_musters": extra_musters,
 		"extra_spell_slots": extra_spell_slots,
 		"meta_item_stats": meta_item_stats,
 		"meta_gold_line": meta_gold_line,
 		"meta_experience": meta_experience,
-		"extra_defeat_bank_ratio": extra_defeat_bank_ratio,
+		"extra_defeat_treasury_ratio": extra_defeat_treasury_ratio,
 		"retries_left": retries_left,
 		"rarity_floor_level": rarity_floor_level,
 		"meta_revive": meta_revive,
@@ -378,8 +378,8 @@ func serialize() -> Dictionary:
 		"meta_wave_reward": meta_wave_reward,
 		"reliquary_level": reliquary_level,
 		"class_levels": class_levels.duplicate(true),
-		"meta_rerolls": meta_rerolls,
-		"rerolls_left": rerolls_left,
+		"meta_redraws": meta_redraws,
+		"redraws_left": redraws_left,
 		"damage_bonus": damage_bonus,
 		"removals": removals,
 		"history": history.duplicate(true),
@@ -398,6 +398,6 @@ func serialize() -> Dictionary:
 		"spell_hand": spell_hand.duplicate(true),
 		"next_spell_uid": next_spell_uid,
 		"relics_dropped": relics_dropped.duplicate(),
-		"campaign_banked": campaign_banked,
-		"bank_earned": bank_earned
+		"campaign_deposited": campaign_deposited,
+		"treasury_earned": treasury_earned
 	}

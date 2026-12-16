@@ -924,7 +924,7 @@ func _check_end() -> void:
 	elif _alive(allies).is_empty():
 		finished = true
 		victory = false
-		reason = "Армия уничтожена, спинов не осталось"
+		reason = "Армия уничтожена, призывы закончились"
 		_log("defeat", reason)
 
 func _log(kind: String, text: String, source_uid: int = 0, target_uid: int = 0) -> void:

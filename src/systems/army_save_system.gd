@@ -2,8 +2,11 @@ class_name ArmySaveSystem
 extends RefCounted
 
 const SAVE_VERSION := 5
+const DEFAULT_SAVE_PATH := "user://campaign_meta.json"
+const LEGACY_SAVE_PATH := "user://meta_army.json"
+const LEGACY_SAVE_FILE := "meta_army.json"
 
-var save_path: String = "user://meta_army.json"
+var save_path: String = DEFAULT_SAVE_PATH
 
 func reset_progress() -> void:
 	var data := _read_data()
@@ -16,12 +19,12 @@ func reset_progress() -> void:
 
 func reset_meta() -> bool:
 	var data := _read_data()
-	data["bank"] = 0
+	data["treasury"] = 0
 	data["upgrades"] = {}
 	data["campaigns"] = 0
 	data["wins"] = 0
 	data["best_wave"] = 0
-	data["total_banked"] = 0
+	data["total_deposited"] = 0
 	data["run_number"] = 1
 	data["army"] = []
 	data["backpack"] = []
@@ -107,16 +110,16 @@ func load_meta() -> Dictionary:
 		var level := clampi(int(stored.get(upgrade_id, 0)), 0, int(definition.get("max_level", 0)))
 		upgrades[upgrade_id] = level
 	return {
-		"bank": maxi(0, int(data.get("bank", 0))),
+		"treasury": maxi(0, int(data.get("treasury", 0))),
 		"upgrades": upgrades,
 		"campaigns": maxi(0, int(data.get("campaigns", 0))),
 		"wins": maxi(0, int(data.get("wins", 0))),
 		"best_wave": maxi(0, int(data.get("best_wave", 0))),
-		"total_banked": maxi(0, int(data.get("total_banked", 0)))
+		"total_deposited": maxi(0, int(data.get("total_deposited", 0)))
 	}
 
-func load_bank() -> int:
-	return int(load_meta()["bank"])
+func load_treasury() -> int:
+	return int(load_meta()["treasury"])
 
 func load_upgrades() -> Dictionary:
 	return load_meta()["upgrades"]
@@ -142,10 +145,10 @@ func buy_upgrade(upgrade_id: String) -> Dictionary:
 	if cost < 0:
 		return {"success": false, "message": "Не задана стоимость следующего уровня"}
 	var data := _read_data()
-	var bank := maxi(0, int(data.get("bank", 0)))
-	if bank < cost:
-		return {"success": false, "message": "В банке недостаточно золота: нужно %d" % cost}
-	data["bank"] = bank - cost
+	var treasury := maxi(0, int(data.get("treasury", 0)))
+	if treasury < cost:
+		return {"success": false, "message": "В казне недостаточно золота: нужно %d" % cost}
+	data["treasury"] = treasury - cost
 	var upgrades: Dictionary = data.get("upgrades", {})
 	upgrades[upgrade_id] = level + 1
 	data["upgrades"] = upgrades
@@ -157,28 +160,65 @@ func buy_upgrade(upgrade_id: String) -> Dictionary:
 		"cost": cost
 	}
 
-func bank_campaign(amount: int, won: bool, wave: int) -> Dictionary:
+func deposit_to_treasury(amount: int, won: bool, wave: int) -> Dictionary:
 	var data := _read_data()
 	var gain := maxi(0, amount)
-	data["bank"] = maxi(0, int(data.get("bank", 0)) + gain)
-	data["total_banked"] = maxi(0, int(data.get("total_banked", 0)) + gain)
+	data["treasury"] = maxi(0, int(data.get("treasury", 0)) + gain)
+	data["total_deposited"] = maxi(0, int(data.get("total_deposited", 0)) + gain)
 	data["campaigns"] = maxi(0, int(data.get("campaigns", 0)) + 1)
 	data["wins"] = maxi(0, int(data.get("wins", 0)) + (1 if won else 0))
 	data["best_wave"] = maxi(int(data.get("best_wave", 0)), maxi(0, wave))
 	_write_data(data)
 	return {
-		"bank": int(data["bank"]),
-		"total_banked": int(data["total_banked"]),
+		"treasury": int(data["treasury"]),
+		"total_deposited": int(data["total_deposited"]),
 		"campaigns": int(data["campaigns"]),
 		"wins": int(data["wins"]),
 		"best_wave": int(data["best_wave"])
 	}
 
 func _read_data() -> Dictionary:
-	if not FileAccess.file_exists(save_path):
+	var path := save_path
+	var migrate := false
+	if not FileAccess.file_exists(path) and save_path == DEFAULT_SAVE_PATH:
+		if FileAccess.file_exists(LEGACY_SAVE_PATH):
+			path = LEGACY_SAVE_PATH
+			migrate = true
+		else:
+			var user_data_parent := OS.get_user_data_dir().get_base_dir()
+			if DirAccess.dir_exists_absolute(user_data_parent):
+				for dir_name in DirAccess.get_directories_at(user_data_parent):
+					var legacy_abs := user_data_parent.path_join(dir_name).path_join(LEGACY_SAVE_FILE)
+					if FileAccess.file_exists(legacy_abs):
+						path = legacy_abs
+						migrate = true
+						break
+	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
-	return parsed if parsed is Dictionary else {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return {}
+	var data: Dictionary = parsed
+	if migrate:
+		_migrate_legacy_data(data)
+	return data
+
+func _migrate_legacy_data(data: Dictionary) -> void:
+	if data.has("bank") and not data.has("treasury"):
+		data["treasury"] = data["bank"]
+	data.erase("bank")
+	if data.has("total_banked") and not data.has("total_deposited"):
+		data["total_deposited"] = data["total_banked"]
+	data.erase("total_banked")
+	var upgrades: Variant = data.get("upgrades", {})
+	if upgrades is Dictionary:
+		for legacy_id in ["extra_spin", "reroll"]:
+			if upgrades.has(legacy_id):
+				var new_id: String = "extra_muster" if legacy_id == "extra_spin" else "column_redraw"
+				if not upgrades.has(new_id):
+					upgrades[new_id] = upgrades[legacy_id]
+				upgrades.erase(legacy_id)
+		data["upgrades"] = upgrades
 
 func _write_data(data: Dictionary) -> bool:
 	data["version"] = SAVE_VERSION

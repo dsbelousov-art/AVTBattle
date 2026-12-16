@@ -41,17 +41,17 @@ func start_new_run(requested_seed: int = 0) -> void:
 
 func reset_meta() -> bool:
 	var success := meta_save.reset_meta()
-	RunState.campaign_banked = false
-	RunState.bank_earned = 0
+	RunState.campaign_deposited = false
+	RunState.treasury_earned = 0
 	return success
 
 func finish_campaign() -> void:
 	RunState.freeze_campaign_clock()
-	if not RunState.campaign_banked:
-		var banked := RunState.campaign_bank_amount()
-		RunState.bank_earned = banked
-		RunState.campaign_banked = true
-		meta_save.bank_campaign(banked, RunState.won, RunState.wave)
+	if not RunState.campaign_deposited:
+		var deposited := RunState.campaign_treasury_amount()
+		RunState.treasury_earned = deposited
+		RunState.campaign_deposited = true
+		meta_save.deposit_to_treasury(deposited, RunState.won, RunState.wave)
 		RunState.gold = 0
 		Services.events().gold_changed.emit(0)
 		RunState.army_roster = []

@@ -1,7 +1,7 @@
 extends Control
 
 var _status: Label
-var _starting_reel_editor: StartingReelEditor
+var _starting_ribbon_editor: StartingRibbonEditor
 var _unit_editor: UnitEditor
 var _backpack_confirm: ConfirmationDialog
 
@@ -36,7 +36,7 @@ func _build_ui() -> void:
 	page.add_child(tabs)
 	_build_battle_tab(_make_tab(tabs, "Бой"))
 	_build_economy_tab(_make_tab(tabs, "Экономика"))
-	_build_starting_reel_tab(_make_tab(tabs, "Начальный барабан"))
+	_build_starting_ribbon_tab(_make_tab(tabs, "Стартовая лента"))
 	_build_runs_tab(_make_tab(tabs, "Забеги"))
 	_build_progression_tab(_make_tab(tabs, "Прогрессия"))
 	var buttons := HBoxContainer.new()
@@ -54,10 +54,10 @@ func _build_ui() -> void:
 	save.custom_minimum_size.x = 220
 	save.pressed.connect(_save)
 	buttons.add_child(save)
-	var bank := UITheme.button("БАНК КАЗИНО", UITheme.GOLD)
-	bank.custom_minimum_size.x = 170
-	bank.pressed.connect(func() -> void: GameState.show_meta())
-	buttons.add_child(bank)
+	var treasury := UITheme.button("КАЗНА ОТРЯДА", UITheme.GOLD)
+	treasury.custom_minimum_size.x = 170
+	treasury.pressed.connect(func() -> void: GameState.show_meta())
+	buttons.add_child(treasury)
 	_status = UITheme.label("Изменения применяются автоматически", 13, UITheme.MUTED)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -100,44 +100,44 @@ func _build_battle_tab(parent: VBoxContainer) -> void:
 	parent.add_child(units_hint)
 
 func _build_economy_tab(parent: VBoxContainer) -> void:
-	_add_heading(parent, "КРУТКИ И ЗОЛОТО")
-	var spins := _make_grid(parent)
-	_add_number(spins, "Стартовое золото", ["run", "starting_gold"], 0.0, 1000000.0, 1.0)
-	var costs: Array = BalanceData.read_value(["run", "spin_costs"])
+	_add_heading(parent, "ПРИЗЫВЫ И ЗОЛОТО")
+	var musters := _make_grid(parent)
+	_add_number(musters, "Стартовое золото", ["run", "starting_gold"], 0.0, 1000000.0, 1.0)
+	var costs: Array = BalanceData.read_value(["run", "muster_costs"])
 	for index in range(costs.size()):
-		_add_number(spins, "Стоимость спина %d" % (index + 1), ["run", "spin_costs", index], 0.0, 1000000.0, 1.0)
-	_add_number(spins, "Множитель всех наград", ["run", "reward_multiplier"], 0.0, 20.0, 0.1)
-	_add_number(spins, "Награда без ставки", ["run", "free_reward_multiplier"], 0.0, 5.0, 0.05)
-	_add_number(spins, "Золото за линию", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
-	_add_number(spins, "Заряд урона за линию", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
+		_add_number(musters, "Стоимость призыва %d" % (index + 1), ["run", "muster_costs", index], 0.0, 1000000.0, 1.0)
+	_add_number(musters, "Множитель всех наград", ["run", "reward_multiplier"], 0.0, 20.0, 0.1)
+	_add_number(musters, "Награда без вызова", ["run", "free_reward_multiplier"], 0.0, 5.0, 0.05)
+	_add_number(musters, "Золото за линию", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
+	_add_number(musters, "Заряд урона за линию", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
 	_add_heading(parent, "ЛУТ")
 	var loot := _make_grid(parent)
 	_add_number(loot, "Вероятность лута с обычного врага (0–1)", ["loot", "regular_drop_chance"], 0.0, 1.0, 0.01)
 	_add_number(loot, "Вероятность дополнительного лута босса (0–1)", ["loot", "boss_extra_chance"], 0.0, 1.0, 0.01)
 	_add_number(loot, "Дополнительных бросков лута босса", ["loot", "boss_extra_rolls"], 0.0, 10.0, 1.0)
-	_add_heading(parent, "ЗАПОЛНЕНИЕ БАРАБАНА И МАГАЗИН")
+	_add_heading(parent, "ЗАПОЛНЕНИЕ ЛЕНТЫ И МАГАЗИН")
 	var shop := _make_grid(parent)
 	for symbol_id in BalanceData.read_value(["shop", "symbol_prices"]):
 		var symbol_name: String = BalanceData.read_value(["symbols", symbol_id, "name"])
 		_add_number(shop, symbol_name, ["shop", "symbol_prices", symbol_id], 0.0, 100000.0, 1.0)
 	_add_number(shop, "Базовая стоимость удаления", ["shop", "remove_base"], 0.0, 100000.0, 1.0)
 	_add_number(shop, "Рост стоимости удаления", ["shop", "remove_step"], 0.0, 100000.0, 1.0)
-	_add_number(shop, "Обновление предложений", ["shop", "reroll"], 0.0, 100000.0, 1.0)
-	_add_heading(parent, "СТАВКИ")
-	var bets := _make_grid(parent)
-	for index in range(BalanceData.read_value(["bets"]).size()):
-		_add_number(bets, "Ставка %d: залог" % (index + 1), ["bets", index, "stake"], 0.0, 1000000.0, 1.0)
-		_add_number(bets, "Ставка %d: множитель" % (index + 1), ["bets", index, "multiplier"], 1.0, 100.0, 1.0)
-		_add_number(bets, "Ставка %d: сила врагов" % (index + 1), ["bets", index, "enemy_power"], 1.0, 3.0, 0.01)
+	_add_number(shop, "Обновление предложений", ["shop", "refresh_cost"], 0.0, 100000.0, 1.0)
+	_add_heading(parent, "ВЫЗОВЫ")
+	var challenges := _make_grid(parent)
+	for index in range(BalanceData.read_value(["challenges"]).size()):
+		_add_number(challenges, "Вызов %d: взнос" % (index + 1), ["challenges", index, "fee"], 0.0, 1000000.0, 1.0)
+		_add_number(challenges, "Вызов %d: множитель" % (index + 1), ["challenges", index, "multiplier"], 1.0, 100.0, 1.0)
+		_add_number(challenges, "Вызов %d: сила врагов" % (index + 1), ["challenges", index, "enemy_power"], 1.0, 3.0, 0.01)
 	_add_heading(parent, "БАЗОВЫЕ НАГРАДЫ ЗА ВОЛНЫ")
 	var rewards := _make_grid(parent)
 	for index in range(BalanceData.read_value(["waves"]).size()):
 		_add_number(rewards, "Волна %d" % (index + 1), ["waves", index, "reward"], 0.0, 1000000.0, 1.0)
 
-func _build_starting_reel_tab(parent: VBoxContainer) -> void:
-	_starting_reel_editor = StartingReelEditor.new()
-	_starting_reel_editor.changed.connect(func(message: String) -> void: _status.text = message)
-	parent.add_child(_starting_reel_editor)
+func _build_starting_ribbon_tab(parent: VBoxContainer) -> void:
+	_starting_ribbon_editor = StartingRibbonEditor.new()
+	_starting_ribbon_editor.changed.connect(func(message: String) -> void: _status.text = message)
+	parent.add_child(_starting_ribbon_editor)
 
 func _build_runs_tab(parent: VBoxContainer) -> void:
 	_add_heading(parent, "СТРУКТУРА КАМПАНИИ")
@@ -153,9 +153,9 @@ func _build_runs_tab(parent: VBoxContainer) -> void:
 	parent.add_child(campaign_hint)
 	_add_heading(parent, "ПАРАМЕТРЫ КАМПАНИИ")
 	var run := _make_grid(parent)
-	_add_number(run, "Спинов на волну", ["run", "spins_per_wave"], 1.0, 3.0, 1.0)
-	_add_number(run, "Минимальный размер ленты", ["run", "min_reel_size"], 1.0, 50.0, 1.0)
-	_add_number(run, "Максимальный размер ленты", ["run", "max_reel_size"], 6.0, 100.0, 1.0)
+	_add_number(run, "Призывов на волну", ["run", "musters_per_wave"], 1.0, 3.0, 1.0)
+	_add_number(run, "Минимальный размер ленты", ["run", "min_ribbon_size"], 1.0, 50.0, 1.0)
+	_add_number(run, "Максимальный размер ленты", ["run", "max_ribbon_size"], 6.0, 100.0, 1.0)
 
 func _build_progression_tab(parent: VBoxContainer) -> void:
 	_add_heading(parent, "ОПЫТ И УРОВНИ")
@@ -202,7 +202,7 @@ func _open_unit_editor() -> void:
 	_unit_editor = UnitEditor.new()
 	_unit_editor.saved.connect(func() -> void:
 		_status.text = "Юниты сохранены в JSON и CSV"
-		_starting_reel_editor.reload()
+		_starting_ribbon_editor.reload()
 	)
 	_unit_editor.tree_exiting.connect(func() -> void: _unit_editor = null)
 	add_child(_unit_editor)

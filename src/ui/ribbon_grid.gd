@@ -1,18 +1,18 @@
 extends Control
 
-signal spin_finished
+signal muster_finished
 
 var _cells: Array = []
 var _icons: Array = []
 var _names: Array = []
 var _grid: GridContainer
 var _strip: Array = []
-var _result: SpinResult
-var _spinning: bool = false
+var _result: MusterResult
+var _mustering: bool = false
 var _elapsed: float = 0.0
 var _frame: int = 0
 var _frame_clock: float = 0.0
-var _reroll_column: int = -1
+var _redraw_column: int = -1
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(360, 324)
@@ -42,52 +42,52 @@ func _ready() -> void:
 		_cells.append(cell)
 		_icons.append(icon)
 		_names.append(name_label)
-	_strip = RunState.reel.duplicate()
+	_strip = RunState.ribbon.duplicate()
 	for index in range(9):
 		_set_cell(index, _strip[index % _strip.size()])
 
-func animate_spin(result: SpinResult, strip: Array) -> void:
+func animate_muster(result: MusterResult, strip: Array) -> void:
 	_result = result
 	_strip = strip.duplicate()
-	_reroll_column = -1
-	_spinning = true
+	_redraw_column = -1
+	_mustering = true
 	_elapsed = 0.0
 	_frame = 0
 	_frame_clock = 0.0
 	for cell in _cells:
 		cell.add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, UITheme.BORDER))
 
-func animate_column(result: SpinResult, column: int, strip: Array) -> void:
-	animate_spin(result, strip)
-	_reroll_column = column
+func animate_column(result: MusterResult, column: int, strip: Array) -> void:
+	animate_muster(result, strip)
+	_redraw_column = column
 
 func _process(delta: float) -> void:
-	if not _spinning:
+	if not _mustering:
 		return
 	_elapsed += delta
 	_frame_clock += delta
 	if _frame_clock >= 0.055:
 		_frame_clock = 0.0
 		_frame += 1
-	var duration := float(BalanceData.get_data()["timing"]["spin_seconds"])
-	var delay := float(BalanceData.get_data()["timing"]["spin_column_delay"])
+	var duration := float(BalanceData.get_data()["timing"]["muster_seconds"])
+	var delay := float(BalanceData.get_data()["timing"]["muster_column_delay"])
 	for index in range(9):
-		if _reroll_column >= 0 and index % 3 != _reroll_column:
+		if _redraw_column >= 0 and index % 3 != _redraw_column:
 			continue
-		var stop_time := duration if _reroll_column >= 0 else duration - float(2 - index % 3) * delay
+		var stop_time := duration if _redraw_column >= 0 else duration - float(2 - index % 3) * delay
 		if _elapsed < stop_time:
 			_set_cell(index, _strip[(_frame * 2 + index * 3 + _frame / 3) % _strip.size()])
 		elif not _result.grid.is_empty():
 			_set_cell(index, _result.grid[index])
 	if _elapsed >= duration:
-		_spinning = false
+		_mustering = false
 		for index in range(9):
 			_set_cell(index, _result.grid[index])
 		_highlight_wins()
-		spin_finished.emit()
+		muster_finished.emit()
 
 func _set_cell(index: int, symbol_id: String) -> void:
-	var symbol := ReelSymbol.new(symbol_id)
+	var symbol := RibbonSymbol.new(symbol_id)
 	_icons[index].text = symbol.short
 	_icons[index].add_theme_color_override("font_color", symbol.color)
 	_names[index].text = symbol.display_name

@@ -1,4 +1,4 @@
-class_name StartingReelEditor
+class_name StartingRibbonEditor
 extends VBoxContainer
 
 signal changed(message: String)
@@ -12,12 +12,12 @@ var _status: Label
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
-	_strip = BalanceData.get_data()["run"]["starting_reel"].duplicate()
+	_strip = BalanceData.get_data()["run"]["starting_ribbon"].duplicate()
 	_build()
 	refresh()
 
 func _build() -> void:
-	add_child(UITheme.label("НАЧАЛЬНЫЙ БАРАБАН", 18, UITheme.GOLD))
+	add_child(UITheme.label("СТАРТОВАЯ ЛЕНТА", 18, UITheme.GOLD))
 	var hint := UITheme.label("Нажмите на символ в ленте, чтобы удалить одну копию. Справа добавляются новые символы. Все ячейки имеют равный шанс.", 13, UITheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(hint)
@@ -70,7 +70,7 @@ func _rebuild_add_buttons() -> void:
 		_add_grid.remove_child(child)
 		child.queue_free()
 	for symbol_id in BalanceData.get_data()["symbols"]:
-		var symbol := ReelSymbol.new(str(symbol_id))
+		var symbol := RibbonSymbol.new(str(symbol_id))
 		var add := UITheme.button("+  %s  %s" % [symbol.short, symbol.display_name], symbol.color)
 		add.custom_minimum_size = Vector2(150, 42)
 		add.add_theme_font_size_override("font_size", 13)
@@ -81,20 +81,20 @@ func _rebuild_add_buttons() -> void:
 func reload() -> void:
 	if _grid == null:
 		return
-	_strip = BalanceData.get_data()["run"]["starting_reel"].duplicate()
+	_strip = BalanceData.get_data()["run"]["starting_ribbon"].duplicate()
 	_rebuild_add_buttons()
 	refresh()
 
 func refresh() -> void:
 	if _grid == null:
 		return
-	var minimum := int(BalanceData.get_data()["run"]["min_reel_size"])
-	var maximum := int(BalanceData.get_data()["run"]["max_reel_size"])
+	var minimum := int(BalanceData.get_data()["run"]["min_ribbon_size"])
+	var maximum := int(BalanceData.get_data()["run"]["max_ribbon_size"])
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
 	for index in range(_strip.size()):
-		var symbol := ReelSymbol.new(str(_strip[index]))
+		var symbol := RibbonSymbol.new(str(_strip[index]))
 		var item := UITheme.button("%s  %s  ×" % [symbol.short, symbol.display_name], symbol.color)
 		item.custom_minimum_size = Vector2(140, 46)
 		item.add_theme_font_size_override("font_size", 13)
@@ -114,32 +114,32 @@ func refresh() -> void:
 	_stats.text = "Шанс в ячейке:  " + "  •  ".join(parts)
 
 func _add_symbol(symbol_id: String) -> void:
-	if _strip.size() >= int(BalanceData.get_data()["run"]["max_reel_size"]):
+	if _strip.size() >= int(BalanceData.get_data()["run"]["max_ribbon_size"]):
 		return
 	_strip.append(symbol_id)
 	_apply("%s добавлен" % BalanceData.symbol_data(symbol_id)["name"])
 
 func _remove_symbol(index: int) -> void:
-	if _strip.size() <= int(BalanceData.get_data()["run"]["min_reel_size"]) or index < 0 or index >= _strip.size():
+	if _strip.size() <= int(BalanceData.get_data()["run"]["min_ribbon_size"]) or index < 0 or index >= _strip.size():
 		return
 	var symbol_id := str(_strip[index])
 	_strip.remove_at(index)
 	_apply("%s удалён" % BalanceData.symbol_data(symbol_id)["name"])
 
 func _reset() -> void:
-	_strip = BalanceData.get_data()["run"]["factory_starting_reel"].duplicate()
+	_strip = BalanceData.get_data()["run"]["factory_starting_ribbon"].duplicate()
 	_apply("Восстановлена базовая лента")
 
 func _apply(message: String) -> void:
-	BalanceData.write_value(["run", "starting_reel"], _strip.duplicate())
+	BalanceData.write_value(["run", "starting_ribbon"], _strip.duplicate())
 	_status.text = message + " — сохраните ленту"
 	refresh()
 	changed.emit(message)
 
 func _save() -> void:
-	BalanceData.write_value(["run", "starting_reel"], _strip.duplicate())
+	BalanceData.write_value(["run", "starting_ribbon"], _strip.duplicate())
 	if BalanceData.save_to_disk():
 		_status.text = "Стартовая лента сохранена"
-		changed.emit("Начальный барабан сохранён")
+		changed.emit("Стартовая лента сохранена")
 	else:
 		_status.text = "Не удалось сохранить data/balance.json"

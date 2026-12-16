@@ -17,7 +17,7 @@ const DIRECTIONS := [
 	},
 	{
 		"slug": "02_felt",
-		"name": "02  /  ИГОРНЫЙ СТОЛ",
+		"name": "02  /  ЗЕЛЁНЫЙ ЗАЛ",
 		"style": "felt",
 		"bg": "#071714", "panel": "#102923", "raised": "#193a31", "inset": "#091d19",
 		"border": "#715b3d", "text": "#f3eddc", "muted": "#a7b5a8", "accent": "#e2c47d",
@@ -182,7 +182,7 @@ class ConceptCanvas:
 	func _header() -> void:
 		panel(Rect2(18, 14, 1324, 72), color("panel"), color("border"), true)
 		icon("coin", Vector2(49, 49), color("accent"), 0.9)
-		text("КАЗИНО АРМИЙ", Vector2(78, 48), 25, color("accent"), display)
+		text("КУЗНИЦА ЛЕГЕНД", Vector2(78, 48), 25, color("accent"), display)
 		text(str(p["name"]), Vector2(79, 70), 11, color("muted"))
 		text("КАМПАНИЯ", Vector2(540, 40), 11, color("muted"))
 		text("ВОЛНА 5 / 15", Vector2(540, 65), 20, color("text"), display)
@@ -193,7 +193,7 @@ class ConceptCanvas:
 		button(Rect2(1212, 31, 106, 38), "ЗВУК  ВКЛ")
 
 	func _phases() -> void:
-		var labels := ["СТАВКА", "ПРИЗЫВ АРМИИ", "АВТОБОЙ", "РЕЗУЛЬТАТ"]
+		var labels := ["ВЫЗОВ", "ПРИЗЫВ АРМИИ", "АВТОБОЙ", "РЕЗУЛЬТАТ"]
 		var start := 28.0
 		var step := 320.0
 		for i in range(4):
@@ -217,10 +217,10 @@ class ConceptCanvas:
 			icon("coin" if kind == "gold" else "charge", cell.position + Vector2(52, 38), color("accent") if kind == "gold" else color("ally"), 1.25)
 		centered(label, Rect2(cell.position + Vector2(2, 72), Vector2(cell.size.x - 4, 26)), 13, color("accent") if highlighted else color("muted"))
 
-	func _reel() -> void:
+	func _ribbon() -> void:
 		panel(Rect2(18, 144, 386, 896), color("panel"), color("border"), true)
-		text("БАРАБАН-КОНСТРУКТОР", Vector2(38, 177), 18, color("accent"), display)
-		text("СПИНЫ  2 / 3", Vector2(282, 176), 12, color("muted"))
+		text("КОНСТРУКТОР ЛЕНТЫ", Vector2(38, 177), 18, color("accent"), display)
+		text("ПРИЗЫВЫ  2 / 3", Vector2(282, 176), 12, color("muted"))
 		draw_line(Vector2(38, 191), Vector2(384, 191), Color(color("accent"), 0.35), 1)
 		var kinds := ["guardian", "archer", "guardian", "healer", "guardian", "gold", "archer", "charge", "guardian"]
 		var names := ["Рыцарь", "Стрелок", "Рыцарь", "Знахарь", "Рыцарь", "Золото", "Стрелок", "Заряд", "Рыцарь"]
@@ -231,8 +231,8 @@ class ConceptCanvas:
 		text("ЛИНИЯ 5  •  РЫЦАРЬ  •  +1 БОЕЦ", Vector2(45, 570), 13, color("accent"))
 		for i in range(3):
 			button(Rect2(38 + i * 116, 590, 106, 40), "↻  %d" % (i + 1), false, i == 2)
-		text("ДОКРУТКА ОДНОЙ КОЛОНКИ", Vector2(73, 651), 11, color("muted"))
-		button(Rect2(38, 672, 346, 62), "КРУТИТЬ  •  10 ЗОЛОТА", true)
+		text("ПЕРЕБРОС ОДНОЙ КОЛОНКИ", Vector2(73, 651), 11, color("muted"))
+		button(Rect2(38, 672, 346, 62), "ПРИЗВАТЬ  •  10 ЗОЛОТА", true)
 		button(Rect2(38, 746, 346, 48), "В БОЙ ДОСРОЧНО")
 		centered("8 ЛИНИЙ  •  3 ГОРИЗОНТАЛИ  •  3 ВЕРТИКАЛИ", Rect2(38, 806, 346, 20), 10, color("muted"))
 		centered("+ 2 ДИАГОНАЛИ", Rect2(38, 826, 346, 20), 10, color("muted"))
@@ -242,7 +242,7 @@ class ConceptCanvas:
 		text("ЛЕНТА  11 / 18", Vector2(91, 913), 12, color("muted"))
 		text("×2", Vector2(318, 905), 25, color("accent"), display)
 		panel(Rect2(38, 946, 346, 72), Color(color("accent"), 0.09), color("accent_dark"))
-		text("СТАВКА ПРИНЯТА", Vector2(55, 973), 11, color("muted"))
+		text("ВЫЗОВ ПРИНЯТ", Vector2(55, 973), 11, color("muted"))
 		text("30 ЗОЛОТА  •  ×2", Vector2(55, 1000), 19, color("accent"), display)
 		text("ВРАГИ +20%", Vector2(254, 997), 11, color("enemy"))
 
@@ -303,11 +303,11 @@ class ConceptCanvas:
 			text(names[i], rect.position + Vector2(61, 24), 13, color("text"))
 			text(types[i], rect.position + Vector2(61, 44), 9, color("muted"))
 
-	func _bets() -> void:
+	func _challenges() -> void:
 		panel(Rect2(422, 800, 920, 148), color("panel"), color("border"))
-		text("ВЫБОР СТАВКИ", Vector2(442, 825), 12, color("muted"))
+		text("ВЫБОР ВЫЗОВА", Vector2(442, 825), 12, color("muted"))
 		var titles := ["0  •  50%", "10  •  ×1", "30  •  ×2", "60  •  ×3"]
-		var rewards := ["НАГРАДА 30", "ВЫИГРЫШ 60", "ВЫИГРЫШ 120", "ВЫИГРЫШ 180"]
+		var rewards := ["НАГРАДА 30", "НАГРАДА 60", "НАГРАДА 120", "НАГРАДА 180"]
 		var risks := ["БЕЗ УСИЛЕНИЯ", "БАЗОВЫЙ РИСК", "ВРАГИ +20%", "ВРАГИ +50%"]
 		for i in range(4):
 			var selected := i == 2
@@ -320,18 +320,18 @@ class ConceptCanvas:
 	func _footer() -> void:
 		panel(Rect2(422, 964, 920, 76), color("panel"), color("border"))
 		text("РАЗВЕДКА ЗАВЕРШЕНА  •  СОСТАВ ВРАГОВ ИЗВЕСТЕН", Vector2(442, 991), 12, color("muted"))
-		text("Ставка 30 золота принята. Доступны два спина и докрутка.", Vector2(442, 1018), 13, color("text"))
+		text("Вызов на 30 золота принят. Доступны два призыва и переброс колонки.", Vector2(442, 1018), 13, color("text"))
 		button(Rect2(1174, 981, 146, 42), "РЮКЗАК  •  3")
 
 	func _draw() -> void:
 		_background()
 		_header()
 		_phases()
-		_reel()
+		_ribbon()
 		_scout()
 		_battlefield()
 		_spells()
-		_bets()
+		_challenges()
 		_footer()
 
 

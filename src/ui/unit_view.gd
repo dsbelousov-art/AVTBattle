@@ -11,7 +11,7 @@ const UNIT_SPRITE_SIZES := {
 	"enemy_archer": Vector2(56, 56),
 	"armored": Vector2(56, 56),
 	"bruiser": Vector2(56, 56),
-	"dealer": Vector2(56, 56)
+	"necromancer": Vector2(56, 56)
 }
 
 var unit: UnitInstance

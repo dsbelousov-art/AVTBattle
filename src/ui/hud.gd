@@ -2,8 +2,8 @@ extends PanelContainer
 
 var _gold: Label
 var _wave: Label
-var _bet: Label
-var _reel: Label
+var _challenge: Label
+var _ribbon: Label
 var _status: Label
 var _sound: Button
 
@@ -13,7 +13,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	add_child(row)
-	var brand := UITheme.label("♠  КАЗИНО АРМИЙ", 23, UITheme.GOLD)
+	var brand := UITheme.label("♠  КУЗНИЦА ЛЕГЕНД", 23, UITheme.GOLD)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(brand)
 	_status = UITheme.label("ПОДГОТОВКА", 13, UITheme.MUTED)
@@ -28,14 +28,14 @@ func _ready() -> void:
 	row.add_child(_wave)
 	_gold = UITheme.label("", 19, UITheme.GOLD)
 	row.add_child(_gold)
-	_bet = UITheme.label("", 15, UITheme.MUTED)
-	row.add_child(_bet)
-	_reel = UITheme.label("", 15, UITheme.MUTED)
-	row.add_child(_reel)
+	_challenge = UITheme.label("", 15, UITheme.MUTED)
+	row.add_child(_challenge)
+	_ribbon = UITheme.label("", 15, UITheme.MUTED)
+	row.add_child(_ribbon)
 	EventBus.gold_changed.connect(func(_value: int) -> void: refresh())
 	EventBus.wave_changed.connect(func(_value: int) -> void: refresh())
-	EventBus.bet_changed.connect(func(_stake: int, _multiplier: int) -> void: refresh())
-	EventBus.reel_changed.connect(refresh)
+	EventBus.challenge_changed.connect(func(_fee: int, _multiplier: int) -> void: refresh())
+	EventBus.ribbon_changed.connect(refresh)
 	refresh()
 
 func refresh() -> void:
@@ -44,8 +44,8 @@ func refresh() -> void:
 	_gold.text = "●  %d" % RunState.gold
 	_wave.text = "КАМПАНИЯ  •  ВОЛНА %d / %d" % [RunState.wave, BalanceData.campaign_waves()]
 	var free_percent := int(float(BalanceData.get_data()["run"]["free_reward_multiplier"]) * 100.0)
-	_bet.text = "Без ставки  •  %d%% награды" % free_percent if RunState.stake == 0 else "Залог  %d  •  ×%d" % [RunState.stake, RunState.multiplier]
-	_reel.text = "Лента  %d / %d  •  Армия  %d" % [RunState.reel.size(), int(BalanceData.get_data()["run"]["max_reel_size"]), RunState.army_roster.size()]
+	_challenge.text = "Без вызова  •  %d%% награды" % free_percent if RunState.fee == 0 else "Взнос  %d  •  ×%d" % [RunState.fee, RunState.multiplier]
+	_ribbon.text = "Лента  %d / %d  •  Армия  %d" % [RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"]), RunState.army_roster.size()]
 
 func set_status(text: String, color: Color = UITheme.MUTED) -> void:
 	_status.text = text

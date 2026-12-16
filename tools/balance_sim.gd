@@ -19,10 +19,10 @@ var _self_check_ok: bool = false
 var _failures: Array = []
 var _section: String = "main"
 var _completed: Dictionary = {}
-var _reel := ReelSystem.new()
+var _ribbon := RibbonSystem.new()
 var _summons := SummonSystem.new()
 var _waves := WaveSystem.new()
-var _bets := BetSystem.new()
+var _challenges := ChallengeSystem.new()
 var _army_save := ArmySaveSystem.new()
 var _loot := LootSystem.new()
 var _inventory := InventorySystem.new()
@@ -129,7 +129,7 @@ func _simulate_strategy(strategy: String, meta: Dictionary = {}) -> Dictionary:
 	var reached_total: float = 0.0
 	var duration_total: float = 0.0
 	var win_duration_total: float = 0.0
-	var banked_total: float = 0.0
+	var deposited_total: float = 0.0
 	for campaign_index in range(1, _runs + 1):
 		var campaign := _simulate_campaign(strategy, campaign_index, meta)
 		if bool(campaign["won"]):
@@ -137,7 +137,7 @@ func _simulate_strategy(strategy: String, meta: Dictionary = {}) -> Dictionary:
 			win_duration_total += float(campaign["duration"])
 		reached_total += float(campaign["reached_wave"])
 		duration_total += float(campaign["duration"])
-		banked_total += float(campaign["banked_gold"])
+		deposited_total += float(campaign["deposited_gold"])
 		var reached_key := str(int(campaign["reached_wave"]))
 		distribution[reached_key] = int(distribution.get(reached_key, 0)) + 1
 		for entry in campaign["waves"]:
@@ -158,7 +158,7 @@ func _simulate_strategy(strategy: String, meta: Dictionary = {}) -> Dictionary:
 		"average_reached_wave": reached_total / _runs,
 		"average_estimated_minutes": duration_total / _runs / 60.0,
 		"average_win_minutes": win_duration_total / maxi(1, campaign_wins) / 60.0,
-		"average_banked_gold": banked_total / _runs,
+		"average_deposited_gold": deposited_total / _runs,
 		"reached_wave_distribution": distribution,
 		"waves": _format_wave_stats(wave_stats),
 		"final_army": RunState.army_roster,
@@ -188,22 +188,22 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 			"battle_seconds": 0.0, "units_lost": 0, "loot_total": 0,
 			"legendary_total": 0, "loot_gold_total": 0, "army_size": 0
 		}
-		_choose_stake(strategy)
+		_choose_fee(strategy)
 		if _late_army > 0 and wave >= _late_army_wave:
 			_inflate_army(_late_army)
 		var allies := _summons.create_allies(RunState.army_roster)
-		var spin_count: int = int(RunState.max_spins_per_wave())
-		for spin_index in range(spin_count):
-			if RunState.spins_left <= 0 or not RunState.pay_spin():
+		var muster_count: int = int(RunState.max_musters_per_wave())
+		for muster_index in range(muster_count):
+			if RunState.musters_left <= 0 or not RunState.pay_muster():
 				break
-			var spin := _reel.spin(RunState.reel)
-			var effects := _summons.resolve(spin)
+			var muster := _ribbon.muster(RunState.ribbon)
+			var effects := _summons.resolve(muster)
 			allies.append_array(_summons.create_allies(effects["units"], allies))
 			RunState.add_gold(int(effects["gold"]))
 			RunState.damage_bonus += float(effects["damage_bonus"])
-			RunState.spins_left -= 1
-			campaign_duration += float(BalanceData.get_data()["timing"]["spin_seconds"])
-		RunState.spins_left = 0
+			RunState.musters_left -= 1
+			campaign_duration += float(BalanceData.get_data()["timing"]["muster_seconds"])
+		RunState.musters_left = 0
 		if _army_cap > 0 and allies.size() > _army_cap:
 			allies.resize(_army_cap)
 		stats["army_size"] = allies.size()
@@ -232,7 +232,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 		stats["legendary_total"] = int(loot_report["drops"].filter(func(item: Dictionary) -> bool: return item["quality"] == "orange").size())
 		stats["loot_gold_total"] = int(gray_sale.get("total", 0))
 		var reward: int = RunState.wave_reward(wave)
-		var gold_delta := _bets.resolve(RunState.stake, RunState.multiplier, reward, result.victory)
+		var gold_delta := _challenges.resolve(RunState.fee, RunState.multiplier, reward, result.victory)
 		RunState.add_gold(gold_delta)
 		RunState.record_wave(result, gold_delta)
 		stats["gold_total"] = RunState.gold
@@ -253,7 +253,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 	return {
 		"won": campaign_won,
 		"reached_wave": reached_wave,
-		"banked_gold": RunState.gold if campaign_won else RunState.defeat_bank_amount(),
+		"deposited_gold": RunState.gold if campaign_won else RunState.defeat_treasury_amount(),
 		"duration": campaign_duration,
 		"waves": wave_stats,
 		"final_army": RunState.army_roster.duplicate(true),
@@ -263,13 +263,13 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 	}
 
 func _simulate_meta_progression(campaigns: int) -> Dictionary:
-	var bank: int = 0
+	var treasury: int = 0
 	var upgrades: Dictionary = {}
 	var history: Array = []
-	var priority := ["barracks_archer", "barracks_guardian", "barracks_healer", "extra_spin", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "barracks_lancer", "mentor", "reliquary", "second_chance", "reroll"]
+	var priority := ["barracks_archer", "barracks_guardian", "barracks_healer", "extra_muster", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "barracks_lancer", "mentor", "reliquary", "second_chance", "column_redraw"]
 	for index in range(campaigns):
 		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
-		bank += int(result["banked_gold"])
+		treasury += int(result["deposited_gold"])
 		var purchases: Array = []
 		var changed := true
 		while changed:
@@ -283,9 +283,9 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 				if level >= int(definition.get("max_level", 0)) or level >= costs.size():
 					continue
 				var cost := int(costs[level])
-				if bank < cost:
+				if treasury < cost:
 					continue
-				bank -= cost
+				treasury -= cost
 				upgrades[upgrade_id] = level + 1
 				purchases.append("%s %d" % [str(definition.get("name", upgrade_id)), level + 1])
 				changed = true
@@ -293,22 +293,22 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 			"campaign": index + 1,
 			"won": bool(result["won"]),
 			"reached_wave": int(result["reached_wave"]),
-			"banked": int(result["banked_gold"]),
+			"deposited": int(result["deposited_gold"]),
 			"purchases": purchases,
-			"bank_after": bank,
+			"treasury_after": treasury,
 			"upgrades": upgrades.duplicate(true)
 		})
-	return {"campaigns": campaigns, "history": history, "final_bank": bank, "upgrades": upgrades}
+	return {"campaigns": campaigns, "history": history, "final_treasury": treasury, "upgrades": upgrades}
 
 func _print_meta_summary(data: Dictionary) -> void:
 	print("\n=== МЕТА-ПРОГРЕССИЯ: %d кампаний подряд ===" % int(data["campaigns"]))
 	for entry in data["history"]:
-		print("Кампания %d: %s, волна %d, в банк %d, покупки: %s" % [
+		print("Кампания %d: %s, волна %d, в казну %d, покупки: %s" % [
 			int(entry["campaign"]), "победа" if entry["won"] else "поражение",
-			int(entry["reached_wave"]), int(entry["banked"]),
+			int(entry["reached_wave"]), int(entry["deposited"]),
 			", ".join(entry["purchases"]) if not entry["purchases"].is_empty() else "—"
 		])
-	print("Итог: банк %d • улучшения %s" % [int(data["final_bank"]), JSON.stringify(data["upgrades"])])
+	print("Итог: казна %d • улучшения %s" % [int(data["final_treasury"]), JSON.stringify(data["upgrades"])])
 	print("")
 
 func _inflate_army(target: int) -> void:
@@ -321,43 +321,43 @@ func _inflate_army(target: int) -> void:
 		var pick: Dictionary = source[Services.rng().index(source.size())].duplicate(true)
 		RunState.army_roster.append(pick)
 
-func _choose_stake(strategy: String) -> void:
+func _choose_fee(strategy: String) -> void:
 	var affordable: Array = []
-	for bet in BalanceData.get_data()["bets"]:
-		if RunState.gold >= int(bet["stake"]):
-			affordable.append(int(bet["stake"]))
+	for challenge in BalanceData.get_data()["challenges"]:
+		if RunState.gold >= int(challenge["fee"]):
+			affordable.append(int(challenge["fee"]))
 	if affordable.is_empty():
-		RunState.choose_bet(0)
+		RunState.choose_challenge(0)
 		return
 	match strategy:
 		"x1":
-			RunState.choose_bet(affordable[0])
+			RunState.choose_challenge(affordable[0])
 		"x3":
-			RunState.choose_bet(affordable.back())
+			RunState.choose_challenge(affordable.back())
 		"random":
-			RunState.choose_bet(RNG.pick(affordable))
+			RunState.choose_challenge(RNG.pick(affordable))
 		"human":
 			var desired := 10
 			if RunState.wave > 1:
 				desired = 60 if RunState.wave in [7, 8, 10] else 30
 			var chosen := 0
-			for bet in BalanceData.get_data()["bets"]:
-				var candidate := int(bet["stake"])
+			for challenge in BalanceData.get_data()["challenges"]:
+				var candidate := int(challenge["fee"])
 				if candidate <= desired and RunState.gold >= candidate:
 					chosen = maxi(chosen, candidate)
-			RunState.choose_bet(chosen)
+			RunState.choose_challenge(chosen)
 		"late3":
-			RunState.choose_bet(affordable.back() if RunState.wave >= 10 else affordable[0])
+			RunState.choose_challenge(affordable.back() if RunState.wave >= 10 else affordable[0])
 
 func _bot_shop() -> void:
 	var shop := ShopSystem.new()
-	while RunState.reel.size() > int(BalanceData.get_data()["run"]["min_reel_size"]):
-		var empty_index: int = RunState.reel.find("empty")
+	while RunState.ribbon.size() > int(BalanceData.get_data()["run"]["min_ribbon_size"]):
+		var empty_index: int = RunState.ribbon.find("empty")
 		if empty_index < 0 or RunState.gold < shop.removal_cost():
 			break
 		shop.remove_symbol(empty_index)
 	var safety: int = 0
-	while RunState.gold > 40 and RunState.reel.size() < int(BalanceData.get_data()["run"]["max_reel_size"]) and safety < 20:
+	while RunState.gold > 40 and RunState.ribbon.size() < int(BalanceData.get_data()["run"]["max_ribbon_size"]) and safety < 20:
 		safety += 1
 		var purchased: bool = false
 		for index in range(shop.offers.size()):
@@ -463,7 +463,7 @@ func _situational_bonus(item: ItemInstance, next_wave: int) -> float:
 		enemy_count += int(count)
 	var boss := BalanceData.is_boss_wave(wave)
 	var armored := enemies.has("armored") or enemies.has("colossus") or enemies.has("juggernaut")
-	var ranged := enemies.has("enemy_archer") or enemies.has("collector") or enemies.has("banker")
+	var ranged := enemies.has("enemy_archer") or enemies.has("collector") or enemies.has("dark_priest")
 	var runner := enemies.has("runner") or enemies.has("puppeteer")
 	match special:
 		"armor_breaker":
@@ -502,7 +502,7 @@ func _format_wave_stats(stats: Array) -> Array:
 
 func _print_summary(strategy: String, data: Dictionary) -> void:
 	print("\n=== %s ===" % strategy)
-	print("Побед в кампании: %.1f%% | средняя волна: %.2f | оценка длины: %.2f мин | победа: %.2f мин | в банк: %.1f" % [data["campaign_win_rate"] * 100, data["average_reached_wave"], data["average_estimated_minutes"], data["average_win_minutes"], data["average_banked_gold"]])
+	print("Побед в кампании: %.1f%% | средняя волна: %.2f | оценка длины: %.2f мин | победа: %.2f мин | в казну: %.1f" % [data["campaign_win_rate"] * 100, data["average_reached_wave"], data["average_estimated_minutes"], data["average_win_minutes"], data["average_deposited_gold"]])
 	print("Распределение: %s" % JSON.stringify(data["reached_wave_distribution"]))
 	for wave in data["waves"]:
 		if int(wave["attempts"]) > 0:
@@ -510,9 +510,9 @@ func _print_summary(strategy: String, data: Dictionary) -> void:
 	print("")
 
 func _self_check() -> void:
-	var initial_reel: Array = BalanceData.get_data()["run"]["starting_reel"]
-	_check(initial_reel.size() == 15 and initial_reel.count("gold") == 2 and initial_reel.count("charge") == 2)
-	_check(initial_reel.count("guardian") == 5 and initial_reel.count("archer") == 4 and initial_reel.count("healer") == 2)
+	var initial_ribbon: Array = BalanceData.get_data()["run"]["starting_ribbon"]
+	_check(initial_ribbon.size() == 15 and initial_ribbon.count("gold") == 2 and initial_ribbon.count("charge") == 2)
+	_check(initial_ribbon.count("guardian") == 5 and initial_ribbon.count("archer") == 4 and initial_ribbon.count("healer") == 2)
 	var expected_rewards := [24, 30, 36, 42, 60, 48, 54, 60, 66, 90, 72, 78, 84, 90, 150]
 	_check(BalanceData.campaign_waves() == expected_rewards.size())
 	for wave_index in range(expected_rewards.size()):
@@ -521,86 +521,86 @@ func _self_check() -> void:
 	RunState.start_run(12345)
 	_check(RunState.army_roster == ["guardian", "guardian", "archer", "healer"])
 	for index in range(100):
-		var result := _reel.spin(RunState.reel)
+		var result := _ribbon.muster(RunState.ribbon)
 		_check(result.grid.size() == 9)
-		_check(result.winning_lines == _reel.evaluate(result.grid))
+		_check(result.winning_lines == _ribbon.evaluate(result.grid))
 	var gold_grid := ["gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold"]
-	var gold_result := SpinResult.new(gold_grid, _reel.evaluate(gold_grid))
+	var gold_result := MusterResult.new(gold_grid, _ribbon.evaluate(gold_grid))
 	var gold_effects := _summons.resolve(gold_result)
 	_check(gold_result.winning_lines.size() == 8 and gold_effects["units"].size() == 8 and gold_effects["gold"] == 1600)
 	_check(gold_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Золотая линия призывает Латника")
 	var charge_grid := ["charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge"]
-	var charge_result := SpinResult.new(charge_grid, _reel.evaluate(charge_grid))
+	var charge_result := MusterResult.new(charge_grid, _ribbon.evaluate(charge_grid))
 	var charge_effects := _summons.resolve(charge_result)
 	_check(charge_effects["units"].size() == 8 and is_equal_approx(charge_effects["damage_bonus"], 2.0))
 	_check(charge_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Линия заряда призывает Латника")
 	var unit_grid := ["guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian"]
-	var unit_result := SpinResult.new(unit_grid, _reel.evaluate(unit_grid))
+	var unit_result := MusterResult.new(unit_grid, _ribbon.evaluate(unit_grid))
 	var unit_effects := _summons.resolve(unit_result)
 	_check(unit_result.winning_lines.size() == 8 and unit_effects["units"].size() == 16, "Линия юнитов призывает двоих")
 	_check(unit_effects["line_counts"].values().all(func(count: int) -> bool: return count == 2))
 	var diagonal := ["guardian", "empty", "archer", "empty", "guardian", "empty", "healer", "empty", "guardian"]
-	var diagonal_wins := _reel.evaluate(diagonal)
+	var diagonal_wins := _ribbon.evaluate(diagonal)
 	_check(diagonal_wins.size() == 1 and diagonal_wins[0]["line"] == 3)
 	var anti_diagonal := ["empty", "empty", "archer", "empty", "archer", "empty", "archer", "empty", "empty"]
-	var anti_wins := _reel.evaluate(anti_diagonal)
+	var anti_wins := _ribbon.evaluate(anti_diagonal)
 	_check(anti_wins.size() == 1 and anti_wins[0]["line"] == 4)
 	var vertical := ["guardian", "empty", "empty", "guardian", "empty", "empty", "guardian", "empty", "empty"]
-	var vertical_wins := _reel.evaluate(vertical)
+	var vertical_wins := _ribbon.evaluate(vertical)
 	_check(vertical_wins.size() == 1 and vertical_wins[0]["line"] == 5)
-	var column_result := _reel.spin_column(vertical, 1, RunState.reel)
+	var column_result := _ribbon.muster_column(vertical, 1, RunState.ribbon)
 	for cell_index in range(9):
 		if cell_index % 3 != 1:
 			_check(column_result.grid[cell_index] == vertical[cell_index])
 	var no_duplicate_effects := _summons.resolve(column_result, [])
 	_check(no_duplicate_effects["units"].is_empty() and no_duplicate_effects["gold"] == 0 and no_duplicate_effects["damage_bonus"] == 0.0)
-	_check(RunState.can_reroll() and RunState.consume_reroll() and not RunState.can_reroll(), "Докрутка тратится за волну")
+	_check(RunState.can_redraw() and RunState.consume_redraw() and not RunState.can_redraw(), "Переброс колонки тратится за волну")
 	RunState.reset_wave()
-	_check(RunState.can_reroll() and RunState.rerolls_left == RunState.max_rerolls(), "Докрутка восстанавливается на новой волне")
+	_check(RunState.can_redraw() and RunState.redraws_left == RunState.max_redraws(), "Переброс колонки восстанавливается на новой волне")
 	RunState.start_run(1)
-	var spin_costs: Array = BalanceData.get_data()["run"]["spin_costs"]
-	_check(RunState.max_spins_per_wave() == 2, "Базово 2 спина за волну")
-	_check(RunState.next_spin_cost() == int(spin_costs[0]) and RunState.pay_spin())
-	RunState.spins_left = 1
+	var muster_costs: Array = BalanceData.get_data()["run"]["muster_costs"]
+	_check(RunState.max_musters_per_wave() == 2, "Базово 2 призыва за волну")
+	_check(RunState.next_muster_cost() == int(muster_costs[0]) and RunState.pay_muster())
+	RunState.musters_left = 1
 	var gold_before: int = RunState.gold
-	_check(RunState.next_spin_cost() == int(spin_costs[1]) and RunState.pay_spin() and RunState.gold == gold_before - int(spin_costs[1]))
-	RunState.extra_spins = 1
-	RunState.spins_left = 1
-	RunState.gold = int(spin_costs[2]) - 1
-	_check(RunState.next_spin_cost() == int(spin_costs[2]) and not RunState.pay_spin() and RunState.gold == int(spin_costs[2]) - 1, "Третий спин с улучшением стоит spin_costs[2]")
-	RunState.extra_spins = 0
+	_check(RunState.next_muster_cost() == int(muster_costs[1]) and RunState.pay_muster() and RunState.gold == gold_before - int(muster_costs[1]))
+	RunState.extra_musters = 1
+	RunState.musters_left = 1
+	RunState.gold = int(muster_costs[2]) - 1
+	_check(RunState.next_muster_cost() == int(muster_costs[2]) and not RunState.pay_muster() and RunState.gold == int(muster_costs[2]) - 1, "Третий призыв с улучшением стоит muster_costs[2]")
+	RunState.extra_musters = 0
 	RunState.start_run(1)
-	_check(RunState.choose_bet(0) and RunState.stake == 0 and RunState.gold == 60)
-	_check(_bets.resolve(0, 1, 12, true) == 6 and _bets.resolve(0, 1, 12, false) == 0)
-	_check(RunState.choose_bet(10) and RunState.gold == 50)
-	_check(_bets.resolve(RunState.stake, RunState.multiplier, 12, true) == 22)
+	_check(RunState.choose_challenge(0) and RunState.fee == 0 and RunState.gold == 60)
+	_check(_challenges.resolve(0, 1, 12, true) == 6 and _challenges.resolve(0, 1, 12, false) == 0)
+	_check(RunState.choose_challenge(10) and RunState.gold == 50)
+	_check(_challenges.resolve(RunState.fee, RunState.multiplier, 12, true) == 22)
 	RunState.start_run(2)
-	_check(RunState.choose_bet(30) and RunState.gold == 30)
-	_check(_bets.resolve(RunState.stake, RunState.multiplier, 12, false) == 0 and RunState.gold == 30)
+	_check(RunState.choose_challenge(30) and RunState.gold == 30)
+	_check(_challenges.resolve(RunState.fee, RunState.multiplier, 12, false) == 0 and RunState.gold == 30)
 	RunState.start_run(3)
 	RunState.gold = 5
-	_check(RunState.choose_bet(60) and RunState.stake == 0 and RunState.multiplier == 1)
+	_check(RunState.choose_challenge(60) and RunState.fee == 0 and RunState.multiplier == 1)
 	_check(RunState.should_end_run(false, 3) and not RunState.should_end_run(true, 0))
 	RunState.start_run(4)
 	RunState.gold = 759
 	RunState.wave = 15
 	RunState.won = false
 	_check(RunState.max_spell_hand() == 3)
-	_check(RunState.campaign_bank_amount() == 291, "Поражение на 15-й: 20% золота + 10 за 14 волн")
+	_check(RunState.campaign_treasury_amount() == 291, "Поражение на 15-й: 20% золота + 10 за 14 волн")
 	RunState.gold = 5000
-	_check(RunState.campaign_bank_amount() == 300, "Банк за поражение ограничен капом")
+	_check(RunState.campaign_treasury_amount() == 300, "Казна за поражение ограничена капом")
 	RunState.gold = 60
 	RunState.wave = 5
-	_check(RunState.campaign_bank_amount() == 52, "Поражение на 5-й: 12 + 40")
+	_check(RunState.campaign_treasury_amount() == 52, "Поражение на 5-й: 12 + 40")
 	RunState.won = true
 	RunState.gold = 300
-	_check(RunState.campaign_bank_amount() == 300, "Победа зачисляет всё золото")
+	_check(RunState.campaign_treasury_amount() == 300, "Победа зачисляет всё золото")
 	RunState.won = false
-	RunState.extra_defeat_bank_ratio = 0.1
+	RunState.extra_defeat_treasury_ratio = 0.1
 	RunState.gold = 100
 	RunState.wave = 6
-	_check(RunState.campaign_bank_amount() == 80, "Страховка 1: 30% золота + 10 за волны")
-	RunState.extra_defeat_bank_ratio = 0.0
+	_check(RunState.campaign_treasury_amount() == 80, "Страховка 1: 30% золота + 10 за волны")
+	RunState.extra_defeat_treasury_ratio = 0.0
 	RunState.meta_gold_line = 0.5
 	var boosted_gold := _summons.resolve(gold_result)
 	_check(boosted_gold["gold"] == 2400, "Ювелир 2: золотая линия 200 → 300")
@@ -623,14 +623,14 @@ func _self_check() -> void:
 	_check(not RunState.can_retry_wave(), "Второй шанс тратится")
 	RunState.start_run(12345)
 	RunState.gold = 100
-	var low_bet: Dictionary = BalanceData.get_data()["bets"][0]
-	var mid_bet: Dictionary = BalanceData.get_data()["bets"][1]
-	var high_bet: Dictionary = BalanceData.get_data()["bets"][2]
-	_check(RunState.choose_bet(int(low_bet["stake"])) and is_equal_approx(RunState.enemy_power(), float(low_bet.get("enemy_power", 1.0))))
-	_check(RunState.choose_bet(int(mid_bet["stake"])) and is_equal_approx(RunState.enemy_power(), float(mid_bet.get("enemy_power", 1.0))))
-	_check(RunState.choose_bet(int(high_bet["stake"])) and is_equal_approx(RunState.enemy_power(), float(high_bet.get("enemy_power", 1.0))))
+	var low_challenge: Dictionary = BalanceData.get_data()["challenges"][0]
+	var mid_challenge: Dictionary = BalanceData.get_data()["challenges"][1]
+	var high_challenge: Dictionary = BalanceData.get_data()["challenges"][2]
+	_check(RunState.choose_challenge(int(low_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(low_challenge.get("enemy_power", 1.0))))
+	_check(RunState.choose_challenge(int(mid_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(mid_challenge.get("enemy_power", 1.0))))
+	_check(RunState.choose_challenge(int(high_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(high_challenge.get("enemy_power", 1.0))))
 	var normal_boss: UnitInstance = _waves.create_enemies(5, 1)[0]
-	var risky_boss: UnitInstance = _waves.create_enemies(5, 1, float(high_bet.get("enemy_power", 1.0)))[0]
+	var risky_boss: UnitInstance = _waves.create_enemies(5, 1, float(high_challenge.get("enemy_power", 1.0)))[0]
 	_check(risky_boss.data.max_hp > normal_boss.data.max_hp and risky_boss.data.damage > normal_boss.data.damage)
 	var first_allies := _summons.create_allies(["guardian", "archer"])
 	var second_allies := _summons.create_allies(["guardian", "archer"])
@@ -669,8 +669,8 @@ func _self_check() -> void:
 	_check(late_enemies.all(func(unit: UnitInstance) -> bool: return unit.level == _waves.enemy_level_for_wave(9)))
 	var boss_one: UnitInstance = scaled_enemies.filter(func(unit: UnitInstance) -> bool: return unit.data.is_boss)[0]
 	var boss_two: UnitInstance = _waves.create_enemies(10, 1).filter(func(unit: UnitInstance) -> bool: return unit.data.is_boss)[0]
-	var final_boss: UnitInstance = _waves.create_enemies(15, 1).filter(func(unit: UnitInstance) -> bool: return unit.data.id == "casino_king")[0]
-	_check(boss_one.data.id == "bruiser" and boss_two.data.id == "berserker" and final_boss.data.id == "casino_king")
+	var final_boss: UnitInstance = _waves.create_enemies(15, 1).filter(func(unit: UnitInstance) -> bool: return unit.data.id == "orc_king")[0]
+	_check(boss_one.data.id == "bruiser" and boss_two.data.id == "berserker" and final_boss.data.id == "orc_king")
 	_check(boss_one.level == _waves.enemy_level_for_wave(5) and boss_two.level == _waves.enemy_level_for_wave(10) and final_boss.level == _waves.enemy_level_for_wave(15))
 	var level_step := maxi(1, int(BalanceData.get_data()["campaign"]["enemy_level_step"]))
 	var late_bonus := int(BalanceData.get_data()["campaign"].get("late_level_bonus", 0))
@@ -704,10 +704,10 @@ func _self_check() -> void:
 	var default_reward := BalanceData.wave_reward(1)
 	BalanceData.write_value(["run", "reward_multiplier"], 2.0)
 	_check(BalanceData.wave_reward(1) == default_reward * 2)
-	BalanceData.write_value(["run", "spin_costs", 0], 7)
-	_check(int(BalanceData.read_value(["run", "spin_costs", 0])) == 7)
+	BalanceData.write_value(["run", "muster_costs", 0], 7)
+	_check(int(BalanceData.read_value(["run", "muster_costs", 0])) == 7)
 	BalanceData.reset_to_defaults()
-	_check(BalanceData.wave_reward(1) == default_reward and int(BalanceData.read_value(["run", "spin_costs", 0])) == 0)
+	_check(BalanceData.wave_reward(1) == default_reward and int(BalanceData.read_value(["run", "muster_costs", 0])) == 0)
 	_section = "editor"
 	_editor_self_check()
 	_section = "loot"
@@ -717,12 +717,12 @@ func _self_check() -> void:
 	_section = "screens"
 	var run_screen = load("res://src/ui/run_screen.gd").new()
 	RunState.start_run(1)
-	run_screen._phase = "bet"
+	run_screen._phase = "challenge"
 	_check(run_screen._can_edit_wave())
-	RunState.spins_left -= 1
+	RunState.musters_left -= 1
 	_check(not run_screen._can_edit_wave())
-	RunState.spins_left = RunState.max_spins_per_wave()
-	run_screen._pending_result = SpinResult.new(["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"], [])
+	RunState.musters_left = RunState.max_musters_per_wave()
+	run_screen._pending_result = MusterResult.new(["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"], [])
 	_check(not run_screen._can_edit_wave())
 	run_screen._pending_result = null
 	_check(is_equal_approx(run_screen._battle_time_scale(), 1.0))
@@ -734,12 +734,12 @@ func _self_check() -> void:
 	var balance_screen: Node = load("res://scenes/screens/balance_screen.tscn").instantiate()
 	root.add_child(balance_screen)
 	_check(balance_screen.get_child_count() > 0)
-	var reel_editor: StartingReelEditor = balance_screen._starting_reel_editor
-	var initial_reel_size := int(BalanceData.get_data()["run"]["starting_reel"].size())
-	reel_editor._add_symbol("gold")
-	_check(int(BalanceData.get_data()["run"]["starting_reel"].size()) == initial_reel_size + 1)
-	reel_editor._remove_symbol(initial_reel_size)
-	_check(int(BalanceData.get_data()["run"]["starting_reel"].size()) == initial_reel_size)
+	var ribbon_editor: StartingRibbonEditor = balance_screen._starting_ribbon_editor
+	var initial_ribbon_size := int(BalanceData.get_data()["run"]["starting_ribbon"].size())
+	ribbon_editor._add_symbol("gold")
+	_check(int(BalanceData.get_data()["run"]["starting_ribbon"].size()) == initial_ribbon_size + 1)
+	ribbon_editor._remove_symbol(initial_ribbon_size)
+	_check(int(BalanceData.get_data()["run"]["starting_ribbon"].size()) == initial_ribbon_size)
 	balance_screen.queue_free()
 	RunState.start_run(2)
 	var wave_screen = load("res://scenes/screens/run_screen.tscn").instantiate()
@@ -748,8 +748,8 @@ func _self_check() -> void:
 	wave_screen._ask_exit_to_menu()
 	_check(wave_screen._phase == "exit_prompt" and wave_screen._exit_confirm.visible)
 	wave_screen._cancel_exit_to_menu()
-	_check(wave_screen._phase == "bet")
-	wave_screen._on_bet_selected(0)
+	_check(wave_screen._phase == "challenge")
+	wave_screen._on_challenge_selected(0)
 	wave_screen._start_battle()
 	_check(wave_screen._battle_active)
 	wave_screen._ask_exit_to_menu()
@@ -761,9 +761,9 @@ func _self_check() -> void:
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
-	RunState.apply_meta({"upgrades": {"barracks_guardian": 2, "barracks_archer": 3, "barracks_healer": 2, "barracks_lancer": 1, "war_chest": 3, "extra_spin": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2, "reroll": 2}})
+	RunState.apply_meta({"upgrades": {"barracks_guardian": 2, "barracks_archer": 3, "barracks_healer": 2, "barracks_lancer": 1, "war_chest": 3, "extra_muster": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2, "column_redraw": 2}})
 	_check(RunState.gold == 60 + 60)
-	_check(RunState.extra_spins == 1 and RunState.max_spins_per_wave() == 3)
+	_check(RunState.extra_musters == 1 and RunState.max_musters_per_wave() == 3)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.spawn_level_for("guardian") == 3 and RunState.spawn_level_for("archer") == 4, "Казармы рыцарей и стрелков дают разные уровни")
 	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У знахарей и латников свои уровни")
@@ -772,11 +772,11 @@ func _self_check() -> void:
 		if int(entry.get("level", 1)) != RunState.spawn_level_for(str(entry["id"])):
 			roster_levels_ok = false
 	_check(roster_levels_ok, "Стартовый отряд получает уровень своей ветки")
-	_check(RunState.max_rerolls() == 3 and RunState.rerolls_left == 3, "Докрутка 2: 3 докрутки за волну")
+	_check(RunState.max_redraws() == 3 and RunState.redraws_left == 3, "Переброс колонки 2: 3 переброса за волну")
 	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
 	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с линий")
 	_check(is_equal_approx(RunState.meta_experience, 0.5), "Наставник 2: +50% опыта")
-	_check(is_equal_approx(RunState.extra_defeat_bank_ratio, 0.2), "Страховка 2: +20 п.п. к банку")
+	_check(is_equal_approx(RunState.extra_defeat_treasury_ratio, 0.2), "Страховка 2: +20 п.п. к казне")
 	_check(RunState.retries_left == 1, "Второй шанс даёт одну переигровку")
 	_check(RunState.rarity_floor_level == 2, "Гарантия 2 активна")
 	_check(_loot.apply_rarity_floor("gray", false) == "green", "Гарантия: серый дроп становится зелёным")
@@ -805,14 +805,14 @@ func _self_check() -> void:
 	meta_save.save_path = "user://meta_flow_test.json"
 	if FileAccess.file_exists(meta_save.save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(meta_save.save_path))
-	meta_save.bank_campaign(300, false, 10)
+	meta_save.deposit_to_treasury(300, false, 10)
 	RunState.start_run(4242)
 	RunState.wave = 15
 	RunState.won = true
 	RunState.finished = true
-	RunState.campaign_banked = true
-	RunState.bank_earned = 120
-	RunState.history = [{"wave": 15, "victory": true, "stake": 60, "multiplier": 3, "duration": 42.0, "gold_after": 120}]
+	RunState.campaign_deposited = true
+	RunState.treasury_earned = 120
+	RunState.history = [{"wave": 15, "victory": true, "fee": 60, "multiplier": 3, "duration": 42.0, "gold_after": 120}]
 	var game_over: Node = load("res://scenes/screens/game_over_screen.tscn").instantiate()
 	root.add_child(game_over)
 	_check(game_over.get_child_count() > 0)
@@ -821,7 +821,7 @@ func _self_check() -> void:
 	root.add_child(meta_screen)
 	_check(meta_screen.get_child_count() > 0 and meta_screen._upgrades_list.get_child_count() == BalanceData.get_data()["meta"]["upgrades"].size())
 	meta_screen._buy("war_chest")
-	_check(meta_save.upgrade_level("war_chest") == 1 and meta_save.load_bank() == 260)
+	_check(meta_save.upgrade_level("war_chest") == 1 and meta_save.load_treasury() == 260)
 	meta_screen.queue_free()
 	meta_save.save_path = original_save_path
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://meta_flow_test.json"))
@@ -1242,7 +1242,7 @@ func _magic_self_check() -> void:
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
 	_check(run_screen._spell_hand._cards.size() == RunState.max_spell_hand())
-	run_screen._on_bet_selected(0)
+	run_screen._on_challenge_selected(0)
 	run_screen._start_battle()
 	_check(run_screen._battle_active)
 	_check(is_equal_approx(float(run_screen._battle._spell_modifiers["experience"]), 2.0))
@@ -1324,19 +1324,19 @@ func _check_legendary_save() -> void:
 	var stored_legendary := _test_item(9253, "amulet", "orange", {})
 	var roster := [{"id": "guardian", "hp": 100.0, "level": 1, "experience": 0.0, "equipment": {"weapon": legendary, "armor": ordinary}}]
 	save.save_roster(roster, 3, [stored_gray, stored_legendary], 20, 2)
-	var banked := save.bank_campaign(120, true, 15)
-	_check(int(banked["bank"]) == 120 and int(banked["campaigns"]) == 1 and int(banked["wins"]) == 1)
+	var deposited := save.deposit_to_treasury(120, true, 15)
+	_check(int(deposited["treasury"]) == 120 and int(deposited["campaigns"]) == 1 and int(deposited["wins"]) == 1)
 	save.save_roster(roster, 3, [stored_gray, stored_legendary], 20, 2)
-	_check(save.load_meta()["bank"] == 120, "Сохранение ростера не должно затирать банк")
+	_check(save.load_meta()["treasury"] == 120, "Сохранение ростера не должно затирать казну")
 	var purchase := save.buy_upgrade("war_chest")
-	_check(purchase["success"] and save.load_bank() == 80)
+	_check(purchase["success"] and save.load_treasury() == 80)
 	_check(save.upgrade_level("war_chest") == 1)
-	_check(not save.buy_upgrade("war_chest")["success"] or save.load_bank() == 50)
+	_check(not save.buy_upgrade("war_chest")["success"] or save.load_treasury() == 50)
 	save.reset_progress()
 	_check(save.load_army().is_empty())
 	_check(save.load_backpack().is_empty())
 	var meta := save.load_meta()
-	_check(meta["bank"] == 80 and int(meta["upgrades"]["war_chest"]) == 1)
+	_check(meta["treasury"] == 80 and int(meta["upgrades"]["war_chest"]) == 1)
 	_check(meta["campaigns"] == 1 and meta["wins"] == 1 and meta["best_wave"] == 15)
 	_check(save.load_next_item_uid() == 20)
 	save.save_roster(roster, 3, [stored_gray, stored_legendary], 20, 2)
@@ -1346,16 +1346,19 @@ func _check_legendary_save() -> void:
 	_check(preserved_army.size() == 1)
 	_check(int(preserved_army[0]["equipment"]["weapon"]["uid"]) == 9250)
 	_check(int(preserved_army[0]["equipment"]["armor"]["uid"]) == 9251)
-	_check(save.load_bank() == 80 and save.upgrade_level("war_chest") == 1)
-	save.bank_campaign(50, false, 7)
+	_check(save.load_treasury() == 80 and save.upgrade_level("war_chest") == 1)
+	save.deposit_to_treasury(50, false, 7)
 	meta = save.load_meta()
-	_check(meta["bank"] == 130 and meta["campaigns"] == 2 and meta["wins"] == 1 and meta["best_wave"] == 15)
+	_check(meta["treasury"] == 130 and meta["campaigns"] == 2 and meta["wins"] == 1 and meta["best_wave"] == 15)
 	_check(save.reset_meta())
 	meta = save.load_meta()
-	_check(meta["bank"] == 0 and meta["campaigns"] == 0 and meta["wins"] == 0 and meta["best_wave"] == 0 and meta["total_banked"] == 0)
+	_check(meta["treasury"] == 0 and meta["campaigns"] == 0 and meta["wins"] == 0 and meta["best_wave"] == 0 and meta["total_deposited"] == 0)
 	_check(int(meta["upgrades"]["war_chest"]) == 0)
 	_check(save.load_army().is_empty() and save.load_backpack().is_empty())
 	_check(int(save._read_data()["version"]) == ArmySaveSystem.SAVE_VERSION)
+	var legacy_save := {"bank": 150, "total_banked": 500, "upgrades": {"extra_spin": 1, "reroll": 2}}
+	save._migrate_legacy_data(legacy_save)
+	_check(legacy_save["treasury"] == 150 and legacy_save["total_deposited"] == 500 and int(legacy_save["upgrades"]["extra_muster"]) == 1 and int(legacy_save["upgrades"]["column_redraw"]) == 2 and not legacy_save.has("bank") and not legacy_save["upgrades"].has("reroll"), "Миграция старого сейва переносит казну и id улучшений")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save.save_path))
 
 func _test_item(uid: int, type_id: String, quality: String, stats: Dictionary) -> Dictionary:
@@ -1373,7 +1376,7 @@ func _show_magic_preview() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "wall"}, {"uid": 4, "id": "meteor"}, {"uid": 5, "id": "heal_area"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
-	run_screen._on_bet_selected(0)
+	run_screen._on_challenge_selected(0)
 	run_screen._start_battle()
 	run_screen._on_spell_requested(1)
 	run_screen._on_spell_dropped(2, Vector2(465, 170))

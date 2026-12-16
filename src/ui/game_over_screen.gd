@@ -26,49 +26,49 @@ func _build_ui() -> void:
 	var eyebrow := UITheme.label("КАМПАНИЯ ЗАВЕРШЕНА  •  СИД %d" % RunState.seed, 14, UITheme.MUTED)
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(eyebrow)
-	var title := UITheme.label("КАЗИНО ПОКОРЕНО" if RunState.won else "ПОХОД ПРЕРВАН", 38, UITheme.GOLD if RunState.won else UITheme.RED)
+	var title := UITheme.label("КАМПАНИЯ ПРОЙДЕНА" if RunState.won else "ПОХОД ПРЕРВАН", 38, UITheme.GOLD if RunState.won else UITheme.RED)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
 
 	var summary := UITheme.label(
-		"Дошёл до волны: %d / %d   •   Побед: %d   •   Время: %s   •   В банк: %d" % [
-			RunState.wave, BalanceData.campaign_waves(), RunState.history.filter(func(entry: Dictionary) -> bool: return bool(entry.get("victory", false))).size(), _format_duration(RunState.campaign_elapsed_seconds()), RunState.bank_earned
+		"Дошёл до волны: %d / %d   •   Побед: %d   •   Время: %s   •   В казну: %d" % [
+			RunState.wave, BalanceData.campaign_waves(), RunState.history.filter(func(entry: Dictionary) -> bool: return bool(entry.get("victory", false))).size(), _format_duration(RunState.campaign_elapsed_seconds()), RunState.treasury_earned
 		], 18)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(summary)
 
-	var bank_panel := PanelContainer.new()
-	bank_panel.add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, UITheme.GOLD, 12))
-	bank_panel.custom_minimum_size.x = 640
-	content.add_child(bank_panel)
-	var bank_box := VBoxContainer.new()
-	bank_box.add_theme_constant_override("separation", 4)
-	bank_panel.add_child(bank_box)
-	var bank_title := UITheme.label("БАНК КАЗИНО", 13, UITheme.MUTED)
-	bank_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bank_box.add_child(bank_title)
-	var bank_value := UITheme.label("%d ЗОЛОТА" % int(meta["bank"]), 30, UITheme.GOLD)
-	bank_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bank_box.add_child(bank_value)
-	var bank_hint := UITheme.label(
+	var treasury_panel := PanelContainer.new()
+	treasury_panel.add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, UITheme.GOLD, 12))
+	treasury_panel.custom_minimum_size.x = 640
+	content.add_child(treasury_panel)
+	var treasury_box := VBoxContainer.new()
+	treasury_box.add_theme_constant_override("separation", 4)
+	treasury_panel.add_child(treasury_box)
+	var treasury_title := UITheme.label("КАЗНА ОТРЯДА", 13, UITheme.MUTED)
+	treasury_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	treasury_box.add_child(treasury_title)
+	var treasury_value := UITheme.label("%d ЗОЛОТА" % int(meta["treasury"]), 30, UITheme.GOLD)
+	treasury_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	treasury_box.add_child(treasury_value)
+	var treasury_hint := UITheme.label(
 		"Зачислено за кампанию: +%d   •   Кампаний: %d   •   Побед: %d   •   Лучшая волна: %d" % [
-			RunState.bank_earned, int(meta["campaigns"]), int(meta["wins"]), int(meta["best_wave"])
+			RunState.treasury_earned, int(meta["campaigns"]), int(meta["wins"]), int(meta["best_wave"])
 		], 12, UITheme.MUTED)
-	bank_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bank_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bank_box.add_child(bank_hint)
+	treasury_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	treasury_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	treasury_box.add_child(treasury_hint)
 
 	var table := GridContainer.new()
 	table.columns = 5
 	table.add_theme_constant_override("h_separation", 28)
 	table.add_theme_constant_override("v_separation", 6)
 	content.add_child(table)
-	for heading in ["ВОЛНА", "ИСХОД", "СТАВКА", "ВРЕМЯ", "ЗОЛОТО"]:
+	for heading in ["ВОЛНА", "ИСХОД", "ВЫЗОВ", "ВРЕМЯ", "ЗОЛОТО"]:
 		table.add_child(UITheme.label(heading, 12, UITheme.MUTED))
 	for entry in RunState.history:
 		table.add_child(UITheme.label(str(entry["wave"]), 14))
 		table.add_child(UITheme.label("Победа" if entry["victory"] else "Поражение", 14, UITheme.GREEN if entry["victory"] else UITheme.RED))
-		table.add_child(UITheme.label("%d  ×%d" % [entry["stake"], entry["multiplier"]], 14))
+		table.add_child(UITheme.label("%d  ×%d" % [entry["fee"], entry["multiplier"]], 14))
 		table.add_child(UITheme.label("%.1f сек" % entry["duration"], 14))
 		table.add_child(UITheme.label(str(entry["gold_after"]), 14, UITheme.GOLD))
 
@@ -81,10 +81,10 @@ func _build_ui() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	content.add_child(buttons)
-	var bank_button := UITheme.button("БАНК И УЛУЧШЕНИЯ", UITheme.GOLD)
-	bank_button.custom_minimum_size = Vector2(250, 56)
-	bank_button.pressed.connect(func() -> void: GameState.show_meta())
-	buttons.add_child(bank_button)
+	var treasury_button := UITheme.button("КАЗНА И УЛУЧШЕНИЯ", UITheme.GOLD)
+	treasury_button.custom_minimum_size = Vector2(250, 56)
+	treasury_button.pressed.connect(func() -> void: GameState.show_meta())
+	buttons.add_child(treasury_button)
 	var again := UITheme.button("НОВАЯ КАМПАНИЯ", UITheme.GREEN)
 	again.custom_minimum_size = Vector2(240, 56)
 	again.pressed.connect(func() -> void: GameState.start_new_run())
@@ -110,4 +110,4 @@ func _upgrade_summary(meta: Dictionary) -> String:
 			continue
 		var definition := BalanceData.meta_upgrade(upgrade_id)
 		parts.append("%s %d/%d" % [str(definition.get("name", upgrade_id)), level, int(definition.get("max_level", 0))])
-	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из банка можно вложить в уровень юнитов, спины, слоты заклинаний, золото с линий и предметы"
+	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из казны можно вложить в уровень юнитов, призывы, слоты заклинаний, золото с линий и предметы"

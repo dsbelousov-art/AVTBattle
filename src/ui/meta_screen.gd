@@ -1,6 +1,6 @@
 extends Control
 
-var _bank_label: Label
+var _treasury_label: Label
 var _stats_label: Label
 var _upgrades_list: VBoxContainer
 var _message: Label
@@ -34,19 +34,19 @@ func _build_ui() -> void:
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(titles)
-	titles.add_child(UITheme.label("БАНК КАЗИНО", 34, UITheme.GOLD))
+	titles.add_child(UITheme.label("КАЗНА ОТРЯДА", 34, UITheme.GOLD))
 	var subtitle := UITheme.label("Золото, оставшееся после кампании, становится постоянным капиталом. Вкладывайте его в улучшения, которые переживают поражения и перезапуски.", 14, UITheme.MUTED)
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(subtitle)
-	var bank_box := VBoxContainer.new()
-	bank_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	header.add_child(bank_box)
-	var bank_caption := UITheme.label("ДОСТУПНО В БАНКЕ", 12, UITheme.MUTED)
-	bank_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bank_box.add_child(bank_caption)
-	_bank_label = UITheme.label("", 32, UITheme.GOLD)
-	_bank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bank_box.add_child(_bank_label)
+	var treasury_box := VBoxContainer.new()
+	treasury_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_child(treasury_box)
+	var treasury_caption := UITheme.label("ДОСТУПНО В КАЗНЕ", 12, UITheme.MUTED)
+	treasury_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	treasury_box.add_child(treasury_caption)
+	_treasury_label = UITheme.label("", 32, UITheme.GOLD)
+	_treasury_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	treasury_box.add_child(_treasury_label)
 
 	_stats_label = UITheme.label("", 13, UITheme.MUTED)
 	page.add_child(_stats_label)
@@ -87,7 +87,7 @@ func _build_ui() -> void:
 
 	_reset_confirm = ConfirmationDialog.new()
 	_reset_confirm.title = "Сброс мета-прогрессии"
-	_reset_confirm.dialog_text = "Обнулить банк, купленные улучшения и статистику кампаний?\nЭто действие нельзя отменить."
+	_reset_confirm.dialog_text = "Обнулить казну, купленные улучшения и статистику кампаний?\nЭто действие нельзя отменить."
 	_reset_confirm.ok_button_text = "Сбросить всё"
 	_reset_confirm.cancel_button_text = "Отмена"
 	_reset_confirm.confirmed.connect(_reset_meta)
@@ -95,10 +95,10 @@ func _build_ui() -> void:
 
 func _refresh() -> void:
 	var meta := GameState.meta_save.load_meta()
-	_back_button.visible = RunState.campaign_banked
-	_bank_label.text = "%d" % int(meta["bank"])
-	_stats_label.text = "Кампаний: %d   •   Побед: %d   •   Лучшая волна: %d   •   Всего внесено в банк: %d" % [
-		int(meta["campaigns"]), int(meta["wins"]), int(meta["best_wave"]), int(meta["total_banked"])
+	_back_button.visible = RunState.campaign_deposited
+	_treasury_label.text = "%d" % int(meta["treasury"])
+	_stats_label.text = "Кампаний: %d   •   Побед: %d   •   Лучшая волна: %d   •   Всего внесено в казну: %d" % [
+		int(meta["campaigns"]), int(meta["wins"]), int(meta["best_wave"]), int(meta["total_deposited"])
 	]
 	for child in _upgrades_list.get_children():
 		_upgrades_list.remove_child(child)
@@ -132,7 +132,7 @@ func _add_upgrade_card(upgrade_id: String, definition: Dictionary, meta: Diction
 	text.add_child(description)
 	var buy := UITheme.button("МАКСИМУМ" if level >= max_level else "%d ЗОЛОТА" % cost, UITheme.GOLD if level < max_level else UITheme.GREEN)
 	buy.custom_minimum_size = Vector2(190, 48)
-	buy.disabled = level >= max_level or int(meta["bank"]) < cost
+	buy.disabled = level >= max_level or int(meta["treasury"]) < cost
 	buy.pressed.connect(_buy.bind(upgrade_id))
 	row.add_child(buy)
 
@@ -147,7 +147,7 @@ func _request_reset() -> void:
 
 func _reset_meta() -> void:
 	if GameState.reset_meta():
-		_message.text = "Мета-прогрессия сброшена: банк, улучшения и статистика обнулены."
+		_message.text = "Мета-прогрессия сброшена: казна, улучшения и статистика обнулены."
 	else:
 		_message.text = "Не удалось сбросить мета-прогрессию."
 	_message.add_theme_color_override("font_color", UITheme.RED)

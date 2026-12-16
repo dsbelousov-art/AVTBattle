@@ -6,7 +6,7 @@ const SCREEN_PADDING := Vector2i(24, 48)
 
 func _ready() -> void:
 	_fit_window_to_screen()
-	if RunState.reel.is_empty():
+	if RunState.ribbon.is_empty():
 		GameState.show_meta()
 	else:
 		GameState.show_run()

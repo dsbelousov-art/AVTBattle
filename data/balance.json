@@ -62,21 +62,21 @@
 		"tick_seconds": 0.1,
 		"time_scale": 1.0
 	},
-	"bets": [
+	"challenges": [
 		{
 			"enemy_power": 1.0,
 			"multiplier": 1.0,
-			"stake": 10.0
+			"fee": 10.0
 		},
 		{
 			"enemy_power": 1.4,
 			"multiplier": 2.0,
-			"stake": 30.0
+			"fee": 30.0
 		},
 		{
 			"enemy_power": 1.8,
 			"multiplier": 3.0,
-			"stake": 60.0
+			"fee": 60.0
 		}
 	],
 	"boss_variants": {
@@ -84,7 +84,7 @@
 			"berserker"
 		],
 		"15": [
-			"casino_king"
+			"orc_king"
 		],
 		"5": [
 			"bruiser"
@@ -96,9 +96,9 @@
 			10.0,
 			15.0
 		],
-		"defeat_bank_cap": 300.0,
-		"defeat_bank_per_wave": 10.0,
-		"defeat_bank_ratio": 0.2,
+		"defeat_treasury_cap": 300.0,
+		"defeat_treasury_per_wave": 10.0,
+		"defeat_treasury_ratio": 0.2,
 		"enemy_level_step": 3.0,
 		"late_level_bonus": 2.0,
 		"late_level_wave": 13.0,
@@ -122,7 +122,7 @@
 			"texture": "bruiser",
 			"xp_reward": 25.0
 		},
-		"banker": {
+		"dark_priest": {
 			"attacks_per_second": 0.85,
 			"boss": true,
 			"color": "#e9c46a",
@@ -177,7 +177,7 @@
 			"texture": "armored",
 			"xp_reward": 75.0
 		},
-		"casino_king": {
+		"orc_king": {
 			"aoe_damage": 28.0,
 			"aoe_interval": 5.0,
 			"aoe_radius": 600.0,
@@ -233,7 +233,7 @@
 			"texture": "black_knight_b",
 			"xp_reward": 220.0
 		},
-		"dealer": {
+		"necromancer": {
 			"attacks_per_second": 0.8,
 			"boss": true,
 			"color": "#e9c46a",
@@ -248,7 +248,7 @@
 			"summon_count": 2.0,
 			"summon_interval": 8.0,
 			"summon_unit": "swarmer",
-			"texture": "dealer",
+			"texture": "necromancer",
 			"xp_reward": 200.0
 		},
 		"enemy_archer": {
@@ -743,7 +743,7 @@
 				"boss_wave": 15.0,
 				"description": "Трофей финального босса: защита от AoE и магии.",
 				"id": "relic_crown",
-				"name": "Корона Казино",
+				"name": "Корона Короля",
 				"special": "ward",
 				"stats": {
 					"armor": 0.04,
@@ -993,7 +993,7 @@
 		}
 	},
 	"meta": {
-		"title": "БАНК КАЗИНО",
+		"title": "КАЗНА ОТРЯДА",
 		"upgrades": {
 			"appraiser": {
 				"costs": [
@@ -1054,16 +1054,16 @@
 				"max_level": 3.0,
 				"name": "Казарма латников"
 			},
-			"extra_spin": {
+			"extra_muster": {
 				"costs": [
 					180.0,
 					550.0
 				],
-				"description": "+1 спин в каждой волне. Базово 2 спина, с улучшением — 3, затем 4.",
+				"description": "+1 призыв в каждой волне. Базово 2 призыва, с улучшением — 3, затем 4.",
 				"effect_per_level": 1.0,
-				"kind": "extra_spin",
+				"kind": "extra_muster",
 				"max_level": 2.0,
-				"name": "Лишний спин"
+				"name": "Лишний призыв"
 			},
 			"forge": {
 				"costs": [
@@ -1113,9 +1113,9 @@
 					100.0,
 					240.0
 				],
-				"description": "Банк при поражении: +10 п.п. за уровень (20% → 30% → 40%).",
+				"description": "Казна при поражении: +10 п.п. за уровень (20% → 30% → 40%).",
 				"effect_per_level": 0.1,
-				"kind": "defeat_bank",
+				"kind": "defeat_treasury",
 				"max_level": 2.0,
 				"name": "Страховка"
 			},
@@ -1151,16 +1151,16 @@
 				"max_level": 1.0,
 				"name": "Реликварий"
 			},
-			"reroll": {
+			"column_redraw": {
 				"costs": [
 					500.0,
 					1200.0
 				],
-				"description": "+1 докрутка колонки за волну. Базово 1, с улучшением — 2, затем 3.",
+				"description": "+1 переброс колонки за волну. Базово 1, с улучшением — 2, затем 3.",
 				"effect_per_level": 1.0,
-				"kind": "extra_reroll",
+				"kind": "extra_redraw",
 				"max_level": 2.0,
-				"name": "Докрутка"
+				"name": "Переброс колонки"
 			},
 			"second_chance": {
 				"costs": [
@@ -1220,7 +1220,7 @@
 		"xp_step": 60.0
 	},
 	"run": {
-		"factory_starting_reel": [
+		"factory_starting_ribbon": [
 			"guardian",
 			"guardian",
 			"guardian",
@@ -1238,16 +1238,16 @@
 			"charge"
 		],
 		"free_reward_multiplier": 0.5,
-		"max_reel_size": 20.0,
-		"min_reel_size": 6.0,
+		"max_ribbon_size": 20.0,
+		"min_ribbon_size": 6.0,
 		"reward_multiplier": 1.0,
-		"spin_costs": [
+		"muster_costs": [
 			0.0,
 			15.0,
 			25.0,
 			40.0
 		],
-		"spins_per_wave": 2.0,
+		"musters_per_wave": 2.0,
 		"starting_army": [
 			"guardian",
 			"guardian",
@@ -1255,7 +1255,7 @@
 			"healer"
 		],
 		"starting_gold": 60.0,
-		"starting_reel": [
+		"starting_ribbon": [
 			"guardian",
 			"guardian",
 			"guardian",
@@ -1290,7 +1290,7 @@
 		"offers": 3.0,
 		"remove_base": 5.0,
 		"remove_step": 10.0,
-		"reroll": 5.0,
+		"refresh_cost": 5.0,
 		"symbol_prices": {
 			"archer": 25.0,
 			"charge": 15.0,
@@ -1383,7 +1383,7 @@
 			"description": "8 сек. снижает урон любых юнитов внутри на 45%.",
 			"duration": 8.0,
 			"effect": "dome",
-			"name": "Купол крупье",
+			"name": "Купол жреца",
 			"price": 50.0,
 			"radius": 120.0,
 			"reduction": 0.45,
@@ -1418,7 +1418,7 @@
 			"description": "6 сек. стягивает юнитов к центру и замедляет их на 40%.",
 			"duration": 6.0,
 			"effect": "gravity",
-			"name": "Гравитационная рулетка",
+			"name": "Гравитационный вихрь",
 			"price": 56.0,
 			"pull": 90.0,
 			"radius": 135.0,
@@ -1431,7 +1431,7 @@
 			"description": "Скорость атаки союзников ×1.2 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.2,
-			"name": "Быстрая раздача I",
+			"name": "Боевой пыл I",
 			"price": 20.0,
 			"short": "С1",
 			"type": "passive"
@@ -1441,7 +1441,7 @@
 			"description": "Скорость атаки союзников ×1.4 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.4,
-			"name": "Быстрая раздача II",
+			"name": "Боевой пыл II",
 			"price": 32.0,
 			"short": "С2",
 			"type": "passive"
@@ -1451,7 +1451,7 @@
 			"description": "Скорость атаки союзников ×1.65 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.65,
-			"name": "Быстрая раздача III",
+			"name": "Боевой пыл III",
 			"price": 50.0,
 			"short": "С3",
 			"type": "passive"
@@ -1504,7 +1504,7 @@
 			"effect": "ice",
 			"freeze_count": 3.0,
 			"freeze_duration": 1.5,
-			"name": "Ледяная ставка",
+			"name": "Ледяные оковы",
 			"price": 56.0,
 			"radius": 120.0,
 			"short": "ЛС",
@@ -1540,7 +1540,7 @@
 			"effect": "meteor",
 			"fire_dps": 10.0,
 			"fire_duration": 5.0,
-			"name": "Метеоритный джекпот",
+			"name": "Метеоритный удар",
 			"price": 84.0,
 			"radius": 115.0,
 			"short": "МД",
@@ -1553,7 +1553,7 @@
 			"dps": 7.0,
 			"duration": 8.0,
 			"effect": "poison",
-			"name": "Ядовитый тотализатор",
+			"name": "Ядовитый туман",
 			"price": 52.0,
 			"radius": 110.0,
 			"short": "ЯД",
@@ -1566,7 +1566,7 @@
 			"description": "До 3 случайных врагов на 5 сек. превращаются в Роевиков. Боссы не превращаются: их характеристики снижаются на 30%.",
 			"duration": 5.0,
 			"effect": "polymorph",
-			"name": "Смена дилера",
+			"name": "Превращение",
 			"price": 60.0,
 			"short": "СД",
 			"type": "instant"
@@ -1758,13 +1758,13 @@
 		"estimated_loot_seconds_per_wave": 15.0,
 		"estimated_shop_seconds_per_wave": 25.0,
 		"result_delay": 0.8,
-		"spin_column_delay": 0.14,
-		"spin_seconds": 0.85
+		"muster_column_delay": 0.14,
+		"muster_seconds": 0.85
 	},
 	"wave_history": {
 		"1": [
 			{
-				"comment": "Старт: знакомство с полем и спинами.",
+				"comment": "Старт: знакомство с полем и призывами.",
 				"enemies": {
 					"enemy_archer": 2.0,
 					"swarmer": 5.0
@@ -1772,7 +1772,7 @@
 				"saved_at": "2026-12-08 09:26:58"
 			},
 			{
-				"comment": "Старт: знакомство с полем и спинами.",
+				"comment": "Старт: знакомство с полем и призывами.",
 				"enemies": {
 					"enemy_archer": 2.0,
 					"swarmer": 3.0
@@ -1780,7 +1780,7 @@
 				"saved_at": "2026-12-07 19:10:08"
 			},
 			{
-				"comment": "Старт: знакомство с полем и спинами.",
+				"comment": "Старт: знакомство с полем и призывами.",
 				"enemies": {
 					"enemy_archer": 2.0,
 					"ravager": 1.0,
@@ -1789,7 +1789,7 @@
 				"saved_at": "2026-12-07 12:58:06"
 			},
 			{
-				"comment": "Старт: знакомство с полем и спинами.",
+				"comment": "Старт: знакомство с полем и призывами.",
 				"enemies": {
 					"swarmer": 3.0
 				},
@@ -1857,7 +1857,7 @@
 				"comment": "ФИНАЛ: Король орков. Победа завершает кампанию.",
 				"enemies": {
 					"armored": 2.0,
-					"casino_king": 1.0,
+					"orc_king": 1.0,
 					"enemy_archer": 4.0
 				},
 				"saved_at": "2026-12-11 16:05:03"
@@ -2015,7 +2015,7 @@
 	},
 	"waves": [
 		{
-			"comment": "Старт: знакомство с полем и спинами.",
+			"comment": "Старт: знакомство с полем и призывами.",
 			"enemies": {
 				"enemy_archer": 1.0,
 				"swarmer": 5.0
@@ -2169,7 +2169,7 @@
 			"enemies": {
 				"armored": 4.0,
 				"bruiser": 2.0,
-				"casino_king": 1.0,
+				"orc_king": 1.0,
 				"enemy_archer": 4.0
 			},
 			"reward": 150.0,

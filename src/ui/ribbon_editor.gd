@@ -25,32 +25,32 @@ func _ready() -> void:
 	_stats = UITheme.label("", 13, UITheme.MUTED)
 	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_stats)
-	EventBus.reel_changed.connect(refresh)
+	EventBus.ribbon_changed.connect(refresh)
 	refresh()
 
 func refresh() -> void:
 	if _grid == null:
 		return
-	if selected_index >= RunState.reel.size():
+	if selected_index >= RunState.ribbon.size():
 		selected_index = -1
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	for index in range(RunState.reel.size()):
-		var symbol := ReelSymbol.new(RunState.reel[index])
+	for index in range(RunState.ribbon.size()):
+		var symbol := RibbonSymbol.new(RunState.ribbon[index])
 		var item := UITheme.button("%s  %s" % [symbol.short, symbol.display_name], UITheme.GOLD if index == selected_index else symbol.color)
 		item.custom_minimum_size = Vector2(125, 52)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item.pressed.connect(_select.bind(index))
 		_grid.add_child(item)
-	_count.text = "ЛЕНТА БАРАБАНА   %d / %d" % [RunState.reel.size(), int(BalanceData.get_data()["run"]["max_reel_size"])]
+	_count.text = "БОЕВАЯ ЛЕНТА   %d / %d" % [RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"])]
 	var counts: Dictionary = {}
-	for symbol_id in RunState.reel:
+	for symbol_id in RunState.ribbon:
 		counts[symbol_id] = int(counts.get(symbol_id, 0)) + 1
 	var parts: Array = []
 	for symbol_id in counts:
-		var symbol := ReelSymbol.new(symbol_id)
-		parts.append("%s %.0f%%" % [symbol.display_name, 100.0 * counts[symbol_id] / RunState.reel.size()])
+		var symbol := RibbonSymbol.new(symbol_id)
+		parts.append("%s %.0f%%" % [symbol.display_name, 100.0 * counts[symbol_id] / RunState.ribbon.size()])
 	_stats.text = "Шанс в ячейке:  " + "  •  ".join(parts)
 
 func _select(index: int) -> void:

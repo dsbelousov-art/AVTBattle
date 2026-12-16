@@ -186,7 +186,7 @@ func _refresh() -> void:
 		if revived > 0:
 			_report.text += " Госпиталь вернул бойцов: %d." % revived
 	else:
-		_report.text = "Рюкзак и экипировка действуют до конца текущей кампании. После её завершения золото уйдёт в банк, а армия и предметы начнут новую кампанию с чистого листа."
+		_report.text = "Рюкзак и экипировка действуют до конца текущей кампании. После её завершения золото уйдёт в казну, а армия и предметы начнут новую кампанию с чистого листа."
 	if RunState.loot_return == "run":
 		_continue_button.text = "ВЕРНУТЬСЯ К ПОДГОТОВКЕ"
 	elif RunState.finished:
@@ -247,7 +247,7 @@ func _refresh_roster() -> void:
 			slot_button.pressed.connect(_slot_pressed.bind(index, slot_id))
 			slots.add_child(slot_button)
 	if RunState.army_roster.is_empty():
-		_roster_list.add_child(UITheme.label("Армия уничтожена. Кампания завершена: оставшееся золото уйдёт в банк.", 15, UITheme.RED))
+		_roster_list.add_child(UITheme.label("Армия уничтожена. Кампания завершена: оставшееся золото уйдёт в казну.", 15, UITheme.RED))
 
 func _add_item_button(data: Dictionary) -> void:
 	var item := ItemInstance.new(data)
@@ -324,7 +324,7 @@ func _sell_selected() -> void:
 	var item := ItemInstance.new(data)
 	if item.is_legendary():
 		_confirm_action = "selected"
-		_confirm.dialog_text = "Оранжевая реликвия — редкая вещь с особым свойством.\nВсё равно продать «%s» за %d золота? Золото попадёт в банк только в конце кампании." % [item.display_name(), item.sale_price()]
+		_confirm.dialog_text = "Оранжевая реликвия — редкая вещь с особым свойством.\nВсё равно продать «%s» за %d золота? Золото попадёт в казну только в конце кампании." % [item.display_name(), item.sale_price()]
 		_confirm.popup_centered(Vector2i(620, 210))
 	else:
 		_sell_confirmed()

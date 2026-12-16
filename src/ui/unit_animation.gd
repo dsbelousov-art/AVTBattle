@@ -58,10 +58,10 @@ static func modulation_for(unit_id: String) -> Color:
 	match unit_id:
 		"enemy_archer": return Color.WHITE
 		"armored", "colossus": return Color(0.82, 0.9, 1.08)
-		"banker": return Color(1.2, 1.08, 0.78)
+		"dark_priest": return Color(1.2, 1.08, 0.78)
 		"puppeteer": return Color(0.92, 0.78, 1.18)
 		"collector": return Color(1.1, 0.76, 0.76)
-		"casino_king": return Color(1.25, 1.12, 0.82)
+		"orc_king": return Color(1.25, 1.12, 0.82)
 		_: return Color.WHITE
 
 static func attack_for(unit: UnitInstance, alternate: bool, kind: String = "attack") -> String:

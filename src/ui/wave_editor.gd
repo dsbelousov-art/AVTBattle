@@ -37,7 +37,7 @@ func _build() -> void:
 	page.add_theme_constant_override("separation", 12)
 	margin.add_child(page)
 	page.add_child(UITheme.label("ВРАГИ НА ВОЛНЕ %d" % wave, 24, UITheme.GOLD))
-	var hint := "Кнопки + и − сразу меняют поле боя и сохраняют состав. Редактор доступен до первого спина."
+	var hint := "Кнопки + и − сразу меняют поле боя и сохраняют состав. Редактор доступен до первого призыва."
 	if _extra > 0:
 		hint += " В этом забеге к каждому ненулевому типу добавляется %d врагов; ниже показаны базовые и итоговые числа." % _extra
 	var subtitle := UITheme.label(hint, 13, UITheme.MUTED)

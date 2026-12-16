@@ -8,7 +8,7 @@ const PROFILES := {
 	"lancer": "lancer",
 	"armored": "armored_orc",
 	"bruiser": "orc",
-	"dealer": "necromancer",
+	"necromancer": "necromancer",
 	"enemy_archer": "skeleton_archer",
 	"runner": "werewolf",
 	"swarmer": "bat",
@@ -16,15 +16,15 @@ const PROFILES := {
 	"berserker": "elite_orc",
 	"juggernaut": "orc_rider",
 	"colossus": "armored_orc",
-	"banker": "necromancer",
+	"dark_priest": "necromancer",
 	"puppeteer": "necromancer",
 	"collector": "necromancer",
-	"casino_king": "orc_rider"
+	"orc_king": "orc_rider"
 }
 
 const ASSET_PACK_01 := [
 	"guardian", "archer", "healer", "lancer", "soldier", "knight", "priest", "wizard",
-	"swarmer", "runner", "armored", "bruiser", "enemy_archer", "dealer", "ravager",
+	"swarmer", "runner", "armored", "bruiser", "enemy_archer", "necromancer", "ravager",
 	"berserker", "juggernaut"
 ]
 const ASSET_PACK_02 := [
@@ -50,7 +50,7 @@ const LABELS := {
 	"armored": "Латный орк",
 	"bruiser": "Орк",
 	"enemy_archer": "Орк-лучник",
-	"dealer": "Некромант",
+	"necromancer": "Некромант",
 	"ravager": "Медведь",
 	"berserker": "Элитный орк",
 	"juggernaut": "Орк-наездник",

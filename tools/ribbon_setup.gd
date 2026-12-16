@@ -12,7 +12,7 @@ var balance_path: String = "res://data/balance.json"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_strip = BalanceData.get_data()["run"]["starting_reel"].duplicate()
+	_strip = BalanceData.get_data()["run"]["starting_ribbon"].duplicate()
 	_build()
 	_refresh()
 
@@ -31,7 +31,7 @@ func _build() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 16)
 	margin.add_child(page)
-	var title := UITheme.label("НАСТРОЙКА СТАРТОВОГО БАРАБАНА", 28, UITheme.GOLD)
+	var title := UITheme.label("НАСТРОЙКА СТАРТОВОЙ ЛЕНТЫ", 28, UITheme.GOLD)
 	page.add_child(title)
 	var subtitle := UITheme.label("Состав используется в новой игре. Нажмите на символ в ленте, чтобы удалить его. Размер — от 6 до 20.", 14, UITheme.MUTED)
 	page.add_child(subtitle)
@@ -66,7 +66,7 @@ func _build() -> void:
 	_add_grid.add_theme_constant_override("v_separation", 9)
 	right_content.add_child(_add_grid)
 	for symbol_id in BalanceData.get_data()["symbols"]:
-		var symbol := ReelSymbol.new(symbol_id)
+		var symbol := RibbonSymbol.new(symbol_id)
 		var add := UITheme.button("%s  %s" % [symbol.short, symbol.display_name], symbol.color)
 		add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add.pressed.connect(_add_symbol.bind(symbol_id))
@@ -100,7 +100,7 @@ func _refresh() -> void:
 		_grid.remove_child(child)
 		child.queue_free()
 	for index in range(_strip.size()):
-		var symbol := ReelSymbol.new(_strip[index])
+		var symbol := RibbonSymbol.new(_strip[index])
 		var item := UITheme.button("%s  %s  ×" % [symbol.short, symbol.display_name], symbol.color)
 		item.custom_minimum_size = Vector2(160, 52)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -134,13 +134,13 @@ func _remove_symbol(index: int) -> void:
 	_refresh()
 
 func _reset() -> void:
-	_strip = BalanceData.get_data()["run"]["factory_starting_reel"].duplicate()
+	_strip = BalanceData.get_data()["run"]["factory_starting_ribbon"].duplicate()
 	_status.text = "Восстановлена базовая лента. Сохраните изменения."
 	_refresh()
 
 func _write() -> bool:
 	var data := BalanceData.get_data().duplicate(true)
-	data["run"]["starting_reel"] = _strip.duplicate()
+	data["run"]["starting_ribbon"] = _strip.duplicate()
 	var file := FileAccess.open(balance_path, FileAccess.WRITE)
 	if file == null:
 		_status.text = "Не удалось записать data/balance.json"

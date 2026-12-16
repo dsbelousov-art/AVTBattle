@@ -4,7 +4,7 @@ extends RefCounted
 ## Длинная лента режет частоту линий; линия юнитов компенсирует это двумя бойцами.
 const UNIT_SUMMONS_PER_LINE := 2
 
-func resolve(result: SpinResult, lines_override: Variant = null) -> Dictionary:
+func resolve(result: MusterResult, lines_override: Variant = null) -> Dictionary:
 	var summoned: Array = []
 	var gold: int = 0
 	var bonus: float = 0.0
