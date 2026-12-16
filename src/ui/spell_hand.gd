@@ -21,9 +21,7 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 7)
 	content.add_child(_row)
 	_sync_slots(RunState.max_spell_hand())
-	var hint := UITheme.label("Пассивные — автоматически  •  Мгновенные — нажатие  •  Полевые — перетащить на бой", 11, UITheme.MUTED)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(hint)
+	UITheme.ornament(self)
 	EventBus.spells_changed.connect(refresh)
 	refresh()
 

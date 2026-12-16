@@ -23,6 +23,7 @@ var _fight_button: Button
 var _wave_edit_button: Button
 var _wave_editor: WaveEditor
 var _refresh_buttons: Array = []
+var _redraw_hint: Label
 var _continue_button: Button
 var _retry_button: Button
 var _backpack_button: Button
@@ -31,7 +32,8 @@ var _exit_confirm: ConfirmationDialog
 var _phase_before_exit: String = ""
 var _battle_active_before_exit: bool = false
 var _musters_label: Label
-var _event_label: Label
+var _slot_summary: Label
+var _fee_summary: Label
 var _allies: Array = []
 var _enemies: Array = []
 var _pending_result: MusterResult
@@ -54,7 +56,6 @@ func _ready() -> void:
 	_enemies = _wave_system.create_enemies(RunState.wave, 1)
 	_field.set_units(_allies, _enemies)
 	_field.show_message("Сделайте вызов, затем соберите армию за %d призыва" % RunState.max_musters_per_wave())
-	_update_scout()
 	_refresh_controls()
 	_add_log("Разведка завершена. Выберите риск — состав врагов уже известен.")
 	if not _allies.is_empty():
@@ -91,7 +92,7 @@ func _build_ui() -> void:
 	slot_panel.add_child(slot_content)
 	var slot_header := HBoxContainer.new()
 	slot_content.add_child(slot_header)
-	var title := UITheme.label("КОНСТРУКТОР ЛЕНТЫ", 16, UITheme.GOLD)
+	var title := UITheme.heading("КОНСТРУКТОР ЛЕНТЫ", 18, UITheme.GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot_header.add_child(title)
 	_musters_label = UITheme.label("", 13, UITheme.MUTED)
@@ -99,9 +100,9 @@ func _build_ui() -> void:
 	_ribbon_grid = RibbonGridScene.instantiate()
 	_ribbon_grid.muster_finished.connect(_on_muster_finished)
 	slot_content.add_child(_ribbon_grid)
-	var redraw_hint := UITheme.label("ПЕРЕБРОС КОЛОНКИ  •  1 РАЗ ЗА ВОЛНУ", 11, UITheme.MUTED)
-	redraw_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	slot_content.add_child(redraw_hint)
+	_redraw_hint = UITheme.label("ПЕРЕБРОС КОЛОНКИ  •  ОСТАЛОСЬ: 1", 11, UITheme.MUTED)
+	_redraw_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot_content.add_child(_redraw_hint)
 	var redraw_row := HBoxContainer.new()
 	redraw_row.add_theme_constant_override("separation", 7)
 	slot_content.add_child(redraw_row)
@@ -116,46 +117,62 @@ func _build_ui() -> void:
 	var lines_hint := UITheme.label("8 линий: 3 горизонтали + 3 вертикали + 2 диагонали\nОдинаковый символ на линии активирует эффект", 12, UITheme.MUTED)
 	lines_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slot_content.add_child(lines_hint)
-	_muster_button = UITheme.button("ПРИЗВАТЬ ВОЙСКО", UITheme.GOLD)
+	_muster_button = UITheme.primary_button("ПРИЗВАТЬ ВОЙСКО")
 	_muster_button.pressed.connect(_on_muster)
 	slot_content.add_child(_muster_button)
 	_fight_button = UITheme.button("В БОЙ ДОСРОЧНО  •  остаток призывов пропадает", UITheme.BLUE)
 	_fight_button.add_theme_font_size_override("font_size", 13)
 	_fight_button.pressed.connect(_start_battle)
 	slot_content.add_child(_fight_button)
+	var flexible_space := Control.new()
+	flexible_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	slot_content.add_child(flexible_space)
+	var summary_panel := PanelContainer.new()
+	summary_panel.add_theme_stylebox_override("panel", UITheme.style(UITheme.INSET, UITheme.BORDER.darkened(0.2)))
+	slot_content.add_child(summary_panel)
+	var summary_box := VBoxContainer.new()
+	summary_box.add_theme_constant_override("separation", 4)
+	summary_panel.add_child(summary_box)
+	_slot_summary = UITheme.label("", 12, UITheme.BLUE)
+	summary_box.add_child(_slot_summary)
+	_fee_summary = UITheme.label("", 13, UITheme.GOLD)
+	summary_box.add_child(_fee_summary)
+	var utility_row := HBoxContainer.new()
+	utility_row.add_theme_constant_override("separation", 6)
+	summary_box.add_child(utility_row)
+	_backpack_button = UITheme.button("РЮКЗАК", UITheme.BLUE)
+	_backpack_button.custom_minimum_size.y = 34
+	_backpack_button.add_theme_font_size_override("font_size", 11)
+	_backpack_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_backpack_button.pressed.connect(_open_backpack)
+	utility_row.add_child(_backpack_button)
+	_wave_edit_button = UITheme.button("ОТЛАДКА", UITheme.MUTED)
+	_wave_edit_button.custom_minimum_size.y = 34
+	_wave_edit_button.add_theme_font_size_override("font_size", 11)
+	_wave_edit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wave_edit_button.tooltip_text = "Изменить состав волны для отладки"
+	_wave_edit_button.pressed.connect(_open_wave_editor)
+	utility_row.add_child(_wave_edit_button)
+	_menu_button = UITheme.button("ВЫХОД", UITheme.RED)
+	_menu_button.custom_minimum_size.y = 34
+	_menu_button.add_theme_font_size_override("font_size", 11)
+	_menu_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_button.pressed.connect(_ask_exit_to_menu)
+	utility_row.add_child(_menu_button)
+	_continue_button = UITheme.primary_button("ПРОДОЛЖИТЬ")
+	_continue_button.visible = false
+	_continue_button.pressed.connect(_continue)
+	slot_content.add_child(_continue_button)
+	_retry_button = UITheme.button("ВТОРОЙ ШАНС  •  ПЕРЕИГРАТЬ ВОЛНУ", UITheme.GOLD)
+	_retry_button.add_theme_font_size_override("font_size", 12)
+	_retry_button.visible = false
+	_retry_button.pressed.connect(_retry_wave)
+	slot_content.add_child(_retry_button)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	main.add_child(right)
-	var scout := UITheme.panel(right)
-	scout.name = "Scout"
-	var scout_content := VBoxContainer.new()
-	scout.add_child(scout_content)
-	var scout_header := HBoxContainer.new()
-	scout_header.add_theme_constant_override("separation", 8)
-	scout_content.add_child(scout_header)
-	var scout_title := UITheme.label("РАЗВЕДКА  •  ПРОТИВНИК ИЗВЕСТЕН ДО ВЫЗОВЫ", 13, UITheme.RED)
-	scout_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scout_header.add_child(scout_title)
-	_menu_button = UITheme.button("ВЫХОД В МЕНЮ", UITheme.RED)
-	_menu_button.custom_minimum_size = Vector2(160, 34)
-	_menu_button.add_theme_font_size_override("font_size", 13)
-	_menu_button.pressed.connect(_ask_exit_to_menu)
-	scout_header.add_child(_menu_button)
-	_wave_edit_button = UITheme.button("ИЗМЕНИТЬ СОСТАВ ВОЛНЫ", UITheme.GOLD)
-	_wave_edit_button.custom_minimum_size.y = 36
-	_wave_edit_button.add_theme_font_size_override("font_size", 13)
-	_wave_edit_button.pressed.connect(_open_wave_editor)
-	scout_content.add_child(_wave_edit_button)
-	var scout_text := UITheme.label("", 15)
-	scout_text.name = "Text"
-	scout_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	scout_content.add_child(scout_text)
-	var scout_special := UITheme.label("", 12, UITheme.MUTED)
-	scout_special.name = "Special"
-	scout_special.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	scout_content.add_child(scout_special)
 	_field = BattleFieldScene.instantiate()
 	_field.spell_dropped.connect(_on_spell_dropped)
 	right.add_child(_field)
@@ -167,25 +184,6 @@ func _build_ui() -> void:
 	_challenge_panel = ChallengePanelScene.instantiate()
 	_challenge_panel.challenge_selected.connect(_on_challenge_selected)
 	right.add_child(_challenge_panel)
-	var log_panel := UITheme.panel(right)
-	var log_content := VBoxContainer.new()
-	log_panel.add_child(log_content)
-	_event_label = UITheme.label("", 13, UITheme.MUTED)
-	_event_label.custom_minimum_size.y = 48
-	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	log_content.add_child(_event_label)
-	_backpack_button = UITheme.button("РЮКЗАК", UITheme.BLUE)
-	_backpack_button.pressed.connect(_open_backpack)
-	log_content.add_child(_backpack_button)
-	_continue_button = UITheme.button("ПРОДОЛЖИТЬ", UITheme.GREEN)
-	_continue_button.visible = false
-	_continue_button.pressed.connect(_continue)
-	log_content.add_child(_continue_button)
-	_retry_button = UITheme.button("ВТОРОЙ ШАНС  •  ПЕРЕИГРАТЬ ВОЛНУ", UITheme.GOLD)
-	_retry_button.add_theme_font_size_override("font_size", 13)
-	_retry_button.visible = false
-	_retry_button.pressed.connect(_retry_wave)
-	log_content.add_child(_retry_button)
 	_exit_confirm = ConfirmationDialog.new()
 	_exit_confirm.title = "Покинуть кампанию"
 	_exit_confirm.dialog_text = "Вернуться в казну?\nТекущий поход будет потерян, а золото не попадёт в казну."
@@ -194,27 +192,6 @@ func _build_ui() -> void:
 	_exit_confirm.confirmed.connect(_exit_to_menu)
 	_exit_confirm.canceled.connect(_cancel_exit_to_menu)
 	add_child(_exit_confirm)
-
-func _update_scout() -> void:
-	var scout := find_child("Scout", true, false)
-	var text: Label = scout.find_child("Text", true, false)
-	var special: Label = scout.find_child("Special", true, false)
-	var parts: Array = []
-	var groups: Dictionary = {}
-	var order: Array = []
-	for enemy in _enemies:
-		var unit_id: String = enemy.data.id
-		if not groups.has(unit_id):
-			groups[unit_id] = {"count": 0, "hp": roundi(enemy.data.max_hp), "level": enemy.level, "name": enemy.data.display_name}
-			order.append(unit_id)
-		groups[unit_id]["count"] += 1
-	for unit_id in order:
-		var group: Dictionary = groups[unit_id]
-		parts.append("%d× %s Ур.%d (%d HP)" % [group["count"], group["name"], group["level"], group["hp"]])
-	var boss_mark := "  •  БОСС" if BalanceData.is_boss_wave(RunState.wave) else ""
-	text.text = "ВОЛНА %d / %d%s     |     Награда: %d" % [RunState.wave, BalanceData.campaign_waves(), boss_mark, BalanceData.wave_reward(RunState.wave)]
-	text.text += "\n" + "  •  ".join(parts)
-	special.text = _wave_system.special_description(RunState.wave, 1)
 
 func _can_edit_wave() -> bool:
 	return _phase in ["challenge", "muster"] and _pending_result == null and RunState.musters_left == RunState.max_musters_per_wave()
@@ -233,7 +210,6 @@ func _open_wave_editor() -> void:
 func _refresh_wave_enemies() -> void:
 	_enemies = _wave_system.create_enemies(RunState.wave, 1, RunState.enemy_power())
 	_field.set_units(_allies, _enemies)
-	_update_scout()
 
 func _on_challenge_selected(fee: int) -> void:
 	if _phase != "challenge" or not RunState.choose_challenge(fee):
@@ -316,7 +292,7 @@ func _on_muster_finished() -> void:
 	var wait_for_redraw := RunState.can_redraw() and (RunState.musters_left == 0 or cannot_afford)
 	if wait_for_redraw:
 		_hud.set_status("ПЕРЕБРОС ДОСТУПЕН", UITheme.GOLD)
-		_field.show_message("Призывы недоступны. Можно перебросить одну колонку или начать бой досрочно.", UITheme.GOLD)
+		_field.show_message("Призывы недоступны. Можно перебросить колонку (осталось %d) или начать бой досрочно." % RunState.redraws_left, UITheme.GOLD)
 	elif cannot_afford:
 		_hud.set_status("ПРИЗЫВ НЕДОСТУПЕН", UITheme.RED)
 		_field.show_message("Недостаточно золота для следующего призыва. Бой начинается автоматически.", UITheme.GOLD)
@@ -388,7 +364,7 @@ func _finish_after_delay() -> void:
 
 func _resolve_battle() -> void:
 	_phase = "result"
-	var reward := int(BalanceData.wave_reward(RunState.wave))
+	var reward: int = RunState.wave_reward(RunState.wave)
 	var gold_delta := _challenge_system.resolve(RunState.fee, RunState.multiplier, reward, _battle_result.victory)
 	RunState.add_gold(gold_delta)
 	_loot_system.resolve_after_battle(_allies, _battle.enemies)
@@ -492,7 +468,12 @@ func _exit_to_menu() -> void:
 	GameState.show_meta()
 
 func _refresh_controls() -> void:
+	var phase_index: int = {"challenge": 0, "muster": 1, "mustering": 1, "battle": 2, "resolving": 2, "result": 3}.get(_phase, 0)
+	_hud.set_phase(phase_index)
 	_musters_label.text = "ПРИЗЫВЫ  %d / %d" % [RunState.musters_left, RunState.max_musters_per_wave()]
+	_slot_summary.text = "АРМИЯ  %d   •   ЛЕНТА  %d / %d" % [_allies.size(), RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"])]
+	var free_percent := int(float(BalanceData.get_data()["run"]["free_reward_multiplier"]) * 100.0)
+	_fee_summary.text = "ВЫЗОВ НЕ ВЫБРАН" if _phase == "challenge" else ("БЕЗ ВЫЗОВА  •  %d%% НАГРАДЫ" % free_percent if RunState.fee == 0 else "ВЫЗОВ  %d  •  ×%d  •  ВРАГИ +%d%%" % [RunState.fee, RunState.multiplier, roundi((RunState.enemy_power() - 1.0) * 100.0)])
 	var muster_number := RunState.max_musters_per_wave() - RunState.musters_left + 1
 	var cost := RunState.next_muster_cost()
 	_muster_button.text = "ПРИЗЫВ %d  •  %s" % [muster_number, "БЕСПЛАТНО" if cost == 0 else "%d ЗОЛОТА" % cost]
@@ -501,6 +482,7 @@ func _refresh_controls() -> void:
 	_muster_button.disabled = _phase != "muster" or RunState.musters_left <= 0 or RunState.gold < cost
 	_muster_button.tooltip_text = "Нужно %d золота; можно начать бой досрочно" % cost if RunState.gold < cost else ""
 	_fight_button.disabled = _phase != "muster" or (RunState.musters_left == RunState.max_musters_per_wave() and _allies.is_empty())
+	_redraw_hint.text = "ПЕРЕБРОС КОЛОНКИ  •  ОСТАЛОСЬ: %d / %d" % [RunState.redraws_left, RunState.max_redraws()]
 	for redraw in _refresh_buttons:
 		redraw.disabled = _phase != "muster" or not RunState.can_redraw() or RunState.musters_left == RunState.max_musters_per_wave()
 		redraw.tooltip_text = "Перебросы на эту волну закончились" if not RunState.can_redraw() else "Заменить три ячейки этой колонки (осталось %d)" % RunState.redraws_left
@@ -516,5 +498,3 @@ func _add_log(text: String) -> void:
 	_events.append(text)
 	while _events.size() > 3:
 		_events.pop_front()
-	if _event_label != null:
-		_event_label.text = "\n".join(_events)

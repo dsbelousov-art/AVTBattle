@@ -1,5 +1,7 @@
 extends SceneTree
 
+const UnitArtAssets := preload("res://src/ui/unit_art.gd")
+
 const WIDTH := 1360
 const HEIGHT := 1080
 const OUTPUT := "res://assets/ui_concepts"
@@ -11,7 +13,7 @@ const DIRECTIONS := [
 		"style": "brass",
 		"bg": "#080e18", "panel": "#111c2b", "raised": "#19283a", "inset": "#0b1421",
 		"border": "#4c5360", "text": "#f0eadc", "muted": "#9da8b4", "accent": "#d6b563",
-		"accent_dark": "#6e542a", "ally": "#73b9c5", "enemy": "#df756b", "success": "#83c99a",
+		"accent_dark": "#6e542a", "selection": "#d6b563", "ally": "#73b9c5", "enemy": "#df756b", "success": "#83c99a",
 		"radius": 5, "display_font": "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
 		"body_font": "/System/Library/Fonts/Supplemental/PTSans.ttc"
 	},
@@ -21,19 +23,19 @@ const DIRECTIONS := [
 		"style": "felt",
 		"bg": "#071714", "panel": "#102923", "raised": "#193a31", "inset": "#091d19",
 		"border": "#715b3d", "text": "#f3eddc", "muted": "#a7b5a8", "accent": "#e2c47d",
-		"accent_dark": "#765b32", "ally": "#6fc3b3", "enemy": "#e18270", "success": "#91cf9c",
+		"accent_dark": "#765b32", "selection": "#e2c47d", "ally": "#6fc3b3", "enemy": "#e18270", "success": "#91cf9c",
 		"radius": 12, "display_font": "/System/Library/Fonts/Supplemental/Palatino.ttc",
 		"body_font": "/System/Library/Fonts/Supplemental/Arial.ttf"
 	},
 	{
 		"slug": "03_gothic",
-		"name": "03  /  ГОТИЧЕСКИЙ АРХИВ",
+		"name": "03  /  ПЕПЕЛ И КОСТЬ",
 		"style": "gothic",
-		"bg": "#0d0d12", "panel": "#1a191f", "raised": "#29252b", "inset": "#111116",
-		"border": "#62554f", "text": "#e8dfcc", "muted": "#a79d90", "accent": "#c8ad79",
-		"accent_dark": "#69543b", "ally": "#75a9a4", "enemy": "#c96862", "success": "#92b58c",
+		"bg": "#0f0c11", "panel": "#201b20", "raised": "#30252a", "inset": "#141116",
+		"border": "#6d5953", "text": "#e8dfcc", "muted": "#a79d90", "accent": "#c8ad79",
+		"accent_dark": "#69543b", "selection": "#b85f58", "ally": "#75a9a4", "enemy": "#d27067", "success": "#92b58c",
 		"radius": 0, "display_font": "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
-		"body_font": "/System/Library/Fonts/Supplemental/PTSans.ttc"
+		"body_font": "/System/Library/Fonts/Supplemental/PTSerifCaption.ttf"
 	}
 ]
 
@@ -52,7 +54,7 @@ class ConceptCanvas:
 		body = _font(str(p["body_font"]))
 		display = _font(str(p["display_font"]))
 		for id in ["guardian", "archer", "healer", "bruiser", "enemy_archer", "runner"]:
-			sprites[id] = load("res://assets/units/%s.png" % id)
+			sprites[id] = UnitArtAssets.portrait(id)
 
 	func _font(path: String) -> Font:
 		if ResourceLoader.exists(path):
@@ -71,11 +73,14 @@ class ConceptCanvas:
 		return box
 
 	func panel(rect: Rect2, fill: Color = Color.TRANSPARENT, border: Color = Color.TRANSPARENT, ornament: bool = false) -> void:
-		draw_style_box(_style(color("panel") if fill.a == 0 else fill, color("border") if border.a == 0 else border), rect)
+		var border_width := 3 if str(p["style"]) == "felt" else 1
+		draw_style_box(_style(color("panel") if fill.a == 0 else fill, color("border") if border.a == 0 else border, -1, border_width), rect)
 		if str(p["style"]) == "felt":
-			draw_style_box(_style(Color.TRANSPARENT, Color(color("accent"), 0.12), int(p["radius"]), 1), rect.grow(-5))
+			draw_style_box(_style(Color.TRANSPARENT, Color(color("accent"), 0.16), int(p["radius"]), 1), rect.grow(-6))
 		elif str(p["style"]) == "gothic":
-			draw_rect(Rect2(rect.position + Vector2(4, 4), rect.size - Vector2(8, 8)), Color(color("accent"), 0.10), false, 1)
+			draw_rect(Rect2(rect.position + Vector2(4, 4), rect.size - Vector2(8, 8)), Color(color("accent"), 0.13), false, 1)
+			var top := rect.position + Vector2(rect.size.x * 0.5, 0)
+			draw_colored_polygon(PackedVector2Array([top + Vector2(-5, 0), top + Vector2(0, -4), top + Vector2(5, 0), top + Vector2(0, 4)]), color("selection"))
 		if ornament:
 			_corners(rect)
 
@@ -120,8 +125,8 @@ class ConceptCanvas:
 			border = color("accent")
 			ink = color("inset")
 		elif selected:
-			fill = Color(color("accent"), 0.20)
-			border = color("accent")
+			fill = Color(color("selection"), 0.20)
+			border = color("selection")
 		elif not enabled:
 			ink = Color(color("muted"), 0.45)
 			border = Color(color("border"), 0.45)
@@ -208,8 +213,8 @@ class ConceptCanvas:
 				draw_line(Vector2(x + 164, 111), Vector2(x + step - 18, 111), Color(ink, 0.35), 1)
 
 	func _symbol(cell: Rect2, kind: String, label: String, highlighted: bool) -> void:
-		var border := color("accent") if highlighted else Color(color("border"), 0.8)
-		var fill := Color(color("accent"), 0.14) if highlighted else color("inset")
+		var border := color("selection") if highlighted else Color(color("border"), 0.8)
+		var fill := Color(color("selection"), 0.14) if highlighted else color("inset")
 		panel(cell, fill, border, highlighted)
 		if sprites.has(kind):
 			draw_texture_rect(sprites[kind], Rect2(cell.position + Vector2(23, 8), Vector2(58, 58)), false)
@@ -312,7 +317,7 @@ class ConceptCanvas:
 		for i in range(4):
 			var selected := i == 2
 			var rect := Rect2(442 + i * 221, 838, 207, 90)
-			panel(rect, Color(color("accent"), 0.16) if selected else color("inset"), color("accent") if selected else Color(color("border"), 0.72), selected)
+			panel(rect, Color(color("selection"), 0.16) if selected else color("inset"), color("selection") if selected else Color(color("border"), 0.72), selected)
 			centered(titles[i], Rect2(rect.position + Vector2(0, 6), Vector2(rect.size.x, 26)), 18, color("accent") if selected else color("text"), display)
 			centered(rewards[i], Rect2(rect.position + Vector2(0, 38), Vector2(rect.size.x, 20)), 11, color("muted"))
 			centered(risks[i], Rect2(rect.position + Vector2(0, 60), Vector2(rect.size.x, 18)), 10, color("enemy") if i > 1 else color("muted"))

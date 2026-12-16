@@ -3,6 +3,14 @@ extends Node
 var meta_save := ArmySaveSystem.new()
 var _configured_seed: int = 0
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or event.keycode != KEY_F11:
+		return
+	var window := get_window()
+	var fullscreen := window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	window.mode = Window.MODE_WINDOWED if fullscreen else Window.MODE_FULLSCREEN
+	window.set_input_as_handled()
+
 func show_balance(requested_seed: int = 0) -> void:
 	_configured_seed = requested_seed
 	_change_scene("res://scenes/screens/balance_screen.tscn")

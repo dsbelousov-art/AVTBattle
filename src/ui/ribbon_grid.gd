@@ -2,6 +2,8 @@ extends Control
 
 signal muster_finished
 
+const IconScript := preload("res://src/ui/ui_icon.gd")
+
 var _cells: Array = []
 var _icons: Array = []
 var _names: Array = []
@@ -16,7 +18,7 @@ var _redraw_column: int = -1
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(360, 324)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.add_theme_constant_override("h_separation", 8)
@@ -33,12 +35,18 @@ func _ready() -> void:
 		content.alignment = BoxContainer.ALIGNMENT_CENTER
 		content.add_theme_constant_override("separation", 0)
 		cell.add_child(content)
-		var icon := UITheme.label("", 30)
-		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		content.add_child(icon)
+		var icon_host := Control.new()
+		icon_host.custom_minimum_size = Vector2(64, 58)
+		icon_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		icon_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.add_child(icon_host)
+		var icon := IconScript.new()
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon_host.add_child(icon)
 		var name_label := UITheme.label("", 12, UITheme.MUTED)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		content.add_child(name_label)
+		UITheme.ornament(cell)
 		_cells.append(cell)
 		_icons.append(icon)
 		_names.append(name_label)
@@ -55,7 +63,7 @@ func animate_muster(result: MusterResult, strip: Array) -> void:
 	_frame = 0
 	_frame_clock = 0.0
 	for cell in _cells:
-		cell.add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, UITheme.BORDER))
+		cell.add_theme_stylebox_override("panel", _cell_style(UITheme.INSET, UITheme.BORDER))
 
 func animate_column(result: MusterResult, column: int, strip: Array) -> void:
 	animate_muster(result, strip)
@@ -88,10 +96,27 @@ func _process(delta: float) -> void:
 
 func _set_cell(index: int, symbol_id: String) -> void:
 	var symbol := RibbonSymbol.new(symbol_id)
-	_icons[index].text = symbol.short
-	_icons[index].add_theme_color_override("font_color", symbol.color)
+	_icons[index].kind = symbol.id if symbol.effect == "unit" else ("coin" if symbol.effect == "gold" else "charge")
+	_icons[index].ink = _symbol_ink(symbol)
 	_names[index].text = symbol.display_name
-	_cells[index].add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT, symbol.color.darkened(0.45)))
+	_cells[index].add_theme_stylebox_override("panel", _cell_style(UITheme.INSET, symbol.color.darkened(0.35)))
+
+func _symbol_ink(symbol: RibbonSymbol) -> Color:
+	match symbol.id:
+		"guardian": return UITheme.BLUE
+		"archer", "gold": return UITheme.GOLD
+		"healer": return UITheme.GREEN
+		"lancer": return UITheme.TEXT
+		"charge": return UITheme.BLUE
+		_: return symbol.color.lightened(0.15)
+
+func _cell_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var box := UITheme.style(fill, border)
+	box.content_margin_left = 6
+	box.content_margin_right = 6
+	box.content_margin_top = 6
+	box.content_margin_bottom = 6
+	return box
 
 func _highlight_wins() -> void:
 	var highlighted: Array = []
@@ -100,4 +125,5 @@ func _highlight_wins() -> void:
 			if not highlighted.has(index):
 				highlighted.append(index)
 	for index in highlighted:
-		_cells[index].add_theme_stylebox_override("panel", UITheme.style(UITheme.PANEL_LIGHT.lightened(0.12), UITheme.GOLD, 8))
+		_cells[index].add_theme_stylebox_override("panel", _cell_style(Color(UITheme.SELECTION, 0.16), UITheme.SELECTION))
+		_names[index].add_theme_color_override("font_color", UITheme.GOLD)

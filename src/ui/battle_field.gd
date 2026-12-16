@@ -22,12 +22,15 @@ func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	_message = UITheme.label("Сначала сделайте вызов", 18, UITheme.MUTED)
+	_message = UITheme.label("Сначала сделайте вызов", 16, UITheme.MUTED)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message.max_lines_visible = 2
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_message.position = Vector2(-240, -46)
-	_message.size = Vector2(480, 30)
+	_message.position = Vector2(-350, -64)
+	_message.size = Vector2(700, 56)
 	add_child(_message)
+	UITheme.ornament(self)
 
 func set_battle(battle: BattleSystem) -> void:
 	_battle = battle
@@ -166,7 +169,7 @@ func _spell_color(kind: String) -> Color:
 		_: return UITheme.RED
 
 func _draw() -> void:
-	draw_style_box(UITheme.style(Color("#0e1827"), UITheme.BORDER), Rect2(Vector2.ZERO, size))
+	draw_style_box(UITheme.style(UITheme.INSET, UITheme.BORDER), Rect2(Vector2.ZERO, size))
 	for rift in _rifts:
 		var center := _screen_position(rift["position"])
 		var radius := float(rift["radius"]) * size.x / float(BalanceData.get_data()["battle"]["field_width"]) / _field_scale

@@ -6,6 +6,9 @@ const RibbonEditorScene := preload("res://scenes/components/ribbon_editor.tscn")
 var _shop := ShopSystem.new()
 var _magic := MagicSystem.new()
 var _editor: PanelContainer
+var _editor_host: VBoxContainer
+var _toggle_ribbon_button: Button
+var _ribbon_editor_visible := false
 var _offers_row: HBoxContainer
 var _spell_offers_row: HBoxContainer
 var _spell_title: Label
@@ -42,35 +45,35 @@ func _build_ui() -> void:
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 16)
 	page.add_child(main)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 12)
-	main.add_child(left)
+	_editor_host = VBoxContainer.new()
+	_editor_host.custom_minimum_size.x = 470
+	_editor_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_editor_host.visible = false
+	main.add_child(_editor_host)
 	_editor = RibbonEditorScene.instantiate()
 	_editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_editor.symbol_selected.connect(func(_index: int) -> void: _refresh_remove())
-	left.add_child(_editor)
-	var hand_panel := UITheme.panel(left)
-	var hand_content := VBoxContainer.new()
-	hand_content.add_theme_constant_override("separation", 6)
-	hand_panel.add_child(hand_content)
-	_hand_title = UITheme.label("", 14, UITheme.GOLD)
-	hand_content.add_child(_hand_title)
-	_hand_row = HBoxContainer.new()
-	_hand_row.add_theme_constant_override("separation", 7)
-	hand_content.add_child(_hand_row)
-	var hand_hint := UITheme.label("Нажмите на карту, чтобы сбросить её без возврата золота.", 11, UITheme.MUTED)
-	hand_content.add_child(hand_hint)
+	_editor_host.add_child(_editor)
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 510
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 12)
 	main.add_child(right)
-	var title := UITheme.label("МАСТЕРСКАЯ ЛЕНТЫ", 22, UITheme.GOLD)
-	right.add_child(title)
-	var subtitle := UITheme.label("Покупайте сильные символы и удаляйте лишние. Чем короче лента, тем выше шанс нужной линии.", 13, UITheme.MUTED)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 12)
+	right.add_child(title_row)
+	var title := UITheme.heading("ПРЕДЛОЖЕНИЯ ТОРГОВЦА", 23, UITheme.GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title)
+	_toggle_ribbon_button = UITheme.button("ИЗМЕНИТЬ ЛЕНТУ", UITheme.MUTED)
+	_toggle_ribbon_button.custom_minimum_size.x = 250
+	_toggle_ribbon_button.add_theme_font_size_override("font_size", 12)
+	_toggle_ribbon_button.pressed.connect(_toggle_ribbon_editor)
+	title_row.add_child(_toggle_ribbon_button)
+	var subtitle := UITheme.label("Покупайте символы и заклинания. Модификация ленты открывается отдельно и не занимает место в магазине.", 13, UITheme.MUTED)
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(subtitle)
 	_offers_row = HBoxContainer.new()
@@ -94,6 +97,17 @@ func _build_ui() -> void:
 	var spell_hint := UITheme.label("Пассивные сгорают после боя. Активные сохраняются, пока не применены.", 11, UITheme.MUTED)
 	spell_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(spell_hint)
+	var hand_panel := UITheme.panel(right)
+	var hand_content := VBoxContainer.new()
+	hand_content.add_theme_constant_override("separation", 6)
+	hand_panel.add_child(hand_content)
+	_hand_title = UITheme.label("", 14, UITheme.GOLD)
+	hand_content.add_child(_hand_title)
+	_hand_row = HBoxContainer.new()
+	_hand_row.add_theme_constant_override("separation", 7)
+	hand_content.add_child(_hand_row)
+	var hand_hint := UITheme.label("Нажмите на карту, чтобы сбросить её без возврата золота.", 11, UITheme.MUTED)
+	hand_content.add_child(hand_hint)
 	_message = UITheme.label("Покупки необязательны. Золото пригодится для следующего вызова.", 14, UITheme.MUTED)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -103,7 +117,18 @@ func _build_ui() -> void:
 	next.pressed.connect(_next_wave)
 	right.add_child(next)
 
+func _toggle_ribbon_editor() -> void:
+	_ribbon_editor_visible = not _ribbon_editor_visible
+	_editor_host.visible = _ribbon_editor_visible
+	_editor.selected_index = -1
+	_refresh_remove()
+	_refresh_ribbon_toggle()
+
+func _refresh_ribbon_toggle() -> void:
+	_toggle_ribbon_button.text = "СКРЫТЬ ЛЕНТУ" if _ribbon_editor_visible else "ЛЕНТА  %d / %d  •  ИЗМЕНИТЬ" % [RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"])]
+
 func _refresh() -> void:
+	_refresh_ribbon_toggle()
 	for child in _offers_row.get_children():
 		_offers_row.remove_child(child)
 		child.queue_free()
@@ -170,8 +195,11 @@ func _refresh_hand() -> void:
 		_hand_row.add_child(card)
 
 func _refresh_remove() -> void:
-	if _editor.selected_index < 0:
-		_remove_button.text = "ВЫБЕРИТЕ СИМВОЛ СЛЕВА"
+	if not _ribbon_editor_visible:
+		_remove_button.text = "ОТКРОЙТЕ ЛЕНТУ ДЛЯ УДАЛЕНИЯ СИМВОЛОВ"
+		_remove_button.disabled = true
+	elif _editor.selected_index < 0:
+		_remove_button.text = "ВЫБЕРИТЕ СИМВОЛ В ЛЕНТЕ"
 		_remove_button.disabled = true
 	else:
 		_remove_button.text = "УДАЛИТЬ ВЫБРАННЫЙ  •  %d ЗОЛОТА" % _shop.removal_cost()
@@ -184,6 +212,8 @@ func _buy(index: int) -> void:
 	_refresh()
 
 func _remove() -> void:
+	if not _ribbon_editor_visible:
+		return
 	var result := _shop.remove_symbol(_editor.selected_index)
 	if result["success"]:
 		_editor.selected_index = -1
