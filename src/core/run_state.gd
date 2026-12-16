@@ -37,11 +37,11 @@ var meta_elite_drop: float = 0.0
 var meta_boss_extra: float = 0.0
 var meta_sale: float = 0.0
 const DIFFICULTIES := [
-	{"name": "Обычная", "power": 1.0, "reward": 1.0},
-	{"name": "Сложная", "power": 1.15, "reward": 1.25},
-	{"name": "Героическая", "power": 1.30, "reward": 1.50},
+	{"name": "Обычная", "power": 1.0, "reward": 1},
+	{"name": "Сложная", "power": 1.4, "reward": 2},
+	{"name": "Героическая", "power": 1.8, "reward": 3},
 ]
-var difficulty := 0
+var difficulty := -1
 var meta_wave_reward: float = 0.0
 var reliquary_level: int = 0
 var class_levels: Dictionary = {}
@@ -56,7 +56,7 @@ func start_run(requested_seed: int = 0) -> void:
 	var data := BalanceData.get_data()
 	gold = int(data["run"]["starting_gold"])
 	wave = 1
-	difficulty = 0
+	difficulty = -1
 	ribbon = data["run"]["starting_ribbon"].duplicate()
 	extra_musters = 0
 	extra_spell_slots = 0
@@ -131,15 +131,22 @@ func revive_count() -> int:
 func sale_multiplier() -> float:
 	return 1.0 + meta_sale
 
+func choose_difficulty(level: int) -> bool:
+	if difficulty >= 0 or level < 0 or level >= DIFFICULTIES.size():
+		return false
+	difficulty = level
+	return true
+
 func enemy_power() -> float:
-	return DIFFICULTIES[difficulty].power
+	return DIFFICULTIES[difficulty].power if difficulty >= 0 else 1.0
 
 func wave_reward(wave: int, level: int = -1) -> int:
 	var chosen := difficulty if level < 0 else level
-	return roundi(float(BalanceData.wave_reward(wave)) * (1.0 + meta_wave_reward) * float(DIFFICULTIES[chosen].reward))
+	var base := roundi(float(BalanceData.wave_reward(wave)) * (1.0 + meta_wave_reward))
+	return base * int(DIFFICULTIES[chosen].reward) if chosen >= 0 else base
 
 func victory_gold(victory: bool) -> int:
-	return wave_reward(wave) if victory else 0
+	return wave_reward(wave) if victory and difficulty >= 0 else 0
 
 func next_muster_cost() -> int:
 	var costs: Array = BalanceData.get_data()["run"]["muster_costs"]
@@ -154,7 +161,7 @@ func pay_muster() -> bool:
 	return true
 
 func reset_wave() -> void:
-	difficulty = 0
+	difficulty = -1
 	musters_left = max_musters_per_wave()
 	damage_bonus = 0.0
 
@@ -171,7 +178,7 @@ func freeze_campaign_clock() -> void:
 func record_wave(result: BattleResult, reward_delta: int) -> void:
 	history.append({
 		"wave": wave,
-		"difficulty": DIFFICULTIES[difficulty].name,
+		"difficulty": DIFFICULTIES[difficulty].name if difficulty >= 0 else "—",
 		"victory": result.victory,
 		"duration": result.duration,
 		"gold_after": gold,

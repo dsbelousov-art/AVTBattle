@@ -76,6 +76,7 @@ func _render() -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	_save("%s/implemented_reserve%s.png" % [OUTPUT, suffix])
+	screen._select_difficulty(1)
 	screen._recruit("guardian")
 	await create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw

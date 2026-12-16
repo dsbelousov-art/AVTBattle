@@ -179,6 +179,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 	var reached_wave: int = 1
 	var campaign_won: bool = false
 	while RunState.wave <= BalanceData.campaign_waves():
+		RunState.choose_difficulty(0)
 		var wave: int = int(RunState.wave)
 		reached_wave = wave
 		var stats := {
@@ -493,6 +494,8 @@ func _self_check() -> void:
 	_check(RunState.army_roster == ["guardian", "guardian", "archer", "healer"])
 	var stock := ["guardian", "charge", "empty"]
 	var before_gold: int = RunState.gold
+	_check(_summons.recruit("guardian", stock).is_empty())
+	_check(RunState.choose_difficulty(0))
 	_check(_summons.recruit("guardian", stock)["units"] == ["guardian", "guardian"])
 	_check(_summons.recruit("guardian", stock).is_empty() and _summons.recruit("empty", stock).is_empty())
 	_check(RunState.gold == before_gold and RunState.musters_left == 1)
@@ -550,9 +553,11 @@ func _self_check() -> void:
 	RunState.history.append({"wave": 1})
 	RunState.finished = true
 	_check(RunState.can_retry_wave(), "Второй шанс доступен после поражения")
+	RunState.choose_difficulty(2)
 	_check(RunState.retry_wave(), "Второй шанс переигрывает волну")
 	_check(RunState.gold == 77 and RunState.army_roster.size() == 1 and RunState.spell_hand.size() == 1, "Второй шанс восстанавливает армию, золото и руку")
 	_check(RunState.history.is_empty() and not RunState.finished, "Второй шанс откатывает запись волны")
+	_check(RunState.difficulty == -1)
 	_check(not RunState.can_retry_wave(), "Второй шанс тратится")
 	RunState.start_run(12345)
 	RunState.gold = 100
@@ -669,22 +674,30 @@ func _self_check() -> void:
 	wave_screen._ask_exit_to_menu()
 	_check(wave_screen._phase == "exit_prompt" and wave_screen._exit_confirm.visible)
 	wave_screen._cancel_exit_to_menu()
-	_check(wave_screen._phase == "muster")
+	_check(wave_screen._phase == "difficulty" and RunState.difficulty == -1)
 	var initial_count: int = wave_screen._allies.size()
 	var initial_gold: int = RunState.gold
 	var base_hp: float = wave_screen._enemies[0].data.max_hp
-	for level in [1, 2, 0, 2]:
-		wave_screen._difficulty_buttons[level].pressed.emit()
-		_check(RunState.gold == initial_gold and RunState.difficulty == level)
-		_check(RunState.victory_gold(true) == [24,30,36][level] and RunState.victory_gold(false) == 0)
-		_check(wave_screen._enemies[0].data.max_hp == roundf(base_hp * RunState.enemy_power()))
+	_check(wave_screen._fight_button.disabled and wave_screen._choices["guardian"][0].disabled)
+	wave_screen._start_battle()
+	wave_screen._recruit("guardian")
+	_check(wave_screen._phase == "difficulty" and wave_screen._allies.size() == initial_count)
+	_check(not RunState.choose_difficulty(-1) and not RunState.choose_difficulty(3))
+	for level in range(3):
+		_check(RunState.wave_reward(1,level) == [24,48,72][level])
+		_check(is_equal_approx(RunState.DIFFICULTIES[level].power, [1.0,1.4,1.8][level]))
+	wave_screen._difficulty_buttons[1].pressed.emit()
+	_check(RunState.gold == initial_gold and RunState.difficulty == 1)
+	_check(RunState.victory_gold(true) == 48 and RunState.victory_gold(false) == 0)
+	_check(wave_screen._enemies[0].data.max_hp == roundf(base_hp * RunState.enemy_power()))
+	_check(wave_screen._difficulty_buttons[2].disabled and not wave_screen._fight_button.disabled)
 	wave_screen._recruit("guardian")
 	_check(wave_screen._allies.size() == initial_count + 2 and wave_screen._phase == "muster")
-	wave_screen._select_difficulty(1)
+	wave_screen._select_difficulty(2)
 	_check(wave_screen._allies.size() == initial_count + 2 and RunState.gold == initial_gold)
 	wave_screen._recruit("archer")
 	wave_screen._select_difficulty(0)
-	_check(RunState.difficulty == 1 and is_equal_approx(wave_screen._battle.enemy_power, 1.15))
+	_check(RunState.difficulty == 1 and is_equal_approx(wave_screen._battle.enemy_power, 1.4))
 	_check(wave_screen._allies.size() == initial_count + 4)
 	_check(wave_screen._battle_active)
 	wave_screen._ask_exit_to_menu()
@@ -694,7 +707,7 @@ func _self_check() -> void:
 	wave_screen._battle_active = false
 	wave_screen.queue_free()
 	RunState.advance_wave()
-	_check(RunState.difficulty == 0 and RunState.wave_reward(2) == BalanceData.wave_reward(2))
+	_check(RunState.difficulty == -1 and RunState.victory_gold(true) == 0)
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
 	_section = "meta-flow"
 	RunState.start_run(9090)
@@ -725,6 +738,7 @@ func _self_check() -> void:
 	_check(is_equal_approx(RunState.meta_boss_extra, 0.3), "Трофейщик 2: босс +30 п.п.")
 	_check(is_equal_approx(RunState.sale_multiplier(), 1.4), "Оценщик 2: продажа +40%")
 	_check(is_equal_approx(RunState.meta_wave_reward, 0.2) and RunState.wave_reward(1) == 29, "Щедрые награды 2: 24 → 29")
+	_check(RunState.wave_reward(1,1) == 58 and RunState.wave_reward(1,2) == 87, "Сначала округляется базовая награда с улучшениями")
 	_check(RunState.backpack.size() == 1 and str(RunState.backpack[0].get("source", "")) == "Реликварий", "Реликварий кладёт реликвию в рюкзак")
 	var revived_unit := UnitInstance.new(UnitData.new("archer", "ally"), Vector2.ZERO)
 	revived_unit.hp = 0.0
@@ -1179,6 +1193,7 @@ func _magic_self_check() -> void:
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
 	_check(run_screen._spell_hand._cards.size() == RunState.max_spell_hand())
+	run_screen._select_difficulty(0)
 	run_screen._start_battle()
 	_check(run_screen._battle_active)
 	_check(is_equal_approx(float(run_screen._battle._spell_modifiers["experience"]), 2.0))
@@ -1312,6 +1327,7 @@ func _show_magic_preview() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "wall"}, {"uid": 4, "id": "meteor"}, {"uid": 5, "id": "heal_area"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
+	run_screen._select_difficulty(0)
 	run_screen._start_battle()
 	run_screen._on_spell_requested(1)
 	run_screen._on_spell_dropped(2, Vector2(465, 170))

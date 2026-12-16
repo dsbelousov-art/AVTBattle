@@ -17,7 +17,7 @@ func reinforcement(id: String) -> Dictionary:
 
 func recruit(id: String, reserve: Array) -> Dictionary:
 	var state := _run_state()
-	if not reserve.has(id) or state.musters_left <= 0:
+	if state.difficulty < 0 or not reserve.has(id) or state.musters_left <= 0:
 		return {}
 	var effects := reinforcement(id)
 	if effects.is_empty() or not state.pay_muster():
