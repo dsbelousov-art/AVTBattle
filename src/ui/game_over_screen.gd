@@ -63,12 +63,12 @@ func _build_ui() -> void:
 	table.add_theme_constant_override("h_separation", 28)
 	table.add_theme_constant_override("v_separation", 6)
 	content.add_child(table)
-	for heading in ["ВОЛНА", "ИСХОД", "ВЫЗОВ", "ВРЕМЯ", "ЗОЛОТО"]:
+	for heading in ["ВОЛНА", "ИСХОД", "НАГРАДА", "ВРЕМЯ", "ЗОЛОТО"]:
 		table.add_child(UITheme.label(heading, 12, UITheme.MUTED))
 	for entry in RunState.history:
 		table.add_child(UITheme.label(str(entry["wave"]), 14))
 		table.add_child(UITheme.label("Победа" if entry["victory"] else "Поражение", 14, UITheme.GREEN if entry["victory"] else UITheme.RED))
-		table.add_child(UITheme.label("%d  ×%d" % [entry["fee"], entry["multiplier"]], 14))
+		table.add_child(UITheme.label(str(entry.get("reward_delta", 0)), 14))
 		table.add_child(UITheme.label("%.1f сек" % entry["duration"], 14))
 		table.add_child(UITheme.label(str(entry["gold_after"]), 14, UITheme.GOLD))
 
@@ -110,4 +110,4 @@ func _upgrade_summary(meta: Dictionary) -> String:
 			continue
 		var definition := BalanceData.meta_upgrade(upgrade_id)
 		parts.append("%s %d/%d" % [str(definition.get("name", upgrade_id)), level, int(definition.get("max_level", 0))])
-	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из казны можно вложить в уровень юнитов, призывы, слоты заклинаний, золото с линий и предметы"
+	return "  •  ".join(parts) if not parts.is_empty() else "пока нет — золото из казны можно вложить в уровень юнитов, призывы, слоты заклинаний, золотые карты и предметы"

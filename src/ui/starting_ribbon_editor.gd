@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	add_child(UITheme.label("СТАРТОВАЯ ЛЕНТА", 18, UITheme.GOLD))
-	var hint := UITheme.label("Нажмите на символ в ленте, чтобы удалить одну копию. Справа добавляются новые символы. Все ячейки имеют равный шанс.", 13, UITheme.MUTED)
+	var hint := UITheme.label("Нажмите на символ в ленте, чтобы удалить одну копию. Справа добавляются новые символы. Каждая копия даёт один выбор за волну.", 13, UITheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(hint)
 	var main := HBoxContainer.new()
@@ -110,8 +110,8 @@ func refresh() -> void:
 		counts[symbol_id] = int(counts.get(symbol_id, 0)) + 1
 	var parts: Array = []
 	for symbol_id in counts:
-		parts.append("%s %.0f%%" % [BalanceData.symbol_data(str(symbol_id))["name"], 100.0 * float(counts[symbol_id]) / maxi(1, _strip.size())])
-	_stats.text = "Шанс в ячейке:  " + "  •  ".join(parts)
+		parts.append("%s ×%d" % [BalanceData.symbol_data(str(symbol_id))["name"], counts[symbol_id]])
+	_stats.text = "Запас:  " + "  •  ".join(parts)
 
 func _add_symbol(symbol_id: String) -> void:
 	if _strip.size() >= int(BalanceData.get_data()["run"]["max_ribbon_size"]):

@@ -1,40 +1,32 @@
 class_name SummonSystem
-extends RefCounted
 
-## Длинная лента режет частоту линий; линия юнитов компенсирует это двумя бойцами.
-const UNIT_SUMMONS_PER_LINE := 2
+func reinforcement(id: String) -> Dictionary:
+	var data: Dictionary = BalanceData.get_data()["symbols"].get(id, {})
+	match data.get("effect", ""):
+		"unit":
+			return {"units": [id, id], "gold": 0, "damage_bonus": 0.0}
+		"gold", "charge":
+			var gold := 0
+			var bonus := 0.0
+			if data["effect"] == "gold":
+				gold = roundi(float(data["amount"]) * float(_run_state().gold_line_multiplier()))
+			else:
+				bonus = float(data["amount"])
+			return {"units": [data["summon"]], "gold": gold, "damage_bonus": bonus}
+	return {}
 
-func resolve(result: MusterResult, lines_override: Variant = null) -> Dictionary:
-	var summoned: Array = []
-	var gold: int = 0
-	var bonus: float = 0.0
-	var line_units: Dictionary = {}
-	var line_counts: Dictionary = {}
-	var gold_multiplier: float = 1.0
+func recruit(id: String, reserve: Array) -> Dictionary:
 	var state := _run_state()
-	if state != null:
-		gold_multiplier = float(state.gold_line_multiplier())
-	var lines: Array = result.winning_lines if lines_override == null else lines_override
-	for line in lines:
-		match line["effect"]:
-			"unit":
-				for _index in range(UNIT_SUMMONS_PER_LINE):
-					summoned.append(line["symbol"])
-				line_units[line["line"]] = line["symbol"]
-				line_counts[line["line"]] = UNIT_SUMMONS_PER_LINE
-			"gold":
-				gold += roundi(float(line["amount"]) * gold_multiplier)
-			"charge":
-				bonus += float(line["amount"])
-		if line["effect"] in ["gold", "charge"]:
-			var fighter := str(BalanceData.symbol_data(str(line["symbol"])).get("summon", ""))
-			if fighter.is_empty():
-				var available: Array = BalanceData.get_data()["allies"].keys().filter(func(unit_id: String) -> bool: return bool(BalanceData.ally_data(unit_id).get("summonable", true)))
-				fighter = Services.rng().pick(available)
-			summoned.append(fighter)
-			line_units[line["line"]] = fighter
-			line_counts[line["line"]] = 1
-	return {"units": summoned, "gold": gold, "damage_bonus": bonus, "line_units": line_units, "line_counts": line_counts}
+	if not reserve.has(id) or state.musters_left <= 0:
+		return {}
+	var effects := reinforcement(id)
+	if effects.is_empty() or not state.pay_muster():
+		return {}
+	reserve.erase(id)
+	state.musters_left -= 1
+	state.add_gold(effects["gold"])
+	state.damage_bonus += effects["damage_bonus"]
+	return effects
 
 func create_allies(unit_ids: Array, existing: Array = []) -> Array:
 	var allies: Array = []

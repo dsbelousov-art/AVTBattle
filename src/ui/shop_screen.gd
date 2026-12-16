@@ -108,7 +108,7 @@ func _build_ui() -> void:
 	hand_content.add_child(_hand_row)
 	var hand_hint := UITheme.label("Нажмите на карту, чтобы сбросить её без возврата золота.", 11, UITheme.MUTED)
 	hand_content.add_child(hand_hint)
-	_message = UITheme.label("Покупки необязательны. Золото пригодится для следующего вызова.", 14, UITheme.MUTED)
+	_message = UITheme.label("Покупки необязательны. Золото пригодится для подкреплений.", 14, UITheme.MUTED)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_message)

@@ -2,7 +2,7 @@ extends PanelContainer
 
 var _gold: Label
 var _wave: Label
-var _challenge: Label
+var _reward: Label
 var _ribbon: Label
 var _status: Label
 var _sound: Button
@@ -54,19 +54,19 @@ func _ready() -> void:
 	_gold = UITheme.heading("", 22, UITheme.GOLD)
 	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gold_box.add_child(_gold)
-	_challenge = UITheme.label("", 11, UITheme.MUTED)
-	_challenge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	gold_box.add_child(_challenge)
+	_reward = UITheme.label("", 11, UITheme.MUTED)
+	_reward.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gold_box.add_child(_reward)
 
 	var phases := HBoxContainer.new()
 	phases.custom_minimum_size.y = 24
 	phases.add_theme_constant_override("separation", 8)
 	content.add_child(phases)
-	for index in range(4):
+	for index in range(3):
 		var panel := PanelContainer.new()
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		phases.add_child(panel)
-		var label := UITheme.label(["01  ВЫЗОВ", "02  ПРИЗЫВ АРМИИ", "03  АВТОБОЙ", "04  РЕЗУЛЬТАТ"][index], 11)
+		var label := UITheme.label(["01  ПОДКРЕПЛЕНИЯ", "02  АВТОБОЙ", "03  РЕЗУЛЬТАТ"][index], 11)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		panel.add_child(label)
 		_phase_panels.append(panel)
@@ -74,7 +74,6 @@ func _ready() -> void:
 	UITheme.ornament(self)
 	EventBus.gold_changed.connect(func(_value: int) -> void: refresh())
 	EventBus.wave_changed.connect(func(_value: int) -> void: refresh())
-	EventBus.challenge_changed.connect(func(_fee: int, _multiplier: int) -> void: refresh())
 	EventBus.ribbon_changed.connect(refresh)
 	set_phase(0)
 	refresh()
@@ -84,8 +83,7 @@ func refresh() -> void:
 		return
 	_gold.text = "●  %d" % RunState.gold
 	_wave.text = "ВОЛНА %d / %d" % [RunState.wave, BalanceData.campaign_waves()]
-	var free_percent := int(float(BalanceData.get_data()["run"]["free_reward_multiplier"]) * 100.0)
-	_challenge.text = "Без вызова  •  %d%% награды" % free_percent if RunState.fee == 0 else "Взнос  %d  •  ×%d" % [RunState.fee, RunState.multiplier]
+	_reward.text = "За победу  %d" % RunState.wave_reward(RunState.wave)
 	_ribbon.text = "Лента  %d / %d  •  Армия  %d" % [RunState.ribbon.size(), int(BalanceData.get_data()["run"]["max_ribbon_size"]), RunState.army_roster.size()]
 
 func set_status(text: String, color: Color = UITheme.MUTED) -> void:

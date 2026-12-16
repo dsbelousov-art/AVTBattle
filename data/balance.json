@@ -62,23 +62,6 @@
 		"tick_seconds": 0.1,
 		"time_scale": 1.0
 	},
-	"challenges": [
-		{
-			"enemy_power": 1.0,
-			"multiplier": 1.0,
-			"fee": 10.0
-		},
-		{
-			"enemy_power": 1.4,
-			"multiplier": 2.0,
-			"fee": 30.0
-		},
-		{
-			"enemy_power": 1.8,
-			"multiplier": 3.0,
-			"fee": 60.0
-		}
-	],
 	"boss_variants": {
 		"10": [
 			"berserker"
@@ -1048,7 +1031,7 @@
 					100.0,
 					240.0
 				],
-				"description": "Латники с золотых и зарядных линий появляются на уровне 2 / 3 / 4.",
+				"description": "Латники с карт золота и заряда появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
@@ -1124,7 +1107,7 @@
 					120.0,
 					280.0
 				],
-				"description": "Золотые линии дают +25% золота за уровень: 200 → 250 → 300.",
+				"description": "Золотая карта даёт на 25% больше золота за уровень.",
 				"effect_per_level": 0.25,
 				"kind": "gold_line",
 				"max_level": 2.0,
@@ -1156,11 +1139,11 @@
 					500.0,
 					1200.0
 				],
-				"description": "+1 переброс колонки за волну. Базово 1, с улучшением — 2, затем 3.",
+				"description": "Стоимость каждого платного призыва снижается на 1 золото за уровень.",
 				"effect_per_level": 1.0,
 				"kind": "extra_redraw",
 				"max_level": 2.0,
-				"name": "Переброс колонки"
+				"name": "Снабжение"
 			},
 			"second_chance": {
 				"costs": [
@@ -1237,7 +1220,6 @@
 			"charge",
 			"charge"
 		],
-		"free_reward_multiplier": 0.5,
 		"max_ribbon_size": 20.0,
 		"min_ribbon_size": 6.0,
 		"reward_multiplier": 1.0,
@@ -1733,7 +1715,7 @@
 			"short": "—"
 		},
 		"gold": {
-			"amount": 200.0,
+			"amount": 4.0,
 			"color": "#f2cc60",
 			"effect": "gold",
 			"name": "Золото",

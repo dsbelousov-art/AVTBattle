@@ -3,8 +3,6 @@ extends Node
 var gold: int = 0
 var wave: int = 1
 var ribbon: Array = []
-var fee: int = 0
-var multiplier: int = 1
 var musters_left: int = 0
 var damage_bonus: float = 0.0
 var removals: int = 0
@@ -13,8 +11,7 @@ var history: Array = []
 var finished: bool = false
 var won: bool = false
 var run_number: int = 0
-var redraws_left: int = 1
-var meta_redraws: int = 0
+var muster_discount: int = 0
 var inherited_army: Array = []
 var army_roster: Array = []
 var final_army: Array = []
@@ -54,8 +51,6 @@ func start_run(requested_seed: int = 0) -> void:
 	gold = int(data["run"]["starting_gold"])
 	wave = 1
 	ribbon = data["run"]["starting_ribbon"].duplicate()
-	fee = 0
-	multiplier = 1
 	extra_musters = 0
 	extra_spell_slots = 0
 	meta_item_stats = 0.0
@@ -70,8 +65,7 @@ func start_run(requested_seed: int = 0) -> void:
 	meta_sale = 0.0
 	meta_wave_reward = 0.0
 	reliquary_level = 0
-	meta_redraws = 0
-	redraws_left = max_redraws()
+	muster_discount = 0
 	class_levels = {}
 	musters_left = max_musters_per_wave()
 	damage_bonus = 0.0
@@ -101,30 +95,6 @@ func start_run(requested_seed: int = 0) -> void:
 	Services.events().gold_changed.emit(gold)
 	Services.events().wave_changed.emit(wave)
 	Services.events().ribbon_changed.emit()
-	Services.events().challenge_changed.emit(fee, multiplier)
-
-func choose_challenge(requested_fee: int) -> bool:
-	if requested_fee == 0:
-		fee = 0
-		multiplier = 1
-		Services.events().challenge_changed.emit(fee, multiplier)
-		return true
-	var minimum := int(BalanceData.get_data()["challenges"][0]["fee"])
-	if gold < minimum:
-		fee = 0
-		multiplier = 1
-		Services.events().challenge_changed.emit(fee, multiplier)
-		return true
-	for challenge in BalanceData.get_data()["challenges"]:
-		if int(challenge["fee"]) == requested_fee and gold >= requested_fee:
-			fee = requested_fee
-			multiplier = int(challenge["multiplier"])
-			gold -= fee
-			Services.events().gold_changed.emit(gold)
-			Services.events().challenge_changed.emit(fee, multiplier)
-			return true
-	return false
-
 func add_gold(amount: int) -> void:
 	gold = maxi(0, gold + amount)
 	Services.events().gold_changed.emit(gold)
@@ -138,18 +108,6 @@ func max_spell_hand() -> int:
 
 func spawn_level_for(unit_id: String) -> int:
 	return maxi(1, int(class_levels.get(unit_id, 1)))
-
-func max_redraws() -> int:
-	return 1 + meta_redraws
-
-func can_redraw() -> bool:
-	return redraws_left > 0
-
-func consume_redraw() -> bool:
-	if redraws_left <= 0:
-		return false
-	redraws_left -= 1
-	return true
 
 func item_stat_multiplier() -> float:
 	return 1.0 + meta_item_stats
@@ -169,16 +127,10 @@ func sale_multiplier() -> float:
 func wave_reward(wave: int) -> int:
 	return roundi(float(BalanceData.wave_reward(wave)) * (1.0 + meta_wave_reward))
 
-func enemy_power() -> float:
-	for challenge in BalanceData.get_data()["challenges"]:
-		if int(challenge["fee"]) == fee:
-			return float(challenge.get("enemy_power", 1.0))
-	return 1.0
-
 func next_muster_cost() -> int:
 	var costs: Array = BalanceData.get_data()["run"]["muster_costs"]
 	var index := max_musters_per_wave() - musters_left
-	return int(costs[index]) if index >= 0 and index < costs.size() else 0
+	return maxi(0, int(costs[index]) - muster_discount) if index >= 0 and index < costs.size() else 0
 
 func pay_muster() -> bool:
 	var cost := next_muster_cost()
@@ -188,12 +140,8 @@ func pay_muster() -> bool:
 	return true
 
 func reset_wave() -> void:
-	fee = 0
-	multiplier = 1
 	musters_left = max_musters_per_wave()
 	damage_bonus = 0.0
-	redraws_left = max_redraws()
-	Services.events().challenge_changed.emit(fee, multiplier)
 
 func campaign_elapsed_seconds() -> float:
 	if campaign_duration > 0.0:
@@ -210,8 +158,6 @@ func record_wave(result: BattleResult, reward_delta: int) -> void:
 		"wave": wave,
 		"victory": result.victory,
 		"duration": result.duration,
-		"fee": fee,
-		"multiplier": multiplier,
 		"gold_after": gold,
 		"reward_delta": reward_delta,
 		"survivors": result.surviving_allies,
@@ -321,7 +267,7 @@ func apply_meta(meta: Dictionary) -> void:
 	meta_sale = float(upgrades.get("appraiser", 0)) * float(BalanceData.meta_upgrade("appraiser").get("effect_per_level", 0.2))
 	meta_wave_reward = float(upgrades.get("generous", 0)) * float(BalanceData.meta_upgrade("generous").get("effect_per_level", 0.1))
 	reliquary_level = int(upgrades.get("reliquary", 0))
-	meta_redraws = int(upgrades.get("column_redraw", 0)) * int(BalanceData.meta_upgrade("column_redraw").get("effect_per_level", 1))
+	muster_discount = int(upgrades.get("column_redraw", 0)) * int(BalanceData.meta_upgrade("column_redraw").get("effect_per_level", 1))
 	class_levels = {}
 	for unit_id in ["guardian", "archer", "healer", "lancer"]:
 		var class_upgrade := int(upgrades.get("barracks_%s" % unit_id, 0))
@@ -335,7 +281,6 @@ func apply_meta(meta: Dictionary) -> void:
 		if not relic.is_empty():
 			backpack.append(relic)
 	musters_left = max_musters_per_wave()
-	redraws_left = max_redraws()
 
 func _set_roster_levels() -> void:
 	for index in range(army_roster.size()):
@@ -360,8 +305,6 @@ func serialize() -> Dictionary:
 		"gold": gold,
 		"wave": wave,
 		"ribbon": ribbon.duplicate(),
-		"fee": fee,
-		"multiplier": multiplier,
 		"musters_left": musters_left,
 		"extra_musters": extra_musters,
 		"extra_spell_slots": extra_spell_slots,
@@ -378,8 +321,7 @@ func serialize() -> Dictionary:
 		"meta_wave_reward": meta_wave_reward,
 		"reliquary_level": reliquary_level,
 		"class_levels": class_levels.duplicate(true),
-		"meta_redraws": meta_redraws,
-		"redraws_left": redraws_left,
+		"muster_discount": muster_discount,
 		"damage_bonus": damage_bonus,
 		"removals": removals,
 		"history": history.duplicate(true),

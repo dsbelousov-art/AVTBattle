@@ -75,9 +75,8 @@ func _render() -> void:
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	_save("%s/implemented_challenge%s.png" % [OUTPUT, suffix])
-	screen._on_challenge_selected(30)
-	screen._on_muster()
+	_save("%s/implemented_reserve%s.png" % [OUTPUT, suffix])
+	screen._recruit("guardian")
 	await create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	_save("%s/implemented_muster%s.png" % [OUTPUT, suffix])

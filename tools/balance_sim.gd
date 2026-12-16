@@ -5,7 +5,7 @@ var RNG: Node
 var EventBus: Node
 var GameState: Node
 var _runs: int = 300
-var _strategies: Array = ["x1", "x3", "random"]
+var _strategies: Array = ["front", "archers"]
 var _meta_campaigns: int = 0
 var _preview_loot: bool = false
 var _self_check_only: bool = false
@@ -19,10 +19,8 @@ var _self_check_ok: bool = false
 var _failures: Array = []
 var _section: String = "main"
 var _completed: Dictionary = {}
-var _ribbon := RibbonSystem.new()
 var _summons := SummonSystem.new()
 var _waves := WaveSystem.new()
-var _challenges := ChallengeSystem.new()
 var _army_save := ArmySaveSystem.new()
 var _loot := LootSystem.new()
 var _inventory := InventorySystem.new()
@@ -40,9 +38,9 @@ func _run() -> void:
 			_runs = maxi(1, int(argument.trim_prefix("--runs=")))
 		elif argument.begins_with("--strategies="):
 			var requested: Array = argument.trim_prefix("--strategies=").split(",", false)
-			_strategies = requested.filter(func(name: String) -> bool: return name in ["x1", "x3", "random", "human", "late3"])
+			_strategies = requested.filter(func(name: String) -> bool: return name in ["front", "archers"])
 			if _strategies.is_empty():
-				_strategies = ["x1", "x3", "random"]
+				_strategies = ["front", "archers"]
 		elif argument.begins_with("--meta-campaigns="):
 			_meta_campaigns = maxi(0, int(argument.trim_prefix("--meta-campaigns=")))
 		elif argument == "--preview-loot":
@@ -188,20 +186,22 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 			"battle_seconds": 0.0, "units_lost": 0, "loot_total": 0,
 			"legendary_total": 0, "loot_gold_total": 0, "army_size": 0
 		}
-		_choose_fee(strategy)
 		if _late_army > 0 and wave >= _late_army_wave:
 			_inflate_army(_late_army)
 		var allies := _summons.create_allies(RunState.army_roster)
 		var muster_count: int = int(RunState.max_musters_per_wave())
+		var reserve: Array = RunState.ribbon.duplicate()
+		if strategy == "archers":
+			reserve.reverse()
 		for muster_index in range(muster_count):
-			if RunState.musters_left <= 0 or not RunState.pay_muster():
+			var options := reserve.filter(func(id): return id != "empty")
+			if options.is_empty():
 				break
-			var muster := _ribbon.muster(RunState.ribbon)
-			var effects := _summons.resolve(muster)
+			var id: String = "archer" if strategy == "archers" and options.has("archer") else options[0]
+			var effects := _summons.recruit(id, reserve)
+			if effects.is_empty():
+				break
 			allies.append_array(_summons.create_allies(effects["units"], allies))
-			RunState.add_gold(int(effects["gold"]))
-			RunState.damage_bonus += float(effects["damage_bonus"])
-			RunState.musters_left -= 1
 			campaign_duration += float(BalanceData.get_data()["timing"]["muster_seconds"])
 		RunState.musters_left = 0
 		if _army_cap > 0 and allies.size() > _army_cap:
@@ -214,7 +214,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 				RunState.battle_loot_bonuses["quantity"] = float(RunState.battle_loot_bonuses["quantity"]) + float(spell["quantity"])
 		var battle := BattleSystem.new()
 		battle.record_events = false
-		battle.setup(allies, _waves.create_enemies(wave, 1, RunState.enemy_power()), RunState.damage_bonus, RunState.enemy_power())
+		battle.setup(allies, _waves.create_enemies(wave, 1, 1.0), RunState.damage_bonus, 1.0)
 		var magic := MagicSystem.new(false)
 		magic.apply_passives(battle)
 		_bot_cast_spells(battle, magic)
@@ -232,7 +232,7 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 		stats["legendary_total"] = int(loot_report["drops"].filter(func(item: Dictionary) -> bool: return item["quality"] == "orange").size())
 		stats["loot_gold_total"] = int(gray_sale.get("total", 0))
 		var reward: int = RunState.wave_reward(wave)
-		var gold_delta := _challenges.resolve(RunState.fee, RunState.multiplier, reward, result.victory)
+		var gold_delta: int = reward if result.victory else 0
 		RunState.add_gold(gold_delta)
 		RunState.record_wave(result, gold_delta)
 		stats["gold_total"] = RunState.gold
@@ -268,7 +268,7 @@ func _simulate_meta_progression(campaigns: int) -> Dictionary:
 	var history: Array = []
 	var priority := ["barracks_archer", "barracks_guardian", "barracks_healer", "extra_muster", "spell_slots", "forge", "guarantee", "hospital", "jeweler", "trophies", "war_chest", "insurance", "appraiser", "generous", "barracks_lancer", "mentor", "reliquary", "second_chance", "column_redraw"]
 	for index in range(campaigns):
-		var result := _simulate_campaign("x1", 2000 + index, {"upgrades": upgrades})
+		var result := _simulate_campaign("front", 2000 + index, {"upgrades": upgrades})
 		treasury += int(result["deposited_gold"])
 		var purchases: Array = []
 		var changed := true
@@ -320,34 +320,6 @@ func _inflate_army(target: int) -> void:
 	while RunState.army_roster.size() < target:
 		var pick: Dictionary = source[Services.rng().index(source.size())].duplicate(true)
 		RunState.army_roster.append(pick)
-
-func _choose_fee(strategy: String) -> void:
-	var affordable: Array = []
-	for challenge in BalanceData.get_data()["challenges"]:
-		if RunState.gold >= int(challenge["fee"]):
-			affordable.append(int(challenge["fee"]))
-	if affordable.is_empty():
-		RunState.choose_challenge(0)
-		return
-	match strategy:
-		"x1":
-			RunState.choose_challenge(affordable[0])
-		"x3":
-			RunState.choose_challenge(affordable.back())
-		"random":
-			RunState.choose_challenge(RNG.pick(affordable))
-		"human":
-			var desired := 10
-			if RunState.wave > 1:
-				desired = 60 if RunState.wave in [7, 8, 10] else 30
-			var chosen := 0
-			for challenge in BalanceData.get_data()["challenges"]:
-				var candidate := int(challenge["fee"])
-				if candidate <= desired and RunState.gold >= candidate:
-					chosen = maxi(chosen, candidate)
-			RunState.choose_challenge(chosen)
-		"late3":
-			RunState.choose_challenge(affordable.back() if RunState.wave >= 10 else affordable[0])
 
 func _bot_shop() -> void:
 	var shop := ShopSystem.new()
@@ -520,43 +492,13 @@ func _self_check() -> void:
 		_check(BalanceData.is_boss_wave(wave_index + 1) == (wave_index + 1 in [5, 10, 15]))
 	RunState.start_run(12345)
 	_check(RunState.army_roster == ["guardian", "guardian", "archer", "healer"])
-	for index in range(100):
-		var result := _ribbon.muster(RunState.ribbon)
-		_check(result.grid.size() == 9)
-		_check(result.winning_lines == _ribbon.evaluate(result.grid))
-	var gold_grid := ["gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold", "gold"]
-	var gold_result := MusterResult.new(gold_grid, _ribbon.evaluate(gold_grid))
-	var gold_effects := _summons.resolve(gold_result)
-	_check(gold_result.winning_lines.size() == 8 and gold_effects["units"].size() == 8 and gold_effects["gold"] == 1600)
-	_check(gold_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Золотая линия призывает Латника")
-	var charge_grid := ["charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge", "charge"]
-	var charge_result := MusterResult.new(charge_grid, _ribbon.evaluate(charge_grid))
-	var charge_effects := _summons.resolve(charge_result)
-	_check(charge_effects["units"].size() == 8 and is_equal_approx(charge_effects["damage_bonus"], 2.0))
-	_check(charge_effects["units"].all(func(unit_id: String) -> bool: return unit_id == "lancer"), "Линия заряда призывает Латника")
-	var unit_grid := ["guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian", "guardian"]
-	var unit_result := MusterResult.new(unit_grid, _ribbon.evaluate(unit_grid))
-	var unit_effects := _summons.resolve(unit_result)
-	_check(unit_result.winning_lines.size() == 8 and unit_effects["units"].size() == 16, "Линия юнитов призывает двоих")
-	_check(unit_effects["line_counts"].values().all(func(count: int) -> bool: return count == 2))
-	var diagonal := ["guardian", "empty", "archer", "empty", "guardian", "empty", "healer", "empty", "guardian"]
-	var diagonal_wins := _ribbon.evaluate(diagonal)
-	_check(diagonal_wins.size() == 1 and diagonal_wins[0]["line"] == 3)
-	var anti_diagonal := ["empty", "empty", "archer", "empty", "archer", "empty", "archer", "empty", "empty"]
-	var anti_wins := _ribbon.evaluate(anti_diagonal)
-	_check(anti_wins.size() == 1 and anti_wins[0]["line"] == 4)
-	var vertical := ["guardian", "empty", "empty", "guardian", "empty", "empty", "guardian", "empty", "empty"]
-	var vertical_wins := _ribbon.evaluate(vertical)
-	_check(vertical_wins.size() == 1 and vertical_wins[0]["line"] == 5)
-	var column_result := _ribbon.muster_column(vertical, 1, RunState.ribbon)
-	for cell_index in range(9):
-		if cell_index % 3 != 1:
-			_check(column_result.grid[cell_index] == vertical[cell_index])
-	var no_duplicate_effects := _summons.resolve(column_result, [])
-	_check(no_duplicate_effects["units"].is_empty() and no_duplicate_effects["gold"] == 0 and no_duplicate_effects["damage_bonus"] == 0.0)
-	_check(RunState.can_redraw() and RunState.consume_redraw() and not RunState.can_redraw(), "Переброс колонки тратится за волну")
-	RunState.reset_wave()
-	_check(RunState.can_redraw() and RunState.redraws_left == RunState.max_redraws(), "Переброс колонки восстанавливается на новой волне")
+	var stock := ["guardian", "charge", "empty"]
+	var before_gold: int = RunState.gold
+	_check(_summons.recruit("guardian", stock)["units"] == ["guardian", "guardian"])
+	_check(_summons.recruit("guardian", stock).is_empty() and _summons.recruit("empty", stock).is_empty())
+	_check(RunState.gold == before_gold and RunState.musters_left == 1)
+	_check(_summons.recruit("charge", stock)["units"] == ["lancer"])
+	_check(is_equal_approx(RunState.damage_bonus, 0.25) and RunState.musters_left == 0)
 	RunState.start_run(1)
 	var muster_costs: Array = BalanceData.get_data()["run"]["muster_costs"]
 	_check(RunState.max_musters_per_wave() == 2, "Базово 2 призыва за волну")
@@ -570,16 +512,8 @@ func _self_check() -> void:
 	_check(RunState.next_muster_cost() == int(muster_costs[2]) and not RunState.pay_muster() and RunState.gold == int(muster_costs[2]) - 1, "Третий призыв с улучшением стоит muster_costs[2]")
 	RunState.extra_musters = 0
 	RunState.start_run(1)
-	_check(RunState.choose_challenge(0) and RunState.fee == 0 and RunState.gold == 60)
-	_check(_challenges.resolve(0, 1, 12, true) == 6 and _challenges.resolve(0, 1, 12, false) == 0)
-	_check(RunState.choose_challenge(10) and RunState.gold == 50)
-	_check(_challenges.resolve(RunState.fee, RunState.multiplier, 12, true) == 22)
-	RunState.start_run(2)
-	_check(RunState.choose_challenge(30) and RunState.gold == 30)
-	_check(_challenges.resolve(RunState.fee, RunState.multiplier, 12, false) == 0 and RunState.gold == 30)
 	RunState.start_run(3)
 	RunState.gold = 5
-	_check(RunState.choose_challenge(60) and RunState.fee == 0 and RunState.multiplier == 1)
 	_check(RunState.should_end_run(false, 3) and not RunState.should_end_run(true, 0))
 	RunState.start_run(4)
 	RunState.gold = 759
@@ -602,8 +536,8 @@ func _self_check() -> void:
 	_check(RunState.campaign_treasury_amount() == 80, "Страховка 1: 30% золота + 10 за волны")
 	RunState.extra_defeat_treasury_ratio = 0.0
 	RunState.meta_gold_line = 0.5
-	var boosted_gold := _summons.resolve(gold_result)
-	_check(boosted_gold["gold"] == 2400, "Ювелир 2: золотая линия 200 → 300")
+	var boosted_gold := _summons.reinforcement("gold")
+	_check(boosted_gold["gold"] == 6, "Ювелир повышает доход золотой карты")
 	RunState.meta_gold_line = 0.0
 	RunState.start_run(777)
 	RunState.retries_left = 1
@@ -623,15 +557,6 @@ func _self_check() -> void:
 	_check(not RunState.can_retry_wave(), "Второй шанс тратится")
 	RunState.start_run(12345)
 	RunState.gold = 100
-	var low_challenge: Dictionary = BalanceData.get_data()["challenges"][0]
-	var mid_challenge: Dictionary = BalanceData.get_data()["challenges"][1]
-	var high_challenge: Dictionary = BalanceData.get_data()["challenges"][2]
-	_check(RunState.choose_challenge(int(low_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(low_challenge.get("enemy_power", 1.0))))
-	_check(RunState.choose_challenge(int(mid_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(mid_challenge.get("enemy_power", 1.0))))
-	_check(RunState.choose_challenge(int(high_challenge["fee"])) and is_equal_approx(RunState.enemy_power(), float(high_challenge.get("enemy_power", 1.0))))
-	var normal_boss: UnitInstance = _waves.create_enemies(5, 1)[0]
-	var risky_boss: UnitInstance = _waves.create_enemies(5, 1, float(high_challenge.get("enemy_power", 1.0)))[0]
-	_check(risky_boss.data.max_hp > normal_boss.data.max_hp and risky_boss.data.damage > normal_boss.data.damage)
 	var first_allies := _summons.create_allies(["guardian", "archer"])
 	var second_allies := _summons.create_allies(["guardian", "archer"])
 	var first_battle := BattleSystem.new().simulate(first_allies, _waves.create_enemies(1))
@@ -717,14 +642,11 @@ func _self_check() -> void:
 	_section = "screens"
 	var run_screen = load("res://src/ui/run_screen.gd").new()
 	RunState.start_run(1)
-	run_screen._phase = "challenge"
+	run_screen._phase = "muster"
 	_check(run_screen._can_edit_wave())
 	RunState.musters_left -= 1
 	_check(not run_screen._can_edit_wave())
 	RunState.musters_left = RunState.max_musters_per_wave()
-	run_screen._pending_result = MusterResult.new(["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"], [])
-	_check(not run_screen._can_edit_wave())
-	run_screen._pending_result = null
 	_check(is_equal_approx(run_screen._battle_time_scale(), 1.0))
 	run_screen._awaiting_spell_target = true
 	_check(is_equal_approx(run_screen._battle_time_scale(), 0.25))
@@ -748,9 +670,12 @@ func _self_check() -> void:
 	wave_screen._ask_exit_to_menu()
 	_check(wave_screen._phase == "exit_prompt" and wave_screen._exit_confirm.visible)
 	wave_screen._cancel_exit_to_menu()
-	_check(wave_screen._phase == "challenge")
-	wave_screen._on_challenge_selected(0)
-	wave_screen._start_battle()
+	_check(wave_screen._phase == "muster")
+	var initial_count: int = wave_screen._allies.size()
+	wave_screen._recruit("guardian")
+	_check(wave_screen._allies.size() == initial_count + 2 and wave_screen._phase == "muster")
+	wave_screen._recruit("archer")
+	_check(wave_screen._allies.size() == initial_count + 4)
 	_check(wave_screen._battle_active)
 	wave_screen._ask_exit_to_menu()
 	_check(wave_screen._phase == "exit_prompt" and not wave_screen._battle_active)
@@ -772,9 +697,9 @@ func _self_check() -> void:
 		if int(entry.get("level", 1)) != RunState.spawn_level_for(str(entry["id"])):
 			roster_levels_ok = false
 	_check(roster_levels_ok, "Стартовый отряд получает уровень своей ветки")
-	_check(RunState.max_redraws() == 3 and RunState.redraws_left == 3, "Переброс колонки 2: 3 переброса за волну")
+	_check(RunState.muster_discount == 2, "Снабжение сохраняет купленные уровни")
 	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
-	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с линий")
+	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с карты")
 	_check(is_equal_approx(RunState.meta_experience, 0.5), "Наставник 2: +50% опыта")
 	_check(is_equal_approx(RunState.extra_defeat_treasury_ratio, 0.2), "Страховка 2: +20 п.п. к казне")
 	_check(RunState.retries_left == 1, "Второй шанс даёт одну переигровку")
@@ -812,7 +737,7 @@ func _self_check() -> void:
 	RunState.finished = true
 	RunState.campaign_deposited = true
 	RunState.treasury_earned = 120
-	RunState.history = [{"wave": 15, "victory": true, "fee": 60, "multiplier": 3, "duration": 42.0, "gold_after": 120}]
+	RunState.history = [{"wave": 15, "victory": true, "reward_delta": 60, "duration": 42.0, "gold_after": 120}]
 	var game_over: Node = load("res://scenes/screens/game_over_screen.tscn").instantiate()
 	root.add_child(game_over)
 	_check(game_over.get_child_count() > 0)
@@ -1242,7 +1167,6 @@ func _magic_self_check() -> void:
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
 	_check(run_screen._spell_hand._cards.size() == RunState.max_spell_hand())
-	run_screen._on_challenge_selected(0)
 	run_screen._start_battle()
 	_check(run_screen._battle_active)
 	_check(is_equal_approx(float(run_screen._battle._spell_modifiers["experience"]), 2.0))
@@ -1376,7 +1300,6 @@ func _show_magic_preview() -> void:
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "wall"}, {"uid": 4, "id": "meteor"}, {"uid": 5, "id": "heal_area"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
-	run_screen._on_challenge_selected(0)
 	run_screen._start_battle()
 	run_screen._on_spell_requested(1)
 	run_screen._on_spell_dropped(2, Vector2(465, 170))

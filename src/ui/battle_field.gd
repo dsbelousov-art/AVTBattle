@@ -22,7 +22,7 @@ func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	_message = UITheme.label("Сначала сделайте вызов", 16, UITheme.MUTED)
+	_message = UITheme.label("Подготовьте отряд", 16, UITheme.MUTED)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.max_lines_visible = 2

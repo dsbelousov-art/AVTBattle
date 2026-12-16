@@ -107,9 +107,8 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 	for index in range(costs.size()):
 		_add_number(musters, "Стоимость призыва %d" % (index + 1), ["run", "muster_costs", index], 0.0, 1000000.0, 1.0)
 	_add_number(musters, "Множитель всех наград", ["run", "reward_multiplier"], 0.0, 20.0, 0.1)
-	_add_number(musters, "Награда без вызова", ["run", "free_reward_multiplier"], 0.0, 5.0, 0.05)
-	_add_number(musters, "Золото за линию", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
-	_add_number(musters, "Заряд урона за линию", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
+	_add_number(musters, "Золото за призыв", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
+	_add_number(musters, "Заряд урона за призыв", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
 	_add_heading(parent, "ЛУТ")
 	var loot := _make_grid(parent)
 	_add_number(loot, "Вероятность лута с обычного врага (0–1)", ["loot", "regular_drop_chance"], 0.0, 1.0, 0.01)
@@ -123,12 +122,6 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 	_add_number(shop, "Базовая стоимость удаления", ["shop", "remove_base"], 0.0, 100000.0, 1.0)
 	_add_number(shop, "Рост стоимости удаления", ["shop", "remove_step"], 0.0, 100000.0, 1.0)
 	_add_number(shop, "Обновление предложений", ["shop", "refresh_cost"], 0.0, 100000.0, 1.0)
-	_add_heading(parent, "ВЫЗОВЫ")
-	var challenges := _make_grid(parent)
-	for index in range(BalanceData.read_value(["challenges"]).size()):
-		_add_number(challenges, "Вызов %d: взнос" % (index + 1), ["challenges", index, "fee"], 0.0, 1000000.0, 1.0)
-		_add_number(challenges, "Вызов %d: множитель" % (index + 1), ["challenges", index, "multiplier"], 1.0, 100.0, 1.0)
-		_add_number(challenges, "Вызов %d: сила врагов" % (index + 1), ["challenges", index, "enemy_power"], 1.0, 3.0, 0.01)
 	_add_heading(parent, "БАЗОВЫЕ НАГРАДЫ ЗА ВОЛНЫ")
 	var rewards := _make_grid(parent)
 	for index in range(BalanceData.read_value(["waves"]).size()):
