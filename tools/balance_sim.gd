@@ -74,7 +74,7 @@ func _run() -> void:
 		return
 	if not _skip_checks:
 		print("Проверка контрактов...")
-		_self_check()
+		await _self_check()
 		if not _self_check_ok:
 			printerr("Самопроверка не пройдена (%d ошибок) — отчёт не строится." % _failures.size())
 			quit(1)
@@ -193,19 +193,29 @@ func _simulate_campaign(strategy: String, fixed_seed: int, meta: Dictionary = {}
 			_inflate_army(_late_army)
 		var allies := _summons.create_allies(RunState.army_roster)
 		var muster_count: int = int(RunState.max_musters_per_wave())
-		var reserve: Array = RunState.ribbon.duplicate()
-		if strategy == "archers":
-			reserve.reverse()
+		var drum := preload("../src/systems/ribbon_system.gd").new()
 		for muster_index in range(muster_count):
-			var options := reserve.filter(func(id): return id != "empty")
-			if options.is_empty():
+			if not drum.spin():
 				break
-			var id: String = "archer" if strategy == "archers" and options.has("archer") else options[0]
-			var effects := _summons.recruit(id, reserve)
-			if effects.is_empty():
-				break
-			allies.append_array(_summons.create_allies(effects["units"], allies))
-			campaign_duration += float(BalanceData.get_data()["timing"]["muster_seconds"])
+			var effects := _summons.resolve_lines(drum.awarded)
+			allies.append_array(_summons.create_allies(effects.units, allies))
+			campaign_duration += float(BalanceData.get_data().timing.muster_seconds)
+			if drum.redraws_left and drum.awarded.is_empty():
+				var target := "archer" if strategy == "archers" else "guardian"
+				var column := 0
+				var fewest := 4
+				for col in range(3):
+					var count := 0
+					for row in range(3):
+						if drum.result.grid[row*3+col] == target:
+							count += 1
+					if count < fewest:
+						fewest = count
+						column = col
+				if drum.spin(column):
+					effects = _summons.resolve_lines(drum.awarded)
+					allies.append_array(_summons.create_allies(effects.units, allies))
+					campaign_duration += float(BalanceData.get_data().timing.muster_seconds)
 		RunState.musters_left = 0
 		if _army_cap > 0 and allies.size() > _army_cap:
 			allies.resize(_army_cap)
@@ -494,15 +504,19 @@ func _self_check() -> void:
 		_check(BalanceData.is_boss_wave(wave_index + 1) == (wave_index + 1 in [5, 10, 15]))
 	RunState.start_run(12345)
 	_check(RunState.army_roster == ["guardian", "guardian", "archer", "healer"])
-	var stock := ["guardian", "charge", "empty"]
+	var drum := preload("../src/systems/ribbon_system.gd").new()
 	var before_gold: int = RunState.gold
-	_check(_summons.recruit("guardian", stock).is_empty())
+	_check(not drum.spin())
 	_check(RunState.choose_difficulty(0))
-	_check(_summons.recruit("guardian", stock)["units"] == ["guardian", "guardian"])
-	_check(_summons.recruit("guardian", stock).is_empty() and _summons.recruit("empty", stock).is_empty())
+	RunState.ribbon = ["guardian"]
+	_check(drum.spin() and drum.awarded.size() == 8)
+	_check(_summons.resolve_lines(drum.awarded).units.size() == 16)
+	_check(drum.spin(0) and drum.awarded.is_empty() and not drum.spin(1))
 	_check(RunState.gold == before_gold and RunState.musters_left == 1)
-	_check(_summons.recruit("charge", stock)["units"] == ["lancer"])
-	_check(is_equal_approx(RunState.damage_bonus, 0.25) and RunState.musters_left == 0)
+	RunState.ribbon = ["charge"]
+	_check(drum.spin() and not drum.spin())
+	_check(_summons.resolve_lines(drum.awarded).units.size() == 8)
+	_check(is_equal_approx(RunState.damage_bonus, 2.0) and RunState.musters_left == 0)
 	RunState.start_run(1)
 	var muster_costs: Array = BalanceData.get_data()["run"]["muster_costs"]
 	_check(RunState.max_musters_per_wave() == 2, "Базово 2 призыва за волну")
@@ -680,9 +694,9 @@ func _self_check() -> void:
 	var initial_count: int = wave_screen._allies.size()
 	var initial_gold: int = RunState.gold
 	var base_hp: float = wave_screen._enemies[0].data.max_hp
-	_check(wave_screen._fight_button.disabled and wave_screen._choices["guardian"][0].disabled)
+	_check(wave_screen._fight_button.disabled and wave_screen._confirm_recruit.disabled)
 	wave_screen._start_battle()
-	wave_screen._recruit("guardian")
+	wave_screen._spin()
 	_check(wave_screen._phase == "difficulty" and wave_screen._allies.size() == initial_count)
 	_check(not RunState.choose_difficulty(-1) and not RunState.choose_difficulty(3))
 	for level in range(3):
@@ -693,14 +707,23 @@ func _self_check() -> void:
 	_check(RunState.victory_gold(true) == 48 and RunState.victory_gold(false) == 0)
 	_check(wave_screen._enemies[0].data.max_hp == roundf(base_hp * RunState.enemy_power()))
 	_check(wave_screen._difficulty_buttons[2].disabled and not wave_screen._fight_button.disabled)
-	wave_screen._recruit("guardian")
-	_check(wave_screen._allies.size() == initial_count + 2 and wave_screen._phase == "muster")
-	wave_screen._select_difficulty(2)
-	_check(wave_screen._allies.size() == initial_count + 2 and RunState.gold == initial_gold)
-	wave_screen._recruit("archer")
-	wave_screen._select_difficulty(0)
+	_check(wave_screen._redraw_buttons[0].disabled)
+	wave_screen._confirm_recruit.pressed.emit()
+	_check(wave_screen._spinning and wave_screen._fight_button.disabled)
+	wave_screen._start_battle()
+	wave_screen._spin()
+	_check(wave_screen._phase == "muster" and RunState.musters_left == 1)
+	while wave_screen._spinning:
+		await process_frame
+	_check(wave_screen._allies.size() >= initial_count and RunState.gold >= initial_gold)
+	var first_grid: Array = wave_screen._ribbon.result.grid.duplicate()
+	await wave_screen._spin(1)
+	for index in [0,2,3,5,6,8]:
+		_check(first_grid[index] == wave_screen._ribbon.result.grid[index])
+	_check(wave_screen._redraw_buttons[0].disabled and RunState.musters_left == 1)
+	await wave_screen._spin()
+	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
 	_check(RunState.difficulty == 1 and is_equal_approx(wave_screen._battle.enemy_power, 1.4))
-	_check(wave_screen._allies.size() == initial_count + 4)
 	_check(wave_screen._battle_active)
 	wave_screen._ask_exit_to_menu()
 	_check(wave_screen._phase == "exit_prompt" and not wave_screen._battle_active)
@@ -712,6 +735,20 @@ func _self_check() -> void:
 	RunState.advance_wave()
 	_check(RunState.difficulty == -1 and RunState.victory_gold(true) == 0)
 	_check(not JSON.stringify(RunState.serialize()).is_empty())
+	_section = "last-redraw"
+	RunState.start_run(9090)
+	RunState.apply_meta({"upgrades": {"extra_muster": 1}})
+	wave_screen = load("res://scenes/screens/run_screen.tscn").instantiate()
+	root.add_child(wave_screen)
+	wave_screen._select_difficulty(0)
+	for spin in range(RunState.max_musters_per_wave()):
+		await wave_screen._spin()
+	_check(RunState.musters_left == 0 and wave_screen._phase == "muster")
+	await wave_screen._spin(0)
+	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
+	wave_screen._battle_active = false
+	wave_screen._audio.stop_effects()
+	wave_screen.queue_free()
 	_section = "meta-flow"
 	RunState.start_run(9090)
 	RunState.apply_meta({"upgrades": {"barracks_guardian": 2, "barracks_archer": 3, "barracks_healer": 2, "barracks_lancer": 1, "war_chest": 3, "extra_muster": 1, "forge": 2, "guarantee": 2, "jeweler": 2, "mentor": 2, "insurance": 2, "second_chance": 1, "spell_slots": 2, "hospital": 1, "trophies": 2, "reliquary": 1, "appraiser": 2, "generous": 2, "column_redraw": 2}})
@@ -1192,6 +1229,7 @@ func _magic_self_check() -> void:
 	_check(ice_battle.enemies[0].stun_remaining > 0.0)
 
 	RunState.start_run(8802)
+	RunState.army_roster[0] = "lancer"
 	RunState.spell_hand = [{"uid": 1, "id": "xp_2"}, {"uid": 2, "id": "rage"}, {"uid": 3, "id": "burst"}]
 	var run_screen: Node = load("res://scenes/screens/run_screen.tscn").instantiate()
 	root.add_child(run_screen)
@@ -1201,13 +1239,36 @@ func _magic_self_check() -> void:
 	_check(run_screen._battle_active)
 	_check(is_equal_approx(float(run_screen._battle._spell_modifiers["experience"]), 2.0))
 	var revived_ally: UnitInstance = run_screen._allies[0]
-	revived_ally.hp = 0.0
+	_check(revived_ally.data.display_name == "Латник")
+	RunState.spell_hand[1] = {"uid": 2, "id": "revive_1"}
+	EventBus.spells_changed.emit()
+	var cards: Array = run_screen._spell_hand._cards
+	_check(cards[0].passive_badge.visible and cards[0].mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	_check(cards[1].disabled and not cards[1].passive_badge.visible)
+	run_screen._spell_hand._cards[1].pressed.emit()
+	_check(not RunState.spell_hand[1].get("used", false))
+	revived_ally.burn_remaining = 2.0
+	revived_ally.burn_dps = 9999.0
+	revived_ally.sunder_stacks = 2
+	run_screen._battle._apply_damage(revived_ally, 99999.0)
+	run_screen._flush_battle_events()
 	run_screen._field.sync_units()
+	_check(not cards[1].disabled and cards[1].mouse_filter == Control.MOUSE_FILTER_STOP)
 	var revived_view: Node = run_screen._field._views[revived_ally.uid]
 	revived_view._on_animation_finished()
 	_check(revived_view._death_finished and not revived_view.should_be_visible())
-	run_screen._battle.cast_spell(MagicSystem.spell_data("revive_1"), Vector2.ZERO)
-	run_screen._field.sync_units()
+	run_screen._spell_hand._cards[1].pressed.emit()
+	_check(RunState.spell_hand[1].get("used", false))
+	_check(cards[1].disabled and cards[1].mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	RunState.spell_hand[1] = {"uid": 2, "id": "revive_2"}
+	EventBus.spells_changed.emit()
+	_check(cards[1].disabled)
+	_check(is_equal_approx(revived_ally.hp, revived_ally.data.max_hp * 0.4))
+	_check(revived_ally.burn_remaining == 0 and revived_ally.sunder_stacks == 0)
+	_check(run_screen._field._spell_bursts.back().position == revived_ally.position)
+	_check(run_screen._events.back().contains("Латник"))
+	RunState.spell_hand[1] = {"uid": 2, "id": "rage"}
+	EventBus.spells_changed.emit()
 	_check(revived_ally.is_alive() and revived_view.visible)
 	_check(not revived_view._dying and not revived_view._death_finished)
 	_check(revived_view._sprite.animation == "idle")

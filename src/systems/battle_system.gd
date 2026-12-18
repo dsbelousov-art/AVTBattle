@@ -116,12 +116,10 @@ func cast_spell(data: Dictionary, target: Vector2) -> Dictionary:
 				var pick_index: int = Services.rng().index(candidates.size())
 				var unit: UnitInstance = candidates[pick_index]
 				candidates.remove_at(pick_index)
-				unit.hp = unit.data.max_hp * float(data["health"])
-				unit.shield_hp = 0.0
-				unit.stun_remaining = 0.0
-				unit.revive_remaining = 0.0
-				_defeated.erase(unit.uid)
-				count += 1
+				_restore_fallen(unit, float(data["health"]))
+				_spell_log(effect, "%s: %s возвращается в бой (%d HP)" % [data["name"], unit.data.display_name, ceili(unit.hp)], unit.position, 38.0)
+			_check_end()
+			return {"success": true, "message": "%s применена" % data["name"]}
 		"polymorph":
 			var candidates := _alive(enemies)
 			for index in range(mini(int(data["count"]), candidates.size())):
@@ -539,7 +537,17 @@ func _handle_death(target: UnitInstance, source_uid: int) -> void:
 			break
 
 func _revive(unit: UnitInstance) -> void:
-	unit.hp = unit.data.max_hp * float(_special_data("revive")["hp_ratio"])
+	_restore_fallen(unit, float(_special_data("revive")["hp_ratio"]))
+	_log("revive", "%s возвращается в бой" % unit.data.display_name, unit.uid, unit.uid)
+
+func _restore_fallen(unit: UnitInstance, ratio: float) -> void:
+	unit.hp = unit.data.max_hp * ratio
+	unit.revive_remaining = 0.0
+	unit.burn_remaining = 0.0
+	unit.burn_dps = 0.0
+	unit.burn_source_uid = 0
+	unit.slow_remaining = 0.0
+	unit.taunted_uid = 0
 	unit.shield_hp = 0.0
 	unit.stun_remaining = 0.0
 	unit.invulnerable_remaining = 0.0
@@ -549,7 +557,6 @@ func _revive(unit: UnitInstance) -> void:
 	unit.link_partner_uid = 0
 	unit.link_remaining = 0.0
 	_defeated.erase(unit.uid)
-	_log("revive", "%s возвращается в бой" % unit.data.display_name, unit.uid, unit.uid)
 
 func _apply_bastions() -> void:
 	for unit in allies:

@@ -15,18 +15,19 @@ func reinforcement(id: String) -> Dictionary:
 			return {"units": [data["summon"]], "gold": gold, "damage_bonus": bonus}
 	return {}
 
-func recruit(id: String, reserve: Array) -> Dictionary:
+func resolve_lines(lines: Array) -> Dictionary:
+	var units := []
+	var gold := 0
+	var bonus := 0.0
+	for line in lines:
+		var effect := reinforcement(line.symbol)
+		units.append_array(effect.units)
+		gold += effect.gold
+		bonus += effect.damage_bonus
 	var state := _run_state()
-	if state.difficulty < 0 or not reserve.has(id) or state.musters_left <= 0:
-		return {}
-	var effects := reinforcement(id)
-	if effects.is_empty() or not state.pay_muster():
-		return {}
-	reserve.erase(id)
-	state.musters_left -= 1
-	state.add_gold(effects["gold"])
-	state.damage_bonus += effects["damage_bonus"]
-	return effects
+	state.add_gold(gold)
+	state.damage_bonus += bonus
+	return {"units": units, "gold": gold, "damage_bonus": bonus}
 
 func create_allies(unit_ids: Array, existing: Array = []) -> Array:
 	var allies: Array = []

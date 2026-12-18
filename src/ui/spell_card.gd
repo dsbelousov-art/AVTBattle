@@ -2,8 +2,8 @@ class_name SpellCard
 extends "res://src/ui/strongholds/card.gd"
 
 # Описание для клавиатурной навигации и существующих проверок руки.
-func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5) -> void:
-	super.setup(entry,index,battle_active,capacity)
+func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5, can_revive := false) -> void:
+	super.setup(entry,index,battle_active,capacity,can_revive)
 	if spell_id.is_empty():
 		text = caption.text
 	else:

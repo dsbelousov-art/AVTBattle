@@ -11,6 +11,7 @@ var art: TextureRect
 var caption: Label
 var summary: Label
 var zoom: Tween
+var passive_badge: Label
 
 # Краткая подпись на пергаменте. Полное описание берётся из справочника.
 const SHORT_TEXT := {
@@ -60,6 +61,16 @@ func _init() -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	art = Kit.picture("spells","empty",2)
 	add_child(art)
+	passive_badge = Kit.label("ПАССИВ", 13, Kit.TEXT, true)
+	passive_badge.position = Vector2(44, 8)
+	passive_badge.size = Vector2(80, 20)
+	passive_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	passive_badge.mouse_filter = MOUSE_FILTER_IGNORE
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = Kit.INK
+	badge_style.set_corner_radius_all(4)
+	passive_badge.add_theme_stylebox_override("normal", badge_style)
+	add_child(passive_badge)
 	caption = Kit.label("",16,Kit.TEXT,true)
 	summary = Kit.label("",14,Kit.INK)
 	for item in [caption,summary]:
@@ -74,11 +85,13 @@ func _init() -> void:
 	focus_entered.connect(_magnify.bind(true))
 	focus_exited.connect(_magnify.bind(false))
 
-func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5) -> void:
+func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5, can_revive := false) -> void:
 	hand_index = index
 	spell_id = str(entry.get("id","")) if index < capacity else ""
 	var used := bool(entry.get("used",false))
 	targeted = false
+	passive_badge.hide()
+	mouse_filter = MOUSE_FILTER_STOP
 	disabled = true
 	art.modulate = Color.WHITE
 	caption.position = Vector2(12,120)
@@ -100,13 +113,21 @@ func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5) ->
 		art.texture = Kit.texture("spells",spell_id)
 		caption.text = info.name
 		targeted = info.type == "target"
-		disabled = used or not battle_active or info.type == "passive"
+		var passive: bool = info.type == "passive"
+		passive_badge.visible = passive
+		var waiting: bool = info.get("effect", "") == "revive" and not can_revive
+		disabled = used or not battle_active or passive or waiting
+		if passive or used or waiting:
+			mouse_filter = MOUSE_FILTER_IGNORE
 		var action: String = {"target":"На поле","instant":"По нажатию","passive":"Автоматически"}[info.type]
 		var details := str(info.description)
 		tooltip_text = "%s  ·  %s\n%s" % [caption.text,action,details]
 		summary.text = SHORT_TEXT.get(spell_id, action)
 		if used:
 			summary.text = "Использовано"
+			art.modulate = Color(0.7,0.7,0.7)
+		elif waiting and battle_active:
+			summary.text = "Нет павших\nсоюзников"
 			art.modulate = Color(0.7,0.7,0.7)
 	var pixels := 17
 	while pixels > 11 and caption.get_theme_font("font").get_string_size(caption.text,HORIZONTAL_ALIGNMENT_CENTER,-1,pixels).x > 138:
@@ -116,7 +137,7 @@ func setup(entry: Dictionary, index: int, battle_active: bool, capacity := 5) ->
 	_magnify(false)
 
 func _magnify(on: bool) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or (on and mouse_filter == MOUSE_FILTER_IGNORE):
 		return
 	if zoom:
 		zoom.kill()

@@ -12,8 +12,14 @@ var _hud: PanelContainer
 var _field: Control
 var _audio: BattleAudio
 var _spell_hand: SpellHand
-var _reserve: Array = []
-var _choices: Dictionary = {}
+const Grid = preload("strongholds/ribbon_grid.gd")
+var _drum: Grid
+var _ribbon := preload("../systems/ribbon_system.gd").new()
+var _redraw_buttons: Array[Button] = []
+var _spinning := false
+var _outcome := "Три в ряд по любой прямой"
+
+var _confirm_recruit: Button
 var _fight_button: Button
 const Kit = preload("strongholds/kit.gd")
 const UI = preload("strongholds/campaign.gd")
@@ -105,32 +111,16 @@ func _build_ui() -> void:
 	_musters_label = UI.text(_orders,"",16,Kit.MUTED)
 	_orders.add_child(Kit.separator())
 	_cost_summary = UI.text(_orders,"",16,Kit.GOLD)
-	_reserve = RunState.ribbon.duplicate()
-	for id in _reserve:
-		if _choices.has(id):
-			continue
-		var effect := _summon_system.reinforcement(id)
-		if effect.is_empty():
-			continue
-		var name_text: String = BalanceData.ally_data(effect.units[0]).name
-		var caption := {"guardian":"Рыцари","archer":"Стрелки","healer":"Жрецы"}.get(id,name_text) as String
-		var detail := "%d бойца" % effect.units.size()
-		if effect.units.size() == 1:
-			detail = "+1 " + name_text.to_lower()
-			caption = "+%d золота" % effect.gold if effect.gold > 0 else "+%d%% урона" % roundi(effect.damage_bonus*100)
-		var choice := UI.option(_orders,_recruit.bind(id))
-		var inside := UI.interior(choice)
-		var symbol: String = {"guardian":"guard","archer":"marksman","healer":"healer","gold":"income","charge":"fury"}.get(id,"guard")
-		var icon := Kit.picture("recruits",symbol,2)
-		inside.add_child(icon)
-		var col := UI.column(inside,true)
-		UI.text(col,caption,20,Kit.TEXT,true)
-		UI.text(col,detail,16,Kit.MUTED)
-		var stock := UI.column(inside)
-		UI.text(stock,"Запас",14,Kit.MUTED)
-		var count := UI.text(stock,"",18,Kit.GOLD,true)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_choices[id] = [choice,caption+" · "+detail,count,icon]
+	_drum = Grid.new()
+	_orders.add_child(_drum)
+	var columns := UI.row(_orders,6)
+	for i in range(3):
+		var button := UI.action(columns,"↻  %d" % (i+1),_spin.bind(i))
+		button.custom_minimum_size.x = 0
+		button.tooltip_text = "Перекрутить столбец %d бесплатно. Награда только за новые линии." % (i+1)
+		_redraw_buttons.append(button)
+	_confirm_recruit = UI.action(_orders,"Крутить",_spin)
+	_confirm_recruit.custom_minimum_size.y = 52
 	_orders.add_child(Kit.separator())
 	_combat = UI.stack(left,16)
 	_combat.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -195,9 +185,29 @@ func _fit_page() -> void:
 	_page.size = (size / factor).floor() - Vector2(24,20)
 	var compact := size.y / factor < 1000
 	_panorama.custom_minimum_size.y = 150 if compact else 232
-	for item in _choices.values():
-		item[0].custom_minimum_size.y = 62 if compact else 80
-		item[3].custom_minimum_size = Vector2(52,52) if compact else Vector2(72,72)
+
+func _spin(column := -1) -> void:
+	if _phase != "muster" or _spinning or not _ribbon.spin(column):
+		return
+	_spinning = true
+	_refresh_controls()
+	await _drum.animate(_ribbon.result, _ribbon.awarded, column)
+	var effects := _summon_system.resolve_lines(_ribbon.awarded)
+	_allies.append_array(_summon_system.create_allies(effects.units, _allies))
+	_field.set_units(_allies, _enemies)
+	_outcome = "Нет новых линий" if column >= 0 else "Нет совпадений"
+	if not _ribbon.awarded.is_empty():
+		_outcome = "Линий %d  ·  +%d в строй" % [_ribbon.awarded.size(),effects.units.size()]
+		if effects.gold:
+			_outcome += "  +%d зол." % effects.gold
+		if effects.damage_bonus:
+			_outcome += "  +%d%% урона" % roundi(effects.damage_bonus*100)
+	_add_log(_outcome)
+	_spinning = false
+	if RunState.musters_left <= 0 and _ribbon.redraws_left <= 0:
+		_start_battle()
+	else:
+		_refresh_controls()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
@@ -228,23 +238,8 @@ func _refresh_wave_enemies() -> void:
 	_enemies = _wave_system.create_enemies(RunState.wave, 1, RunState.enemy_power())
 	_field.set_units(_allies, _enemies)
 
-func _recruit(id: String) -> void:
-	if _phase != "muster":
-		return
-	var effects := _summon_system.recruit(id, _reserve)
-	if effects.is_empty():
-		return
-	var summoned := _summon_system.create_allies(effects["units"], _allies)
-	_allies.append_array(summoned)
-	_field.set_units(_allies, _enemies)
-	_add_log("Подкрепление: %s" % _choices[id][1])
-	_refresh_controls()
-	if RunState.musters_left == 0:
-		_start_battle()
-
-
 func _start_battle() -> void:
-	if _phase != "muster" or RunState.difficulty < 0:
+	if _spinning or _phase != "muster" or RunState.difficulty < 0:
 		return
 	_phase = "battle"
 	RunState.musters_left = 0
@@ -273,13 +268,7 @@ func _process(delta: float) -> void:
 	while _accumulator >= tick and not _battle.finished:
 		_battle.step(tick)
 		_accumulator -= tick
-		for event in _battle.drain_events():
-			_field.handle_event(event)
-			_audio.handle_event(event)
-			if event["kind"] in ["death","summon","revive"]:
-				_refresh_army()
-			if event["kind"] != "attack":
-				_add_log(event["text"])
+		_flush_battle_events()
 	_field.set_rifts(_battle.rifts)
 	_field.sync_units()
 	if _battle.finished:
@@ -333,7 +322,10 @@ func _resolve_battle() -> void:
 	else:
 		_add_log("%s. Поход завершён." % _battle_result.reason)
 	_add_log("Добыча: %d • сохранено вещей погибших: %d • потеряно: %d" % [RunState.pending_loot.size(), RunState.loot_report["recovered"].size(), RunState.loot_report["lost"].size()])
-	_continue_button.text = "Разобрать добычу  ·  %d" % RunState.pending_loot.size()
+	if _battle_result.victory:
+		_continue_button.text = "Разобрать добычу  ·  %d" % RunState.pending_loot.size()
+	else:
+		_continue_button.text = "К итогам кампании"
 	_continue_button.visible = true
 	_retry_button.visible = not _battle_result.victory and RunState.can_retry_wave()
 	_refresh_controls()
@@ -369,18 +361,34 @@ func _on_spell_dropped(index: int, logical_position: Vector2) -> void:
 		_awaiting_spell_target = false
 		_cast_spell(index, logical_position)
 
+func _flush_battle_events() -> void:
+	_spell_hand.update_revive(_battle)
+	for event in _battle.drain_events():
+		_field.handle_event(event)
+		_audio.handle_event(event)
+		if event["kind"] in ["death","summon","revive"]:
+			_refresh_army()
+		if event["kind"] != "attack":
+			_add_log(event["text"])
+
 func _cast_spell(index: int, target: Vector2 = Vector2.INF) -> void:
 	var result := _magic.use_spell(index, _battle, target)
 	_add_log(result["message"])
 	if result["success"]:
+		_flush_battle_events()
+		_field.sync_units()
 		_hud.set_status("ЗАКЛИНАНИЕ ПРИМЕНЕНО", UITheme.GOLD)
 	else:
 		_hud.set_status("КАРТА СОХРАНЕНА", UITheme.RED)
 	_refresh_controls()
 
 func _continue() -> void:
-	if _phase == "result":
+	if _phase != "result":
+		return
+	if _battle_result.victory:
 		GameState.show_loot()
+	else:
+		GameState.finish_campaign()
 
 func _retry_wave() -> void:
 	if not RunState.retry_wave():
@@ -393,7 +401,7 @@ func _open_backpack() -> void:
 		GameState.show_loot(true)
 
 func _ask_exit_to_menu() -> void:
-	if _phase in ["resolving", "exit_prompt"]:
+	if _spinning or _phase in ["resolving", "exit_prompt"]:
 		return
 	_phase_before_exit = _phase
 	_battle_active_before_exit = _battle_active
@@ -433,23 +441,24 @@ func _refresh_controls() -> void:
 	_musters_label.text = "Осталось призывов   %d / %d" % [RunState.musters_left,RunState.max_musters_per_wave()]
 	_refresh_army()
 	var cost := RunState.next_muster_cost()
-	_cost_summary.text = "Бесплатный призыв" if cost == 0 else "Стоимость призыва  ·  %d золота" % cost
-	if phase != "muster":
-		_cost_summary.text = "Призыв завершён"
+	_cost_summary.text = "Барабаны вращаются…" if _spinning else _outcome
 	_hint.visible = phase == "muster"
-	_hint.text = "Последний призыв начнёт бой." if RunState.gold >= cost else "Недостаточно золота. Начните бой."
-	for id in _choices:
-		var btn: Button = _choices[id][0]
-		_choices[id][2].text = str(_reserve.count(id))
-		btn.disabled = _phase != "muster" or RunState.musters_left <= 0 or RunState.gold < cost or not _reserve.has(id)
-		btn.modulate = Color(0.67,0.73,0.8) if btn.disabled else Color.WHITE
+	_hint.text = "Перекрутка столбца · %d" % _ribbon.redraws_left
+	for button in _redraw_buttons:
+		button.disabled = _spinning or _phase != "muster" or _ribbon.result == null or _ribbon.redraws_left == 0
+	_confirm_recruit.disabled = _spinning or _phase != "muster" or RunState.musters_left <= 0 or RunState.gold < cost
+	_confirm_recruit.text = "Крутить бесплатно" if cost == 0 else "Крутить за %d золота" % cost
+	if RunState.musters_left <= 0:
+		_confirm_recruit.text = "Призывы закончились"
+	elif RunState.gold < cost:
+		_confirm_recruit.text = "Не хватает %d золота" % (cost-RunState.gold)
 	_fight_button.visible = phase == "muster"
-	_fight_button.disabled = _phase != "muster"
+	_fight_button.disabled = _spinning or _phase != "muster"
 	_spell_hand.set_battle_active(_phase == "battle" and _battle_active)
 	_field.accept_spell_drops = _phase == "battle" and _battle_active
 	_backpack_button.visible = _can_edit_wave()
 	_backpack_button.text = "Рюкзак  %d" % RunState.backpack.size()
-	_menu_button.disabled = _phase in ["resolving", "exit_prompt"]
+	_menu_button.disabled = _spinning or _phase in ["resolving", "exit_prompt"]
 
 func _add_log(text: String) -> void:
 	_events.append(text)
