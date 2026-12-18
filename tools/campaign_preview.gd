@@ -1,6 +1,6 @@
 extends SceneTree
 
-const OUT := "res://docs/forge/stage4/"
+var OUT := OS.get_environment("AVT_PREVIEW_DIR") if OS.has_environment("AVT_PREVIEW_DIR") else "res://docs/forge/stage4/"
 var screen: Node
 var failures := 0
 
@@ -16,6 +16,8 @@ func _render() -> void:
 		root.size = resolution
 		await process_frame
 		state.start_run(4242)
+		if resolution.x == 1360:
+			state.ribbon = ["guardian", "archer", "guardian", "guardian", "guardian", "guardian"]
 		state.wave = 5
 		state.gold = 184
 		state.retries_left = 1
@@ -25,7 +27,25 @@ func _render() -> void:
 		await _capture("difficulty")
 		screen._difficulty_buttons[1].pressed.emit()
 		await _capture("muster")
-		screen._choices["guardian"][0].pressed.emit()
+		var field = screen._field
+		var boss_view = field._views[screen._enemies.back().uid]
+		field._update_hover(boss_view.position)
+		_test(field._tooltip.visible and field._tooltip.text.contains(boss_view.unit.data.display_name),"Подсказка бойца")
+		_test(Rect2(Vector2.ZERO, field.size).encloses(field._tooltip.get_rect()),"Границы подсказки")
+		field._update_hover(Vector2(-1,-1))
+		_test(not field._tooltip.visible,"Скрытие подсказки")
+		var stock: Array = state.ribbon.duplicate()
+		var confirm: Vector2 = screen._confirm_recruit.get_global_rect().get_center()
+		_mouse(confirm,0)
+		_mouse(confirm,1)
+		_mouse(confirm,-1)
+		_test(screen._spinning,"Запуск барабана")
+		while screen._spinning:
+			await process_frame
+		_test(state.ribbon == stock and state.musters_left == state.max_musters_per_wave()-1,"Прокрутка без расхода символов")
+		await _capture("spin")
+		await screen._spin(1)
+		_test(screen._ribbon.redraws_left == 0,"Повтор столбца")
 		screen._fight_button.pressed.emit()
 		await create_timer(0.7).timeout
 		await _capture("battle")

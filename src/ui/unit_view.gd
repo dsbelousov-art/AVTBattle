@@ -19,7 +19,6 @@ var target_position: Vector2
 var _hit_flash: float = 0.0
 var _pulse: float = 0.0
 var _level_flash: float = 0.0
-var compact: bool = false
 var _sprite: AnimatedSprite2D
 var _sprite_scale: float = 1.0
 var _sprite_tint := Color.WHITE
@@ -154,7 +153,6 @@ func _draw() -> void:
 	var arrow_tip := facing * (radius + 13.0)
 	draw_line(facing * (radius + 2.0), arrow_tip, UITheme.GOLD if unit.side == "ally" else UITheme.RED, 2.0, true)
 	draw_colored_polygon(PackedVector2Array([arrow_tip + facing * 3.0, arrow_tip - facing * 4.0 + perpendicular * 4.0, arrow_tip - facing * 4.0 - perpendicular * 4.0]), UITheme.GOLD if unit.side == "ally" else UITheme.RED)
-	var font := ThemeDB.fallback_font
 	var bar_width: float = clampf(sprite_size.x * 0.62, 36.0, 84.0)
 	var bar_y: float = sprite_origin.y - 7.0
 	draw_rect(Rect2(-bar_width / 2.0, bar_y, bar_width, 6), Color("#080c16"))
@@ -165,20 +163,27 @@ func _draw() -> void:
 	if unit.side == "ally":
 		draw_rect(Rect2(-bar_width / 2.0, bar_y + 7, bar_width, 3), Color("#080c16"))
 		draw_rect(Rect2(-bar_width / 2.0, bar_y + 7, bar_width * unit.experience_ratio(), 3), Color("#c793ff"))
-	if compact and not unit.data.is_boss:
-		return
-	var name_size: int = 11
-	var display := unit.data.display_name + ("  Ур.%d" % unit.level if unit.side == "ally" or unit.level > 1 else "")
-	if unit.stun_remaining > 0.0:
-		display += "  Оглушён"
-	elif unit.invulnerable_remaining > 0.0:
-		display += "  Неуязвим"
-	elif unit.marked_remaining > 0.0:
-		display += "  Метка"
-	elif unit.link_remaining > 0.0:
-		display += "  Связь"
-	var name_width := font.get_string_size(display, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
-	draw_string(font, Vector2(-name_width / 2.0, foot_y + 13), display, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, UITheme.TEXT)
-	var hp_text := "%d/%d" % [ceili(unit.hp), roundi(unit.data.max_hp)]
-	var hp_width := font.get_string_size(hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	draw_string(font, Vector2(-hp_width / 2.0, foot_y + 25), hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+
+func hover_text() -> String:
+	var lines := PackedStringArray([
+		"%s   ·   Ур. %d" % [unit.data.display_name, unit.level],
+		"Здоровье   %d / %d" % [ceili(unit.hp), roundi(unit.data.max_hp)]
+	])
+	if unit.shield_hp > 0:
+		lines.append("Щит   %d" % ceili(unit.shield_hp))
+	var states := PackedStringArray()
+	if unit.stun_remaining > 0:
+		states.append("Оглушён")
+	if unit.invulnerable_remaining > 0:
+		states.append("Неуязвим")
+	if unit.marked_remaining > 0:
+		states.append("Метка")
+	if unit.link_remaining > 0:
+		states.append("Связь")
+	if unit.burn_remaining > 0:
+		states.append("Горение")
+	if unit.slow_remaining > 0:
+		states.append("Замедление")
+	for i in range(0, states.size(), 2):
+		lines.append(" · ".join(states.slice(i, i + 2)))
+	return "\n".join(lines)

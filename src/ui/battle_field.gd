@@ -5,6 +5,7 @@ signal spell_dropped(hand_index: int, logical_position: Vector2)
 const UnitViewScene := preload("res://scenes/components/unit_view.tscn")
 const ARROW_TEXTURE := preload("res://assets/tiny_rpg/arrow.png")
 
+var _tooltip := Label.new()
 var _views: Dictionary = {}
 var _allies: Array = []
 var _enemies: Array = []
@@ -21,6 +22,13 @@ func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
+	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tooltip.z_index = 10
+	_tooltip.add_theme_stylebox_override("normal", preload("strongholds/campaign.gd").border("slate", 12))
+	_tooltip.add_theme_color_override("font_color", UITheme.TEXT)
+	_tooltip.add_theme_font_size_override("font_size", 16)
+	_tooltip.hide()
+	add_child(_tooltip)
 
 func set_battle(battle: BattleSystem) -> void:
 	_battle = battle
@@ -80,7 +88,6 @@ func _update_unit_scale() -> void:
 	_field_scale = 1.0
 	for view in _views.values():
 		view.scale = Vector2.ONE * _unit_scale
-		view.compact = _unit_scale < 0.85 or count > 9
 
 func set_rifts(rifts: Array) -> void:
 	_rifts = rifts.duplicate(true)
@@ -114,7 +121,34 @@ func _process(delta: float) -> void:
 		if _traces[index]["time"] <= 0.0:
 			_traces.remove_at(index)
 	sync_units()
+	_update_hover(get_local_mouse_position() if get_window().has_focus() else Vector2.INF)
 	queue_redraw()
+
+func _update_hover(point: Vector2) -> void:
+	var nearest: Node2D
+	if Rect2(Vector2.ZERO, size).has_point(point) and not get_viewport().gui_is_dragging():
+		var best := INF
+		for view in _views.values():
+			if not view.visible or not view.unit.is_alive():
+				continue
+			var offset: Vector2 = (point - view.position) / view.scale
+			if absf(offset.x) > 25 or offset.y < -36 or offset.y > 30:
+				continue
+			if offset.length_squared() < best:
+				best = offset.length_squared()
+				nearest = view
+	if nearest == null:
+		_tooltip.hide()
+		return
+	var details: String = nearest.hover_text()
+	if _tooltip.text != details:
+		_tooltip.text = details
+		_tooltip.reset_size()
+	var pos := point + Vector2(18, 14)
+	if pos.x + _tooltip.size.x > size.x:
+		pos.x = point.x - _tooltip.size.x - 18
+	_tooltip.position = pos.clamp(Vector2.ZERO, size - _tooltip.size).floor()
+	_tooltip.show()
 
 func _screen_position(logical: Vector2) -> Vector2:
 	var battle: Dictionary = BalanceData.get_data()["battle"]
@@ -145,7 +179,7 @@ func _draw_spell_zone(zone: Dictionary) -> void:
 
 func _spell_color(kind: String) -> Color:
 	match kind:
-		"heal_area": return UITheme.GREEN
+		"heal_area", "revive": return UITheme.GREEN
 		"poison": return Color("#80ed99")
 		"wall": return Color("#a0a7b4")
 		"dome", "ice": return UITheme.BLUE
