@@ -79,7 +79,7 @@ func show_section(which: int) -> void:
 func _overview() -> void:
 	place(content,Kit.panel(),0,0,452,274)
 	title(24,18,"Подкрепления")
-	var names := ["Рыцари","Стрелки","Знахари","Золото","Заряд"]
+	var names := ["Рыцари","Стрелки","Жрецы","Золото","Заряд"]
 	for i in range(5):
 		var x := 22+82*i
 		place(content,Kit.panel("iron"),x,62,80,86)

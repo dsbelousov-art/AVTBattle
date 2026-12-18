@@ -1,7 +1,6 @@
 """Сборка интерфейса через Pixelbolt 0.25.0. Запуск из любого каталога."""
 import json, os, subprocess, tempfile, shutil, math
 from pathlib import Path
-from copy import deepcopy
 
 root = Path(__file__).resolve().parents[2]
 out = root / 'assets/strongholds'
@@ -30,7 +29,8 @@ def export(name, recipe, columns):
         print(name,len(ids),flush=True)
 
 for name,cols in [('crest',1),('recruits',5),('buttons',4),('materials',6),('icons',4)]:
-    export(name,read((v6 if name in ['crest','recruits'] else kit)/(name+'.json')),cols)
+    folder = {'crest': v6, 'recruits': Path(__file__).parent}.get(name, kit)
+    export(name,read(folder/(name+'.json')),cols)
 
 cards=read(v6/'cards.json')
 palette=cards['palette'].copy()
@@ -268,47 +268,14 @@ for rank,key in enumerate(['gray','green','blue','purple','orange']):
     for i in range(rank+1):gem(15-3*rank+6*i,28,2,18)
 export('badges',badges,8)
 spells=recipe('spells',84,116)
-themes={
-    'armor':('shield',28,35),'burst':('flame',11,20),'crit':('cards',11,29),
-    'dome':('shield',31,34),'fire_wall':('flame',25,41),'freeze_all':('ice',40,35),
-    'gravity':('swirl',38,39),'haste':('boot',8,20),'healing':('heart',31,34),
-    'ice':('ice',28,35),'lightning':('bolt',40,20),'loot_boost':('chest',8,20),
-    'poison':('swirl',31,34),'polymorph':('bat',38,39),'rage':('flag',11,41),
-    'revive':('tomb',8,20),'shuffle':('swirl',28,35),'summon':('people',7,20),
-    'summon_lancer':('helm',7,18),'xp':('book',7,20)}
-base=cards['frames'][0]['ops']
+art=read(Path(__file__).with_name('spell_art.json'))
+assert set(art['rows']) == set(data['spells'])
+spells['palette'] = {**palette, **art['palette']}
 for key in sorted(data['spells']):
     frame(spells,key)
-    if key in ['heal_area','meteor','wall']:
-        ops.extend(cards['frames'][['heal_area','meteor','wall'].index(key)]['ops'])
-        continue
-    kind,_,suffix=key.rpartition('_')
-    group=kind if suffix.isdigit() else key
-    glyph,a,h=themes[group]
-    ops.extend(deepcopy(base[:10]))
-    for op in ops[8:]:op['color']='p13'
-    for radius,c in [(24,1),(21,a),(20,13)]:
-        disc(42,34,radius,c)
-    for n in range(12):
-        t=n*math.pi/6
-        gem(42+round(17*math.cos(t)),34+round(17*math.sin(t)),1,h if n%3==0 else a)
-    if group=='ice':
-        for x in [24,42,60]:
-            poly(35,x-4,38,x,22,x+4,38,x,46)
-            poly(40,x,22,x,46,x+4,38)
-    elif group=='fire_wall':
-        for x in (24,42,60):motif(glyph,x,36,a,h)
-    else:
-        motif(glyph,42,34,a,h)
-    if group=='burst':
-        for i in range(8):
-            t=i*math.pi/4
-            line(h,42+round(14*math.cos(t)),34+round(14*math.sin(t)),42+round(23*math.cos(t)),34+round(23*math.sin(t)))
-    if suffix.isdigit():
-        count=sorted([s for s in data['spells'] if s.startswith(group+'_') and s.split('_')[-1].isdigit()]).index(key)+1
-        for n in range(count):
-            x=42-5*(count-1)+10*n
-            gem(x,54,4,0);gem(x,54,3,8);gem(x,53,1,20)
+    base=cards['frames'][{'wall': 2, 'meteor': 1}.get(key, 0)]['ops']
+    ops.extend(base[:10])
+    ops.append(dict(op='grid', x=0, y=0, rows=art['rows'][key]))
     ops.extend(base[-41:])
 frame(spells,'locked')
 ops.extend(cards['frames'][3]['ops'])

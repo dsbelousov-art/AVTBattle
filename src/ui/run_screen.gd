@@ -26,8 +26,6 @@ var _hint: Label
 var _panorama: Control
 var _combat: VBoxContainer
 var _chronicle: Label
-var _allies_tag: Label
-var _enemy_tag: Label
 var _wave_editor: WaveEditor
 var _continue_button: Button
 var _retry_button: Button
@@ -96,7 +94,7 @@ func _build_ui() -> void:
 		var col := UI.column(inside,true)
 		UI.text(col,level.name,20,Kit.TEXT,true)
 		UI.text(col,"Враги  %d%%" % roundi(level.power*100),16,Kit.MUTED)
-		inside.add_child(Kit.picture("icons","coins"))
+		inside.add_child(Kit.picture("recruits","income"))
 		UI.text(inside,"+%d" % RunState.wave_reward(RunState.wave,i),20,Kit.GOLD,true)
 		btn.tooltip_text = "Здоровье и урон врагов: %d%%. Награда за победу: %d золота." % [roundi(level.power*100),RunState.wave_reward(RunState.wave,i)]
 		_difficulty_buttons.append(btn)
@@ -115,10 +113,11 @@ func _build_ui() -> void:
 		if effect.is_empty():
 			continue
 		var name_text: String = BalanceData.ally_data(effect.units[0]).name
-		var caption := {"guardian":"Рыцари","archer":"Стрелки","healer":"Знахари"}.get(id,name_text) as String
+		var caption := {"guardian":"Рыцари","archer":"Стрелки","healer":"Жрецы"}.get(id,name_text) as String
 		var detail := "%d бойца" % effect.units.size()
 		if effect.units.size() == 1:
-			detail = "+%d золота" % effect.gold if effect.gold > 0 else "+%d%% урона" % roundi(effect.damage_bonus*100)
+			detail = "+1 " + name_text.to_lower()
+			caption = "+%d золота" % effect.gold if effect.gold > 0 else "+%d%% урона" % roundi(effect.damage_bonus*100)
 		var choice := UI.option(_orders,_recruit.bind(id))
 		var inside := UI.interior(choice)
 		var symbol: String = {"guardian":"guard","archer":"marksman","healer":"healer","gold":"income","charge":"fury"}.get(id,"guard")
@@ -168,14 +167,6 @@ func _build_ui() -> void:
 	_panorama = UI.Valley.new()
 	_panorama.mouse_filter = MOUSE_FILTER_IGNORE
 	battlefield.add_child(_panorama)
-	var tags := UI.row(_panorama)
-	tags.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	tags.offset_left = 12
-	tags.offset_right = -12
-	tags.offset_top = 12
-	_allies_tag = UI.text(UI.panel(tags,"iron",9),"",15,Kit.MUTED)
-	UITheme.spacer(tags)
-	_enemy_tag = UI.text(UI.panel(tags,"iron",9),"",15,Kit.RED)
 	_field = BattleFieldScene.instantiate()
 	_field.spell_dropped.connect(_on_spell_dropped)
 	battlefield.add_child(_field)
@@ -437,9 +428,7 @@ func _refresh_controls() -> void:
 		_hud.set_earned(RunState.history.back()["reward_delta"])
 	for btn in _difficulty_buttons:
 		btn.disabled = _phase != "difficulty"
-	if phase == "difficulty":
-		_hud.set_status("Выбор сложности")
-	elif phase == "muster":
+	if phase == "muster":
 		_hud.set_status("Подготовка  ·  " + RunState.DIFFICULTIES[RunState.difficulty].name)
 	_musters_label.text = "Осталось призывов   %d / %d" % [RunState.musters_left,RunState.max_musters_per_wave()]
 	_refresh_army()
@@ -481,9 +470,3 @@ func _refresh_army() -> void:
 	_slot_summary.text = "В строю  ·  %d" % total
 	_roster.text = "   ".join(counts)
 	_roster.visible = not counts.is_empty()
-	_allies_tag.text = "ВАШ ОТРЯД   %d" % total
-	_enemy_tag.text = "ПРОТИВНИКИ   %d" % _enemies.filter(func(e): return e.is_alive()).size()
-	for enemy in _enemies:
-		if enemy.data.is_boss and enemy.is_alive():
-			_enemy_tag.text = str(enemy.data.display_name).to_upper()
-			break

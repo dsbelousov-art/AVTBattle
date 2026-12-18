@@ -16,12 +16,13 @@ func _ready() -> void:
 	var content := UI.stack(row,8)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var header := UI.row(content,20)
+	header.custom_minimum_size.y = 50
 	var brand := UI.text(header,"Кузница легенд",32,Kit.TEXT,true)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var campaign := UI.column(header,true)
 	_wave = UI.text(campaign,"",23,Kit.TEXT,true)
-	_status = UI.text(campaign,"Подготовка",14,Kit.MUTED)
-	header.add_child(Kit.picture("icons","coins"))
+	_status = UI.text(campaign,"",14,Kit.MUTED)
+	header.add_child(Kit.picture("recruits","income"))
 	var wallet := UI.column(header)
 	wallet.custom_minimum_size.x = 186
 	_gold = UI.text(wallet,"",23,Kit.TEXT,true)
@@ -46,13 +47,15 @@ func _ready() -> void:
 func refresh() -> void:
 	_gold.text = str(RunState.gold)
 	_wave.text = "Волна %d из %d" % [RunState.wave,BalanceData.campaign_waves()]
-	_reward.text = "За победу  +%d" % RunState.wave_reward(RunState.wave) if RunState.difficulty >= 0 else "Выберите сложность"
+	_reward.text = "За победу  +%d" % RunState.wave_reward(RunState.wave) if RunState.difficulty >= 0 else ""
 
 func set_status(value: String, color: Color = Kit.MUTED) -> void:
 	_status.text = value
 	_status.add_theme_color_override("font_color",color)
 
 func set_phase(index: int) -> void:
+	_status.visible = index != 0
+	_reward.visible = index != 0
 	for i in range(_phases.size()):
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color("#29364c") if index==i else Kit.NIGHT

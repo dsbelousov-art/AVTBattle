@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "name": "recruits",
+  "width": 36,
+  "height": 36,
+  "frames": [
+    {
+      "name": "guard",
+      "ops": [
+        {
+          "op": "polygon",
+          "points": [
+            [
+              3,
+              6
+            ],
+            [
+              17,
+              2
+            ],
+            [
+              32,
+              6
+            ],
+            [
+              30,
+              21
+            ],
+            [
+              25,
+              28
+            ],
+            [
+              17,
+              34
+            ],
+            [
+              9,
+              28
+            ],
+            [
+              5,
+              21
+            ]
+          ],
+          "color": "p0",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              4,
+              7
+            ],
+            [
+              17,
+              3
+            ],
+            [
+              31,
+              7
+            ],
+            [
+              29,
+              21
+            ],
+            [
+              24,
+              28
+            ],
+            [
+              17,
+              33
+            ],
+            [
+              10,
+              28
+            ],
+            [
+              6,
+              21
+            ]
+          ],
+          "color": "p18",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              5,
+              8
+            ],
+            [
+              17,
+              4
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              28,
+              21
+            ],
+            [
+              23,
+              28
+            ],
+            [
+              17,
+              32
+            ],
+            [
+              11,
+              28
+            ],
+            [
+              7,
+              21
+            ]
+          ],
+          "color": "p8",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              6,
+              9
+            ],
+            [
+              17,
+              5
+            ],
+            [
+              29,
+              9
+            ],
+            [
+              27,
+              21
+            ],
+            [
+              22,
+              28
+            ],
+            [
+              17,
+              31
+            ],
+            [
+              12,
+              28
+            ],
+            [
+              8,
+              21
+            ]
+          ],
+          "color": "p5",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              7,
+              10
+            ],
+            [
+              17,
+              6
+            ],
+            [
+              28,
+              10
+            ],
+            [
+              26,
+              21
+            ],
+            [
+              21,
+              28
+            ],
+            [
+              17,
+              30
+            ],
+            [
+              13,
+              28
+            ],
+            [
+              9,
+              21
+            ]
+          ],
+          "color": "p28",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              18,
+              7
+            ],
+            [
+              28,
+              10
+            ],
+            [
+              26,
+              21
+            ],
+            [
+              18,
+              29
+            ]
+          ],
+          "color": "p1",
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "x": 6,
+          "y": 8,
+          "w": 1,
+          "h": 1,
+          "color": "p20",
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "x": 29,
+          "y": 8,
+          "w": 1,
+          "h": 1,
+          "color": "p20",
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "x": 17,
+          "y": 31,
+          "w": 1,
+          "h": 1,
+          "color": "p20",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              17,
+              9
+            ],
+            [
+              20,
+              15
+            ],
+            [
+              26,
+              17
+            ],
+            [
+              20,
+              19
+            ],
+            [
+              17,
+              26
+            ],
+            [
+              15,
+              19
+            ],
+            [
+              9,
+              17
+            ],
+            [
+              15,
+              15
+            ]
+          ],
+          "color": "p18",
+          "filled": true
+        },
+        {
+          "op": "polygon",
+          "points": [
+            [
+              17,
+              9
+            ],
+            [
+              17,
+              17
+            ],
+            [
+              9,
+              17
+            ],
+            [
+              15,
+              15
+            ]
+          ],
+          "color": "p20",
+          "filled": true
+        }
+      ]
+    },
+    {
+      "name": "marksman",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 0,
+          "rows": [
+            "....................................",
+            "...............................kk...",
+            "...kkkk.....................kkkwwk..",
+            "..kkkkkk.................kkkwwwssk..",
+            ".kkyyobkkkkkkkkkk.......kwwwwwsstk..",
+            ".kkooyobkkkkkkkkkkk......kwwwssstk..",
+            ".kkbboyyyggggyyobkkkk.....kwssttk...",
+            "..kksboooggggooyyobkkkk...ksstttk...",
+            "..kkskbbbggggbbooyyobkkk..kpttttk...",
+            "..kkskkkkkkkkkkbboobbrrkkkpbtttk....",
+            "..kkskkkkkkkkkkkkbbbrrrbkpbbkkk.....",
+            "...kkskk.......kkkkrrrbrpbbk........",
+            "...kkskk.........kkrrbrpbbkk........",
+            "...kkskk..........kkbrpbbrrkk.......",
+            "....kkskk..........kkpbbrrrbkk......",
+            "....kkskk..........kpbbrrrbrrkk.....",
+            "....kkskk.........kpbbkrrbrrrkk.....",
+            "....kkskk........kpbbkkkbrrrbkk.....",
+            ".....kkskk......kpbbk..kkrrbbbkk....",
+            ".....kkskk.....kpbbk....kkboyobkk...",
+            ".....kkskk....kpbbk......kkbyobkk...",
+            "......kkskk..kpbbk........kkyobkk...",
+            "......kkskk.kpbbk.........kkyobkk...",
+            "......kkskkkpbbk..........kkgggkk...",
+            "......ksskkpbbk...........kkgggkk...",
+            ".....ksskspbbkk...........kkgggkk...",
+            "....kssukpbbkkkkkk........kkgggkk...",
+            "...kssuktbbsssskkkkkkk....kkyobkk...",
+            "..kttukttbkkkkkssskkkkkkk.kkoyobkk..",
+            "...kkktttk.kkkkkkksssskkkkkkboyobkk.",
+            "....ktttk......kkkkkkkssskkkkbyobkk.",
+            "...ktttk..........kkkkkkksssskoobkk.",
+            "....kkk...............kkkkkkksbbbkk.",
+            ".........................kkkkkkkkk..",
+            ".............................kkkk...",
+            "...................................."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "healer",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 0,
+          "rows": [
+            "....................................",
+            "....................................",
+            ".................kk.................",
+            "................krrk................",
+            "...............krggrk...............",
+            "..............krggggrk..............",
+            "....k........krgwwwwgrk.............",
+            "...knk......krgwwwwwwgrk............",
+            "...knk.....krgwwoggrwwgrk...........",
+            "..knwnk...krgwwwoggrwwwgrk..........",
+            "...knk...krgwwwwoggrwwwwgrk.........",
+            "...knk..krgwwwwwoggrwwwwwgrk........",
+            "....k..krgwwgggggggggggrwsgrk.......",
+            "......krgwwwoooooggoooorwssgrk......",
+            ".....krgwwwwrrrroggrrrrrwsssgrk.....",
+            ".....krgwwwwwwwwoggrwwwwwsssgrk.....",
+            ".....krgwwwwwwwwoggrwwwwwsssgrk.....",
+            ".....krgwwwwwwwwoggrwwwwwsssgrk.....",
+            ".....krgwwwwwwwwrrrrwwwwwsssgrk.k...",
+            ".....krgwwwwwwwwwwwwwwwwwsssgrkknk..",
+            ".....krgwwwwwwwwwwwwwwwwwsssgrkknk..",
+            ".....krgwwwwwwwwwwwwwwwwwsssgrknwnk.",
+            "......kryyyyyyyyggggyyyyyyyyrk.knk..",
+            "......krnnnnnnnngnngnvvvvvvvrk.knk..",
+            "......krvvvvvvvvgnngvvvvvvvvrk..k...",
+            "......krvvvvvvvvgnngvvvvvvvvrk......",
+            ".......kooooooooggggooooooook.......",
+            "........kgvvvgkkkkkkkkgvvvgk........",
+            "........kgvvvgk......kgvvvgk........",
+            "........kgvvvgk......kgvvvgk........",
+            "........kgvvvgk......kgvvvgk........",
+            "........kgggggk......kgggggk........",
+            ".........kkkkk........kkkkk.........",
+            "....................................",
+            "....................................",
+            "...................................."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "income",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 0,
+          "rows": [
+            "....................................",
+            "................................k...",
+            "...............................kpk..",
+            "...............................kpk..",
+            "..................kkkkkkkkkkk.kpwpk.",
+            "................kkkkkkkkkkkkkkkkpk..",
+            "...............kkkyyyyyyyyyyykkkpk..",
+            "........k.....kkyppppyyyyyyyyygkk...",
+            ".......kyk...kkpyppyyyyyyyyyygggkk..",
+            ".......kyk...kkyyyyyyyyyyyyyygggkk..",
+            "......kywyk..kkgggggggggggggooookk..",
+            ".......kyk...kkoyggpggggoooggoorkk..",
+            ".......kyk...kkoyggpggggoooggoorkk..",
+            "........k....kkprooooooooooorrrgkk..",
+            ".............kkyyyrrrrrrrrrrrgggkk..",
+            ".............kkgggggggggggggooookk..",
+            ".............kkoyggpggggoooggoorkk..",
+            ".....kkkkkkkkkkkkkkkggggoooggoorkk..",
+            "...kkyyyyyyyyyyykkkkoooooooorrrgkk..",
+            "..kyppppyyyyyyyyygkkrrrrrrrrrgggkk..",
+            ".kpyppyyyyyyyyyygggkggggggggooookk..",
+            ".kyyyyyyyyyyyyyygggkggggoooggoorkk..",
+            ".kgggggggggggggooookggggoooggoorkk..",
+            ".koyggpggggoooggoorkoooooooorrrgkk..",
+            ".koyggpggggoooggoorkrrrrrrrrrgggkk..",
+            ".kprooooooooooorrrgkggggggggooookk..",
+            ".kyyyrrrrrrrrrrrgggkggggoooggoorkk..",
+            ".kgggggggggggggooookggggoooggoorkk..",
+            ".koyggpggggoooggoorkoooooooorrrkk...",
+            ".koyggpggggoooggoorkrrrrrrrrrkkk....",
+            "..krooooooooooorrrkkkkkkkkkkkkk.....",
+            "...kkrrrrrrrrrrrkkkkkkkkkkkkk.......",
+            ".....kkkkkkkkkkk....................",
+            "....................................",
+            "....................................",
+            "...................................."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fury",
+      "ops": [
+        {
+          "op": "grid",
+          "x": 0,
+          "y": 0,
+          "rows": [
+            ".................kk.................",
+            "................kyyk................",
+            "...............kypygk...............",
+            "..............kypgggok..............",
+            "...kk..........kygook..........kk...",
+            "..kyykkkkkkkkkkkroorkkkkkkkkkkkyyk..",
+            ".kypygyyyyyyyyyyyyyyyyyyyyyyyyypygk.",
+            ".kgggorrrrrrrrrrrrrrrrrrrrrrrrgggok.",
+            "..korrrrrrrrrrrrrrrrrrrrrrrrrrrork..",
+            "...kkkkxxeeexxxxxxxxxxxxeeexxkkkk...",
+            "......kxxeeexxxxxxxxxxxxeeexxk......",
+            "......kxxeeexxxxxxxxxxxxeeexxk......",
+            "......kxxeeexxxxxpyxxxxxeeexxk......",
+            "......kxxeeexxxxpypyxxxxeeexxk......",
+            "......kxxeeexxppyyyppyxxeeexxk......",
+            "......kxxeeexpyyyxxyypyxeeexxk......",
+            "......kxxeeepyyxxxxxxypyeeexxk......",
+            "......kxxeeeyyxxxxxxxxyyeeexxk......",
+            "......kxxeeexxxxxpyxxxxxeeexxk......",
+            "......kxxeeexxxxpypyxxxxeeexxk......",
+            "......kxxeeexxppyyyppyxxeeexxk......",
+            "......kxxeeexpyyyxxyypyxeeexxk......",
+            "......kxxeeepyyxxxxxxypyeeexxk......",
+            "......kxxeeeyyxxxxxxxxyyeeexxk......",
+            "......kgxeeexxxxxxxxxxxxeeeggk......",
+            ".......kggeexxxxxxxxxxxxeggkk.......",
+            "........kkggxxxxxxxxxxxggkk.........",
+            "..........kkggxxxxxxxggkk...........",
+            "............kkggxxxggkk.............",
+            "..............kkgggrk...............",
+            "...............krgrrk...............",
+            "...............krgrrk...............",
+            "...............krrrrk...............",
+            "................kkkk................",
+            "....................................",
+            "...................................."
+          ]
+        }
+      ]
+    }
+  ],
+  "palette": {
+    "p0": "#111725",
+    "p1": "#202D45",
+    "p2": "#394B68",
+    "p3": "#686B79",
+    "p4": "#48484D",
+    "p5": "#38251F",
+    "p6": "#79503A",
+    "p7": "#987044",
+    "p8": "#C69448",
+    "p9": "#E2CDA7",
+    "p10": "#777044",
+    "p11": "#AD3937",
+    "p12": "#F29128",
+    "p13": "#182136",
+    "p14": "#96918B",
+    "p15": "#57362A",
+    "p16": "#A97248",
+    "p17": "#29364C",
+    "p18": "#D1AA72",
+    "p19": "#82342D",
+    "p20": "#F7DFAD",
+    "p21": "#281B20",
+    "p22": "#46312F",
+    "p23": "#753726",
+    "p24": "#94351E",
+    "p25": "#D45A25",
+    "p26": "#899AB0",
+    "p27": "#565745",
+    "p28": "#40567A",
+    "p29": "#D88B46",
+    "p30": "#30766B",
+    "p31": "#60BF87",
+    "p32": "#BFF5CB",
+    "p33": "#CFDFEC",
+    "k": "#080e19",
+    "b": "#502c25",
+    "r": "#954727",
+    "o": "#ce782a",
+    "g": "#efa945",
+    "y": "#ffdb77",
+    "p": "#fff5b4",
+    "w": "#f2fbff",
+    "s": "#b3cde1",
+    "t": "#708aa9",
+    "u": "#3a4968",
+    "h": "#19403f",
+    "v": "#208661",
+    "n": "#54d59b",
+    "m": "#b6ffd5",
+    "x": "#ee5340",
+    "e": "#842934",
+    "a": "#ffd4ae",
+    "f": "#fa8b52"
+  },
+  "animations": {}
+}

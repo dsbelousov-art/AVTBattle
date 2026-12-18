@@ -364,7 +364,7 @@ func _try_heal(unit: UnitInstance) -> bool:
 	for index in range(mini(target_count, candidates.size())):
 		var target: UnitInstance = candidates[index]
 		target.hp = minf(target.data.max_hp, target.hp + amount)
-		_log("heal", "Знахарь лечит: +%d HP" % int(amount), unit.uid, target.uid)
+		_log("heal", "Жрец лечит: +%d HP" % int(amount), unit.uid, target.uid)
 		if unit.has_special("cleanse"):
 			_cleanse(target)
 		if unit.has_special("echo") and unit.heals_made % int(_special_data("echo")["every"]) == 0:

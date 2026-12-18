@@ -719,7 +719,7 @@ func _self_check() -> void:
 	_check(RunState.extra_musters == 1 and RunState.max_musters_per_wave() == 3)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.spawn_level_for("guardian") == 3 and RunState.spawn_level_for("archer") == 4, "Казармы рыцарей и стрелков дают разные уровни")
-	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У знахарей и латников свои уровни")
+	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У жрецов и латников свои уровни")
 	var roster_levels_ok := true
 	for entry in RunState.army_roster:
 		if int(entry.get("level", 1)) != RunState.spawn_level_for(str(entry["id"])):

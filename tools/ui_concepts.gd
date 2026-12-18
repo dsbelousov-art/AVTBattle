@@ -228,7 +228,7 @@ class ConceptCanvas:
 		text("ПРИЗЫВЫ  2 / 3", Vector2(282, 176), 12, color("muted"))
 		draw_line(Vector2(38, 191), Vector2(384, 191), Color(color("accent"), 0.35), 1)
 		var kinds := ["guardian", "archer", "guardian", "healer", "guardian", "gold", "archer", "charge", "guardian"]
-		var names := ["Рыцарь", "Стрелок", "Рыцарь", "Знахарь", "Рыцарь", "Золото", "Стрелок", "Заряд", "Рыцарь"]
+		var names := ["Рыцарь", "Стрелок", "Рыцарь", "Жрец", "Рыцарь", "Золото", "Стрелок", "Заряд", "Рыцарь"]
 		for i in range(9):
 			var col := i % 3
 			var row := i / 3
