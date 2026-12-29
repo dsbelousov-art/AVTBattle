@@ -17,7 +17,7 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var header := UI.row(content,20)
 	header.custom_minimum_size.y = 50
-	var brand := UI.text(header,"Кузница легенд",32,Kit.TEXT,true)
+	var brand := UI.text(header,"Властелин Хаоса",32,Kit.TEXT,true)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var campaign := UI.column(header,true)
 	_wave = UI.text(campaign,"",23,Kit.TEXT,true)
@@ -34,7 +34,7 @@ func _ready() -> void:
 	header.add_child(_sound)
 	_refresh_sound()
 	var phases := UI.row(content,5)
-	for title in ["I    СЛОЖНОСТЬ","II    ПОДКРЕПЛЕНИЯ","III    АВТОБОЙ","IV    РЕЗУЛЬТАТ"]:
+	for title in ["I    СЛОЖНОСТЬ","II    ПРИЗЫВ","III    АВТОБОЙ","IV    РЕЗУЛЬТАТ"]:
 		var label := UI.text(phases,title,15)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

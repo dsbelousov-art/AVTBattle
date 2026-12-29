@@ -71,7 +71,8 @@ func _build() -> void:
 		add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add.pressed.connect(_add_symbol.bind(symbol_id))
 		_add_grid.add_child(add)
-	var effects := UITheme.label("Заряд: +25% урона всем бойцам до конца волны за линию. Золото: +15 золота. Пусто: линия не засчитывается.", 13, UITheme.MUTED)
+	var symbols: Dictionary = BalanceData.get_data()["symbols"]
+	var effects := UITheme.label("Доблесть: +%d%% урона до конца волны. Золото: +%d золота. Обе линии дают по наезднику." % [roundi(symbols.charge.amount * 100), roundi(symbols.gold.amount)], 13, UITheme.MUTED)
 	effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_content.add_child(effects)
 	_status = UITheme.label("Изменения применятся к следующей новой игре.", 14, UITheme.MUTED)

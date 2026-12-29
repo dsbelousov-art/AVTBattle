@@ -1,0 +1,139 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анатомия движения · Рубежи</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1640px;background:#120f18;color:#eee8df;font:16px/1.5 system-ui;padding:20px 3% 60px}h1{font:clamp(28px,4vw,48px) Georgia;margin:8px 0}h2{font:26px Georgia;margin:24px 0 8px}p,summary,small{color:#c1b6c8}b,a{color:#efc586}a{cursor:pointer}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;font-size:13px;letter-spacing:1px}button,select{background:#292134;color:inherit;font:inherit;padding:8px 12px;border:1px solid #554463;border-radius:7px;cursor:pointer}button:hover,select:hover{border-color:#e9ba73}nav{background:#120f18f7;position:sticky;top:0;padding:12px 0;z-index:2;border-bottom:1px solid #4b3b53}label{cursor:pointer}input{accent-color:#eec682}details{margin:12px 0}summary{cursor:pointer}#report{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:8px;margin:12px 0}#report button{text-align:left;font-size:14px}#report b{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(263px,100%),1fr));gap:8px}.tile{background:#211626;border-radius:8px;padding:0;overflow:hidden;text-align:left;position:relative}.tile.warn{border-color:#ed956f}.tile span{position:absolute;top:5px;left:8px;color:#dacfd8;font:13px monospace}.tile.warn span{color:#ffaf80}.tile:hover{outline:2px solid #edcd98}canvas{display:block;width:100%;height:auto}section{scroll-margin-top:135px}.note{font-size:15px;margin:5px 0 10px;color:#f0bb9d}dialog{background:#1b1622;color:inherit;border:1px solid #685374;padding:12px;width:min(820px,96vw);border-radius:12px}dialog::backdrop{background:#06050be6}dialog canvas{max-height:63vh;object-fit:contain}dialog .row{justify-content:center;margin:8px 0}#big{cursor:pointer}#counter{margin-left:auto}#legend{font-size:14px;margin:10px 0}#unit{max-width:90vw}@media(max-width:720px){body{padding:10px}nav{position:static}section{scroll-margin-top:10px}.grid{grid-template-columns:repeat(2,1fr)}button,select{font-size:14px}.tile span{font-size:11px}}
+</style>
+<header><b>РУБЕЖИ　/　РАЗБОР АНИМАЦИЙ</b><a href="../battles.html">Бои ↗</a><a href="../index.html">Анимации ↗</a></header>
+<h1>Скелетная раскадровка</h1>
+<p>19 бойцов · 126 движений · 1 226 кадров. Переключайте «До» и «После» на одном кадре или во время воспроизведения. Нажмите на кадр, чтобы увеличить его. Стрелки переключают кадры, пробел запускает просмотр.</p>
+<details id="issues"><summary>13 исправлений · выберите движение для сравнения</summary><div id="report"></div></details>
+<details><summary>Как читать схемы и измерения</summary>
+<p>Линии построены по координатам из шести генераторов анимаций и наложены на соответствующие кадры галереи. Точки корпуса, головы и отдельные ориентиры оружия приблизительны. Пунктир показывает цельные части рисунка, где отдельного сустава нет. В таких местах нельзя судить о точном изгибе локтя или колена. У наездника отдельно показаны ось всадника и ось волка. У призрака ног нет. После распада демона на камни цельного скелета нет.</p>
+<p>Измерения даны в пикселях исходного атласа до масштабирования. Укорочение в проекции может быть следствием ракурса. Скачок между кадрами сам по себе не доказывает ошибку. Время в просмотрщике замедлено для разбора. Показаны базовые циклы без поворота лука к цели, боевых эффектов, интерполяции и переходов между состояниями. Отступление использует тот же цикл в обратном порядке.</p></details>
+<nav><select id="revision" aria-label="Версия"><option value="new">После</option><option value="old">До</option></select><select id="unit" aria-label="Боец"></select><select id="act" aria-label="Действие"></select><select id="mode" aria-label="Вид"><option>Скелет поверх рисунка</option><option>Только скелет</option><option>Только рисунок</option></select><label><input type="checkbox" id="prev"> Предыдущая поза</label><small id="counter"></small></nav>
+<div class="row" id="legend"><span style="color:#fff3ce">● Корпус</span><span style="color:#59e2df">● Ноги</span><span style="color:#ff9e7d">● Руки</span><span style="color:#f5cf54">● Оружие и хват</span><span>┄ Приблизительно</span><span>─ Уровень опоры</span></div>
+<main id="board">
+  <section style="grid-column:1/-1">
+    <p>Если карточки не появились, откройте эту страницу в Safari или Chrome из папки проекта. Для управления кадрами нужен JavaScript.</p>
+    <a href="sample.png"><img src="sample.png" alt="Раскадровка трёх движений" style="max-width:100%;height:auto"></a>
+  </section>
+</main>
+<dialog id="detail"><div class="row"><b id="name"></b><button id="close">Закрыть ×</button></div><canvas id="big" width="832" height="560"></canvas><div class="row"><button id="back">←</button><button id="play">Пуск</button><button id="next">→</button><a id="fight" target="_blank" rel="noopener">В бою ↗</a><button id="flip">Показать до</button><button id="view">Сменить вид</button><label><input type="checkbox" id="rev"> Назад</label><select id="speed"><option value="250">4 кадра/с</option><option value="500">2 кадра/с</option><option value="100">10 кадров/с</option></select></div><div class="note" id="comment"></div></dialog>
+<script src="../roster.js"></script><script src="before/poses.js"></script><script src="poses.js"></script><script>
+const $=id=>document.getElementById(id), unit=$('unit'),act=$('act'),board=$('board'),mode=$('mode'),detail=$('detail');
+const names={idle:'Ожидание',walk:'Движение',attack01:'Атака',block:'Блок',hurt:'Ранение',aoe:'Удар по площади',enrage:'Ярость',summon:'Призыв',heal:'Лечение',rise:'Подъём',death:'Гибель'};
+const notes=[
+[10,'rise',4,9,'Стрела поднимается вместе с луком. На последних трёх кадрах лучник натягивает тетиву.'],
+[2,'attack01',3,6,'Стрелок вынимает стрелу, разворачивает её и подводит к тетиве. Перемещение кисти между кадрами 5 и 6 сократилось с 279 до 124 пикселей.'],
+[10,'attack01',3,6,'Скелет переносит стрелу от колчана к тетиве через две промежуточные позы. Шаг кисти между кадрами 5 и 6 сократился с 316 до 172 пикселей.'],
+[12,'attack01',3,6,'Орк разворачивает стрелу по пути к луку. Между кадрами 5 и 6 кисть проходит 93 пикселя вместо 226.'],
+[9,'attack01',1,8,'Скелет проводит меч поперёк корпуса перед щитом и возвращает его ниже подбородка.'],
+[18,'attack01',4,8,'Кулак идёт ниже лица с постепенным выносом плеча. Между кадрами 4 и 5 перемещение сократилось с 639 до 200 пикселей.'],
+[8,'attack01',2,7,'Замах и наклон корпуса повторяют удар Воеводы. Длина предплечий стабильна во всех девяти кадрах обеих атак.'],
+[7,'walk',12,14,'Колено сгибается независимо от ботинка. Расстояние от бедра до колена сохраняется на всём шаге.'],
+[13,'attack01',1,5,'Локоть дальней руки вынесен из плечевого сустава. Минимальное расстояние до плеча выросло с 3 до 87 пикселей.'],
+[3,'attack01',1,7,'Ополченец поднимает клинок у плеча и разворачивает его до разгибания руки. Стопа остаётся на земле.'],
+[4,'walk',4,17,'Передние лапы сгибаются при переносе веса. Длина нижнего сегмента ближней лапы теперь 121–122 пикселя вместо 64–182.'],
+[6,'attack01',1,7,'Капитан повторяет замах, поворот клинка и перенос веса Ополченца.'],
+[1,'attack01',2,5,'Локоть остаётся снаружи при замахе вилами. Длина проекции предплечья у нижней кисти теперь 60–89 пикселей вместо 21–72.']
+];
+const pad=n=>String(n).padStart(2,'0'), title=i=>pad(i+1)+' · '+roster[i].name;
+const cache=new Map();
+function source(i,old){
+ const path=(old?'before/':'../')+roster[i].id+'.jpg';
+ if(!cache.has(path)){const im=new Image();im.src=path;cache.set(path,im)}
+ return cache.get(path)
+}
+const revision=$('revision');
+unit.add(new Option('Все бойцы','all')); roster.forEach((u,i)=>unit.add(new Option(title(i),i)));
+act.add(new Option('Все движения','all'));for(const [k,v] of Object.entries(names))act.add(new Option(v,k));
+unit.value='all';act.value='walk';
+const colors={A:'#ff9e7d',U:'#ff9e7d',D:'#59e2df',L:'#59e2df',B:'#fff3ce',W:'#f5cf54'};
+function paint(el,i,k,j,old=revision.value==="old"){
+ const data=old?oldPoses:poses;
+ const [first,count]=roster[i].clips[k], n=first+j,c=el.getContext('2d'),im=source(i,old),s=.222*(i===3?.9:i===8||i===9?.88:1);
+ c.setTransform(el.width/416,0,0,el.height/280,0,0);c.fillStyle='#211626';c.fillRect(0,0,416,280);
+ if(mode.selectedIndex!==1){
+  if(im.naturalWidth){c.globalAlpha=mode.selectedIndex===0?.58:1;c.drawImage(im,n%8*416,Math.floor(n/8)*280,416,280,0,0,416,280);c.globalAlpha=1}
+  else if(!im.complete)im.addEventListener('load',()=>{if(el.isConnected&&(el!==$('big')||selected?.join()===[i,k,j].join()))paint(el,i,k,j)},{once:true});
+ }
+ if(mode.selectedIndex===2)return;
+ c.fillStyle='#8c8096';c.fillRect(16,248,384,.8);
+ function bones(f,ghost){
+  c.globalAlpha=ghost?.24:1;
+  for(let [t,...a] of data[i][f]){
+   let pts=[];for(let p=0;p<a.length;p+=2)pts.push([208+a[p]*s*(i>=8?-1:1),248+a[p+1]*s]);
+   c.beginPath();pts.forEach(([x,y],p)=>p?c.lineTo(x,y):c.moveTo(x,y));
+   c.setLineDash('UD'.includes(t)?[4,3]:[]);c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#130d20';c.stroke();c.lineWidth=t==='W'?1.5:2;c.strokeStyle=colors[t];c.stroke();c.setLineDash([]);
+   pts.forEach(([x,y],p)=>{c.beginPath();c.arc(x,y,t==='B'&&p===2?6:2.7,0,7);c.fillStyle=colors[t];c.fill();c.strokeStyle='#130d20';c.lineWidth=1;c.stroke()});
+  }
+  c.globalAlpha=1;
+ }
+ if($('prev')?.checked&&(j||['walk','idle'].includes(k)))bones(j?n-1:first+count-1,true);
+ bones(n,false);
+ if(!data[i][n].length){c.fillStyle='#d5bedb';c.font='15px system-ui';c.fillText('Распад на камни',142,136)}
+}
+let selected,clock;
+function still(){clearInterval(clock);clock=null;$('play').textContent='Пуск'}
+function show(i,k,j){
+ selected=[i,k,j];$('fight').href='../battles.html?unit='+(i+1);const before=revision.value==='old';
+ $('flip').textContent=before?'Показать после':'Показать до';
+ $('name').textContent=(before?'До':'После')+' · '+title(i)+' · '+names[k]+' · '+pad(j+1)+' / '+roster[i].clips[k][1];
+ paint($('big'),i,k,j);$('comment').textContent=notes.find(x=>x[0]===i+1&&x[1]===k)?.[4]||'';
+ if(!detail.open)detail.showModal()
+}
+function step(d){let [i,k,j]=selected,len=roster[i].clips[k][1];show(i,k,(j+d+len)%len)}
+function toggle(){if(clock)return still();$('play').textContent='Пауза';clock=setInterval(()=>step($('rev').checked?-1:1),+$('speed').value)}
+function render(){
+ board.replaceChildren();let total=0;
+ roster.forEach((u,i)=>{
+  if(unit.value!=='all'&&i!==+unit.value)return;
+  for(const [k,[start,count]] of Object.entries(u.clips)){
+   if(act.value!=='all'&&act.value!==k)continue;
+   const note=notes.find(x=>x[0]===i+1&&x[1]===k),area=document.createElement('section');area.id='s'+i+k;
+   area.innerHTML='<h2>'+title(i)+' · '+names[k]+'</h2>'+(note?'<div class="note">'+note[4]+'</div>':'')+'<div class="grid"></div>';
+   const grid=area.lastChild;board.append(area);
+   for(let j=0;j<count;j++){
+    const btn=document.createElement('button');btn.className='tile'+(note&&j+1>=note[2]&&j+1<=note[3]?' warn':'');
+    btn.innerHTML='<span>'+pad(j+1)+'</span><canvas width="416" height="280"></canvas>';
+    btn.onclick=()=>show(i,k,j);grid.append(btn);const cv=btn.lastChild;cv.pose=[i,k,j];observer.observe(cv);total++;
+   }
+  }
+ });
+ $('counter').textContent=total?total+' кадр.' : 'У бойца нет этого движения';
+}
+const observer=new IntersectionObserver(list=>{for(const entry of list)if(entry.isIntersecting){const cv=entry.target;paint(cv,...cv.pose);observer.unobserve(cv)}},{rootMargin:'400px'});
+for(const [id,k,a,b,msg] of notes){
+ const btn=document.createElement('button');btn.innerHTML='<b>'+title(id-1)+' · '+names[k]+' '+a+'–'+b+'</b>'+msg;
+ btn.onclick=()=>{unit.value=id-1;act.value=k;$('issues').open=false;observer.disconnect();render();board.scrollIntoView();show(id-1,k,a-1)};$('report').append(btn);
+}
+revision.onchange=()=>{
+ document.querySelectorAll('#board canvas').forEach(cv=>observer.observe(cv));
+ if(detail.open)show(...selected)
+};
+$('flip').onclick=()=>{revision.value=revision.value==='old'?'new':'old';revision.onchange()};
+for(const el of [unit,act,mode,$('prev')])el.onchange=()=>{observer.disconnect();render()};
+$('close').onclick=()=>detail.close();detail.onclose=still;
+$('view').onclick=()=>{mode.selectedIndex=(mode.selectedIndex+1)%3;mode.onchange();show(...selected)};
+$('play').onclick=toggle;$('big').onclick=toggle;$('speed').onchange=()=>{if(clock){still();toggle()}};
+$('next').onclick=()=>{still();step(1)};$('back').onclick=()=>{still();step(-1)};
+document.onkeydown=e=>{if(!detail.open||e.target.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();if(e.key===' ')toggle();else{still();step(e.key==='ArrowRight'?1:-1)}}};
+const params=new URLSearchParams(location.search);
+if(params.has('old'))revision.value='old';
+if(params.has('unit'))unit.value=+params.get('unit')-1;
+if(params.has('action'))act.value=params.get('action');
+if(params.has('unit')||params.has('action'))$('issues').open=false;
+if(params.has('sample')){
+ document.body.innerHTML='<header><b>РУБЕЖИ　/　ПОСЛЕ ИСПРАВЛЕНИЙ</b><span>Суставы и положение оружия</span></header>';
+ document.body.style.padding='18px';
+ for(const [i,k,j] of [[1,'attack01',3],[8,'attack01',2],[9,'rise',5]]){
+  const block=document.createElement('section');
+  block.innerHTML='<h2 style="margin:15px 0 6px;font-size:21px">'+title(i)+'　·　'+names[k]+'</h2><div class="grid" style="grid-template-columns:repeat(4,1fr)"></div>';
+  document.body.append(block);
+  for(let f=j;f<j+4;f++){
+   const tile=document.createElement('div');tile.className='tile';tile.innerHTML='<span>'+pad(f+1)+'</span><canvas width="416" height="280"></canvas>';
+   block.lastChild.append(tile);paint(tile.lastChild,i,k,f)
+  }
+ }
+}else render()
+</script></html>

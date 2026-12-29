@@ -26,6 +26,7 @@ var spell_hand: Array = []
 var next_spell_uid: int = 1
 var extra_musters: int = 0
 var extra_spell_slots: int = 0
+var spell_upgrades: Dictionary = {}
 var meta_item_stats: float = 0.0
 var meta_gold_line: float = 0.0
 var meta_experience: float = 0.0
@@ -60,6 +61,7 @@ func start_run(requested_seed: int = 0) -> void:
 	ribbon = data["run"]["starting_ribbon"].duplicate()
 	extra_musters = 0
 	extra_spell_slots = 0
+	spell_upgrades.clear()
 	meta_item_stats = 0.0
 	meta_gold_line = 0.0
 	meta_experience = 0.0
@@ -275,6 +277,9 @@ func normalize_army() -> void:
 func apply_meta(meta: Dictionary) -> void:
 	normalize_army()
 	var upgrades: Dictionary = meta.get("upgrades", {})
+	for spell in BalanceData.get_data()["spells"].values():
+		if spell.has("upgrade"):
+			spell_upgrades[spell.upgrade] = int(upgrades.get(spell.upgrade, 0))
 	extra_musters = int(upgrades.get("extra_muster", 0))
 	extra_spell_slots = int(upgrades.get("spell_slots", 0)) * int(BalanceData.meta_upgrade("spell_slots").get("effect_per_level", 1))
 	meta_item_stats = float(upgrades.get("forge", 0)) * float(BalanceData.meta_upgrade("forge").get("effect_per_level", 0.08))

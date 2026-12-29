@@ -1,0 +1,58 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Врата Хаоса · Индикатор призывов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4e4c6;background:radial-gradient(ellipse at top,#392838,#19131d 68%);font:15px system-ui;min-height:100vh}
+main{width:min(1110px,97%);margin:auto;padding:22px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:clamp(23px,3vw,32px)}h2{font-size:21px;margin:12px 0 8px}button{font:inherit;color:#f6e5c4;background:#30222f;border:1px solid #856551;border-radius:5px;padding:9px 14px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffdc91;outline:1px solid #ffdc91}button:disabled{opacity:.42;cursor:default}
+[aria-pressed=true]{color:#2c1e20;background:#e2c89d;border-color:#ffe7b7}nav{display:flex;gap:4px}p{color:#cbb9aa;margin:8px 0 12px;line-height:1.45}
+section{display:flex;justify-content:space-evenly;gap:10px;border-block:1px solid #705446;padding:4px 0 14px;margin:14px 0}
+article{text-align:center;width:330px;max-width:32%}.box{position:relative;width:100%;aspect-ratio:330/650;overflow:hidden;border-radius:5px;box-shadow:0 6px 15px #100b14}
+.machine{position:absolute;top:0;left:0;width:330px;height:650px;transform-origin:top left;background:#251924}
+.part{position:absolute;left:0;width:330px;background-image:url(muster.png);background-repeat:no-repeat;background-size:1672px 941px}
+.rail{position:absolute;display:flex;align-items:center;justify-content:space-evenly;left:44px;top:543px;width:255px;height:36px;border:1px solid #937158;border-radius:5px;background:linear-gradient(#130f16,#2d2029);box-shadow:inset 0 0 0 2px #1f151cf0,0 1px #bc97714d}
+.rail:before{content:"";position:absolute;left:12px;right:12px;height:2px;background:#826146;box-shadow:0 1px #100919}
+.vertical .box{aspect-ratio:330/611}.vertical .rail{left:300px;top:417px;height:125px;width:27px;flex-direction:column-reverse}
+.vertical .rail:before{left:12px;top:10px;bottom:10px;width:2px;height:auto}
+svg{position:relative;width:32px;height:32px;overflow:visible}.vertical svg{width:26px;height:26px}
+.lit{filter:drop-shadow(0 0 3px #f4a940ad)}.spent{filter:saturate(.55)}.lever{position:absolute;left:298px;top:234px;width:31px;height:180px;background:none;border:0;padding:0}
+.rolling .lever{background:linear-gradient(90deg,#241a23,#4f3746,#251722)}
+.rolling .lever:after{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:url(muster.png) -298px -283px;animation:pull .55s ease-in-out;transform-origin:50% 94%}
+@keyframes pull{50%{transform:scaleY(.5)}}footer{justify-content:center}#spin{background:#812f32;border-color:#dfae70}output{color:#edce95;font-variant-numeric:tabular-nums}small{color:#d2beab}footer+small{display:block;text-align:center;margin-top:12px}
+@media(max-width:850px){section{flex-wrap:wrap}article{max-width:100%}}
+</style>
+<main><header><h1>Врата Хаоса · Крутки</h1><nav><button id="h" aria-pressed="true">Под барабанами</button><button id="v" aria-pressed="false">Под рычагом</button></nav></header>
+<p>Одна ячейка — один призыв. Светится — доступен, погасла — потрачен, под замком — откроется после улучшения.</p>
+<section></section>
+<footer><div class="row"><span>Открыто ячеек</span><nav id="levels"></nav></div><button id="spin">Потянуть рычаг</button><button id="reset">Новая волна</button><output aria-live="polite"></output></footer>
+<small>Нажмите на любой красный рычаг, чтобы сравнить все три индикатора. Перекрутки отдельных столбцов в демо не расходуются.</small></main>
+<script>
+const $=q=>document.querySelector(q), panels=['Узлы судьбы','Печати Врат','Огни призыва']
+let max=3,left=2,vertical=location.hash==="#vertical"
+const part=(y,top,height)=>'<div class="part" style="top:'+top+'px;height:'+height+'px;background-position:0 -'+y+'px"></div>'
+function cell(i,k){
+ const lock=i>=max,on=!lock && i>=max-left,c=on?'#ffd27a':'#887366',f=on?'#fff5c3':'#4c3a42',b=on?'#ae5727':'#29222b'
+ const icons=[
+ '<path d="M16 1L28 16 16 31 4 16Z" fill="'+b+'" stroke="'+c+'" stroke-width="2"/><path d="M16 5L22 16 16 27 10 16Z M6 16H26" fill="none" stroke="'+f+'" stroke-width="2"/><path d="M16 10L20 16 16 22 12 16Z" fill="'+f+'"/>',
+ '<circle cx="16" cy="16" r="13" fill="'+b+'" stroke="'+c+'" stroke-width="2"/><path d="M16 6V26M8 16H24M11 16L16 10 21 16 16 22Z" stroke="'+(on?f:c)+'" fill="none" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="'+f+'"/>',
+ '<path d="M4 20H28L22 27H10ZM9 30H23" stroke="'+c+'" stroke-width="2" fill="#57332a"/>'+(on?'<path d="M10 19Q5 13 14 8L16 1Q28 14 21 20Z" fill="#ffad41" stroke="#ffd681"/><path d="M14 20L13 16 18 10 19 20Z" fill="#fff9cd"/>':'<path d="M12 17Q21 14 14 10T17 3" fill="none" stroke="#907e80" stroke-width="2"/>')]
+ return '<svg viewBox="0 0 32 32" class="'+(lock?'locked':on?'lit':'spent')+'"><title>'+(lock?'Требуется улучшение':on?'Доступно':'Потрачено')+'</title>'+(lock?'<path d="M10 14V10a6 6 0 0 1 12 0V14" fill="none" stroke="#ab9582" stroke-width="3"/><rect x="6" y="13" width="20" height="15" rx="3" fill="#453542" stroke="#aa8d74" stroke-width="1.5"/><path d="M16 18V24" stroke="#161019" stroke-width="4"/>':icons[k])+'</svg>'
+}
+function draw(){
+ $('section').classList.toggle('vertical',vertical)
+ document.querySelectorAll('.machine').forEach((m,k)=>{
+ m.innerHTML=part(49,0,151)+part(224,151,365)+(vertical?part(589,516,95):part(589,516,27)+part(590,543,22)+part(590,565,17)+part(605,582,68))+'<div class="rail">'+[0,1,2,3].map(i=>cell(i,k)).join('')+'</div><button class="lever" aria-label="Потянуть рычаг" '+(!left?'disabled':'')+'></button>'
+ m.querySelector('button').onclick=spin
+ })
+ $('#spin').disabled=!left
+ $('output').textContent='Осталось '+left+' из '+max
+ $('#h').setAttribute('aria-pressed',!vertical);$('#v').setAttribute('aria-pressed',vertical)
+ for(let b of $('#levels').children)b.setAttribute('aria-pressed',+b.textContent===max)
+}
+function spin(){if(!left)return;left--;draw();$('section').classList.add('rolling');setTimeout(()=>$('section').classList.remove('rolling'),560)}
+for(let n of [2,3,4]){let b=document.createElement('button');b.textContent=n;b.onclick=()=>{max=left=n;draw()};$('#levels').append(b)}
+$('section').innerHTML=panels.map(t=>'<article><h2>'+t+'</h2><div class="box"><div class="machine"></div></div></article>').join('')
+const observer=new ResizeObserver(es=>es.forEach(e=>e.target.firstChild.style.transform='scale('+e.contentRect.width/330+')'))
+document.querySelectorAll('.box').forEach(x=>observer.observe(x))
+$('#spin').onclick=spin;$('#reset').onclick=()=>{left=max;draw()};$('#h').onclick=()=>{vertical=false;draw()};$('#v').onclick=()=>{vertical=true;draw()};draw()
+</script></html>

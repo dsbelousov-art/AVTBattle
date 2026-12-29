@@ -73,7 +73,7 @@ func _build() -> void:
 	var asset_tabs := TabContainer.new()
 	asset_tabs.custom_minimum_size.y = 218
 	page.add_child(asset_tabs)
-	_add_palette_page(asset_tabs, "Tiny RPG 01  •  17 изображений", UnitArt.ASSET_PACK_01)
+	_add_palette_page(asset_tabs, "Tiny RPG 01  •  18 изображений", UnitArt.ASSET_PACK_01)
 	_add_palette_page(asset_tabs, "Tiny RPG 02  •  все 20 моделей", UnitArt.ASSET_PACK_02)
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 10)

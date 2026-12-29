@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дальние рубежи · Бои</title>
+<link rel="stylesheet" href="review.css">
+<style>
+#grid{grid-template-columns:repeat(auto-fill,minmax(min(345px,100%),1fr));gap:18px}
+.card{display:flex;flex-direction:column;align-items:stretch}
+.card .line{flex-wrap:nowrap}
+.card .line:last-child{margin-top:auto}
+.card b{font-size:20px}
+.card small{white-space:nowrap}
+.card .cast{padding:10px 14px;color:#d0bdc9;font-size:13px}
+.scene{aspect-ratio:2;background-size:900% 1000%;background-repeat:no-repeat;background-color:#211626}
+#detail{width:min(920px,97vw)}
+#large{width:min(100%,88vh);background-size:900% 1000%;margin:12px auto;border-radius:6px}
+#event{max-width:100%;flex:1}
+#seek{min-width:40px}
+#selection{margin:10px 0}
+#unit{max-width:100%}
+#stamp{font-size:14px}
+#actors{font-size:14px;color:#c5b0bf}
+#hint{font:14px system-ui;color:#e4b977;margin-top:8px}
+#speed{min-width:76px}
+#memo{min-height:20px}
+@media(max-width:600px){.line{gap:5px}#detail{padding:12px}.card b{font-size:18px}#event{flex-basis:100%}}
+</style>
+<header><div><small>ВЛАСТЕЛИН ХАОСА　/　КАМПАНИЯ I</small><h1>Бои на рубежах</h1></div>
+<a class="link" href="index.html" target="_blank" rel="noopener">Все бойцы ↗</a>
+<button id="review">Замечания · 0</button></header>
+<p>Выберите сцену для покадрового просмотра. Номера бойцов совпадают с основной галереей.</p>
+<nav>
+<select id="unit" aria-label="Боец"><option value="">Все бойцы</option></select>
+<select id="type" aria-label="Тип сцены"><option value="">Все сцены</option><option>Дуэль</option><option>Отряд</option><option>Постановка</option></select>
+<button id="play">Пауза</button>
+<select id="speed" aria-label="Скорость"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<small id="amount"></small><button id="clear" hidden>Сбросить фильтры</button>
+</nav>
+<main id="grid">
+  <section style="grid-column:1/-1">
+    <p>Если карточки не появились, откройте эту страницу в Safari или Chrome из папки проекта. Для управления кадрами нужен JavaScript.</p>
+    <a href="fights/preview.gif"><img src="fights/preview.gif" alt="Фрагменты боёв" style="max-width:100%;height:auto"></a>
+  </section>
+</main>
+<p>Бои записаны в Godot со специально подобранными составами. В постановках для будущих призывов использованы параметры действующих бойцов. Это демонстрация анимаций, баланс призывов ещё не задан.</p>
+<dialog id="detail">
+<div class="line"><h2 id="who"></h2><button id="close" aria-label="Закрыть">✕</button></div>
+<div id="actors"></div><div id="hint"></div>
+<div class="scene" id="large"></div>
+<div class="line"><button class="gold" id="toggle">Пауза</button>
+<select id="rate" aria-label="Скорость боя"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<select id="event" aria-label="Перейти к событию"></select>
+<small id="stamp"></small></div>
+<div class="line" id="selection"><button id="prev" aria-label="Предыдущий кадр">←</button><input id="seek" type="range" min="0" aria-label="Кадр"><button id="next" aria-label="Следующий кадр">→</button></div>
+<textarea id="comment" rows="2" placeholder="Что изменить в этом кадре?"></textarea>
+<div class="line"><span id="memo"></span><button id="add">Добавить замечание</button></div>
+</dialog>
+<dialog id="notes">
+<div class="line"><h2>Замечания к боям</h2><button id="dismiss" aria-label="Закрыть">✕</button></div>
+<p>Скопируйте список в чат. При закрытии вкладки несохранённые замечания исчезнут.</p>
+<textarea id="list" readonly rows="9"></textarea>
+<div class="line"><span id="status"></span><button class="gold" id="copy">Скопировать</button></div>
+</dialog>
+<script src="roster.js"></script>
+<script src="fights/matches.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const label=n=>String(n).padStart(2,'0')+' '+roster[n-1].name;
+const kind=m=>m.units.some(n=>[9,10,18,19].includes(n))?'Постановка':m.units.length>2?'Отряд':'Дуэль';
+const actors=m=>[true,false].map(side=>m.units.filter(n=>(n>8)===side).map(label).join(' + ')).join('　×　');
+const action={attack:'Атака',summon:'Призыв',aoe:'Удар по площади',death:'Гибель',slow:'Замедление',enrage:'Ярость',block:'Блок',heal:'Лечение'};
+const feedback=[],fps=15,detail=$('detail');
+let cards=[],playing=true,active=null,last=0;
+roster.forEach((unit,i)=>$('unit').add(new Option(label(i+1),i+1)));
+const query=Number(new URLSearchParams(location.search).get('unit'));
+if(Number.isInteger(query)&&query>0&&query<=roster.length)$('unit').value=query;
+function drawFrame(el,cell){
+ el.style.backgroundPosition=(cell%9*12.5)+'% '+(Math.floor(cell/9)*100/9)+'%';
+}
+function render(){
+ cards=[];$('grid').replaceChildren();
+ const id=Number($('unit').value),type=$('type').value;
+ for(const scene of matches){
+  if((id&&!scene.units.includes(id))||(type&&kind(scene)!==type))continue;
+  const btn=document.createElement('button');btn.className='card';
+  btn.innerHTML='<div class="line"><b>'+scene.title+'</b><small>Бой '+scene.code+'</small></div><div class="scene"></div><div class="cast">'+actors(scene)+'</div><div class="line"><span>'+kind(scene)+'</span><small>'+(scene.frames/fps).toFixed(1).replace('.',',')+' с　▶</small></div>';
+  const art=btn.querySelector('.scene');
+  art.style.backgroundImage='url(fights/'+scene.code+'-small.jpg)';
+  const card={scene,art,t:0};
+  cards.push(card);btn.onclick=()=>openBattle(card);$('grid').append(btn);
+ }
+ $('clear').hidden=!id&&!type;
+ $('amount').textContent=cards.length+' / '+matches.length;
+ if(!cards.length)$('grid').textContent='Для выбранного бойца нет сцен этого типа. Сбросьте фильтры.';
+}
+function setPause(paused){
+ active.paused=paused;
+ $('toggle').textContent=paused?'Продолжить':'Пауза';
+}
+function paint(){
+ const f=Math.floor(active.t);
+ drawFrame($('large'),f);
+ $('seek').value=f;
+ $('stamp').textContent='Кадр '+(f+1)+' / '+active.scene.frames+' · '+(f/fps).toFixed(2).replace('.',',')+' с';
+}
+function jump(n){
+ setPause(true);
+ active.t=(n+active.scene.frames)%active.scene.frames;
+ paint();
+}
+function openBattle(card){
+ const m=card.scene;
+ active={scene:m,t:playing?0:Math.floor(card.t)};
+ $('who').textContent='Бой '+m.code+' · '+m.title;
+ $('actors').textContent=actors(m);
+ $('hint').textContent=kind(m)==='Постановка'?'Постановка с временными характеристиками':m.code==='05'?'Для показа ярости Барон начинает бой раненым.':m.code==='09'?'Жрец из редактора. В волнах кампании не встречается.':'';
+ $('large').style.backgroundImage='url(fights/'+m.code+'.jpg)';
+ $('event').replaceChildren(new Option('Перейти к событию…',''));
+ for(const [f,id,key] of m.events){
+  $('event').add(new Option((f+1)+' · '+action[key]+' · '+label(id),f));
+ }
+ $('rate').value=$('speed').value;
+ $('comment').value='';$('memo').textContent='';
+ $('seek').max=m.frames-1;setPause(!playing);paint();detail.showModal();
+}
+function tick(now){
+ const delta=Math.min(120,now-last)*fps/1000;last=now;
+ if(active&&!active.paused){
+  active.t=(active.t+delta*Number($('rate').value))%active.scene.frames;
+  paint();
+ }else if(!active&&playing&&!$('notes').open){
+  for(const card of cards){
+   const before=Math.floor(card.t);
+   card.t=(card.t+delta*Number($('speed').value))%card.scene.frames;
+   if(before!==Math.floor(card.t))drawFrame(card.art,Math.floor(card.t));
+  }
+ }
+ requestAnimationFrame(tick);
+}
+$('event').onchange=()=>{if($('event').value!=='')jump(Number($('event').value));$('event').value=''};
+$('toggle').onclick=()=>setPause(!active.paused);
+$('seek').oninput=()=>jump(Number($('seek').value));
+$('prev').onclick=()=>jump(Math.floor(active.t)-1);
+$('next').onclick=()=>jump(Math.floor(active.t)+1);
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Пауза':'Продолжить'};
+$('clear').onclick=()=>{$('unit').value=$('type').value='';render()};
+$('type').onchange=$('unit').onchange=render;
+$('close').onclick=()=>detail.close();detail.onclose=()=>{active=null;$('large').style.backgroundImage='none'};
+$('comment').onfocus=()=>setPause(true);
+$('add').onclick=()=>{
+ const message=$('comment').value.trim();if(!message)return;
+ setPause(true);feedback.push($('who').textContent+' · '+$('stamp').textContent+' — '+message);
+ $('memo').textContent='Добавлено · '+feedback.length;$('review').textContent='Замечания · '+feedback.length;
+ $('comment').value='';
+};
+$('review').onclick=()=>{$('list').value=feedback.join('\n');$('status').textContent=feedback.length?'':'Пока нет замечаний';$('notes').showModal()};
+$('dismiss').onclick=()=>$('notes').close();
+$('copy').onclick=async()=>{
+ $('list').select();
+ try{await navigator.clipboard.writeText($('list').value);$('status').textContent='Скопировано'}
+ catch{$('status').textContent='Нажмите ⌘C или Ctrl+C'}
+};
+document.onkeydown=e=>{
+ if(!active||['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();jump(Math.floor(active.t)+(e.key==='ArrowRight'?1:-1))}
+};
+render();requestAnimationFrame(tick);
+</script>
+</html>

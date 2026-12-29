@@ -1,8 +1,12 @@
 extends Control
 
-const Kit = preload("kit.gd")
-const ICONS := {"guardian":"guard","archer":"marksman","healer":"healer","gold":"income","charge":"fury"}
-var _textures := {}
+const Gates = preload("gates.gd")
+var highlight := -1:
+	set(value):
+		highlight = value
+		queue_redraw()
+var rules := ""
+var _symbols := {}
 var _grid: Array = []
 var _wins: Array = []
 var _moving := -2
@@ -13,13 +17,14 @@ var _strip: Array
 var _previous: Array = []
 
 func _ready() -> void:
-	custom_minimum_size.y = 222
+	custom_minimum_size.y = 300
+	for id in BalanceData.get_data()["symbols"]:
+		if Gates.PARTS.has(id):
+			_symbols[id] = Gates.texture(id)
 	size_flags_vertical = SIZE_EXPAND_FILL
 	clip_contents = true
 	_strip = Services.run_state().ribbon
-	for id in ICONS:
-		_textures[id] = Kit.texture("recruits", ICONS[id])
-	tooltip_text = "Три одинаковых символа по горизонтали, вертикали или диагонали.\nБойцы дают двух союзников. Золото и заряд дают бонус и копейщика."
+	rules = "Три одинаковых символа по горизонтали, вертикали или диагонали.\nВоин, лучник или шаман: один боец за линию.\nЗолото: наездник и золото. Доблесть: наездник и бонус к урону до конца волны."
 
 func animate(result, lines: Array, column: int) -> void:
 	_previous = _grid
@@ -49,14 +54,12 @@ func _draw() -> void:
 		for row in range(-1 if spinning else 0,3):
 			var index := row*3+col
 			var pos := origin + Vector2(col,row + ceilf(travel)-travel)*pitch
-			var box := Rect2(pos,pitch).grow(-3)
+			var box := Rect2(pos,pitch).grow(-1)
 			var win := false
 			if _moving == -2:
 				for line in _wins:
 					if index in line.cells:
 						win = true
-			draw_rect(box,Color("#423526") if win else Kit.NIGHT)
-			draw_rect(box,Kit.GOLD if win else Color("#394b68"),false,2)
 			var reel_row := row + int(ceilf(travel))
 			var id := ""
 			if _grid.is_empty():
@@ -67,7 +70,13 @@ func _draw() -> void:
 				id = _previous[(reel_row-10)*3+col]
 			else:
 				id = _strip[(reel_row*4 + col*5) % _strip.size()]
-			var side := minf(box.size.y-24,64)
-			if _textures.has(id):
-				draw_texture_rect(_textures[id],Rect2(box.get_center()-Vector2(side/2,side/2+9),Vector2.ONE*side),false)
-			draw_string(get_theme_default_font(),box.position+Vector2(0,box.size.y-6),BalanceData.symbol_data(id).name,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,14,Kit.TEXT if win else Kit.MUTED)
+			if _symbols.has(id):
+				draw_texture_rect(_symbols[id],box,false)
+			else:
+				draw_rect(box,Gates.PLUM)
+				draw_rect(box,Gates.BRASS,false,2)
+				var title := str(BalanceData.symbol_data(id).name)
+				draw_string(get_theme_default_font(),box.position+Vector2(0,box.size.y/2+5),title,HORIZONTAL_ALIGNMENT_CENTER,box.size.x,15,Gates.IVORY)
+			if win or highlight == col:
+				draw_rect(box,Color("#ffd77644"))
+				draw_rect(box,Color("#ffdd82"),false,3)

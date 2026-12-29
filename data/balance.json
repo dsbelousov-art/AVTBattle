@@ -5,7 +5,7 @@
 			"color": "#f2cc60",
 			"damage": 12.0,
 			"hp": 30.0,
-			"name": "Стрелок",
+			"name": "Орк-лучник",
 			"range": 300.0,
 			"role": "Дамагер",
 			"short": "➤",
@@ -16,7 +16,7 @@
 			"color": "#58a6ff",
 			"damage": 10.0,
 			"hp": 140.0,
-			"name": "Рыцарь",
+			"name": "Орк-воин",
 			"range": 48.0,
 			"role": "Танк",
 			"short": "Щ",
@@ -28,7 +28,7 @@
 			"damage": 3.0,
 			"heal_per_second": 8.0,
 			"hp": 60.0,
-			"name": "Жрец",
+			"name": "Орк-шаман",
 			"range": 250.0,
 			"role": "Саппорт",
 			"short": "+",
@@ -39,10 +39,10 @@
 			"color": "#a0a7b4",
 			"damage": 14.0,
 			"hp": 200.0,
-			"name": "Латник",
+			"name": "Орк-наездник",
 			"range": 60.0,
-			"role": "Призывной воин",
-			"short": "ЛТ",
+			"role": "Всадник",
+			"short": "ОН",
 			"speed": 90.0,
 			"summonable": false
 		}
@@ -98,7 +98,7 @@
 			"color": "#a68bd4",
 			"damage": 8.0,
 			"hp": 150.0,
-			"name": "Орк",
+			"name": "Ополченец",
 			"range": 48.0,
 			"short": "БР",
 			"speed": 48.0,
@@ -113,14 +113,14 @@
 			"enrage_attack_speed": 1.4,
 			"enrage_threshold": 0.5,
 			"hp": 1700.0,
-			"name": "Тёмный жрец",
+			"name": "Инквизитор",
 			"range": 56.0,
 			"short": "Б",
 			"speed": 72.0,
 			"summon_count": 1.0,
 			"summon_interval": 9.0,
 			"summon_unit": "armored",
-			"texture": "black_knight_c",
+			"texture": "priest",
 			"xp_reward": 250.0
 		},
 		"berserker": {
@@ -134,7 +134,7 @@
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.6,
 			"hp": 800.0,
-			"name": "Вожак орков",
+			"name": "Воевода",
 			"range": 56.0,
 			"short": "БЕ",
 			"speed": 50.0,
@@ -153,7 +153,7 @@
 			"color": "#dc5a78",
 			"damage": 15.0,
 			"hp": 450.0,
-			"name": "Орк-крушитель",
+			"name": "Капитан стражи",
 			"range": 56.0,
 			"short": "Г",
 			"speed": 43.0,
@@ -171,14 +171,14 @@
 			"enrage_attack_speed": 1.6,
 			"enrage_threshold": 0.5,
 			"hp": 5200.0,
-			"name": "Король орков",
+			"name": "Король Рассвета",
 			"range": 60.0,
 			"short": "КК",
 			"speed": 75.0,
 			"summon_count": 2.0,
 			"summon_interval": 6.0,
 			"summon_unit": "armored",
-			"texture": "juggernaut",
+			"texture": "knight",
 			"xp_reward": 500.0
 		},
 		"collector": {
@@ -189,7 +189,7 @@
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.5,
 			"hp": 1950.0,
-			"name": "Сборщик душ",
+			"name": "Бык лабиринта",
 			"range": 56.0,
 			"short": "СБ",
 			"speed": 72.0,
@@ -209,11 +209,11 @@
 			"color": "#9b5de5",
 			"damage": 26.0,
 			"hp": 1350.0,
-			"name": "Латный колосс",
+			"name": "Железный титан",
 			"range": 60.0,
 			"short": "КО",
 			"speed": 38.0,
-			"texture": "black_knight_b",
+			"texture": "armored",
 			"xp_reward": 220.0
 		},
 		"necromancer": {
@@ -224,7 +224,7 @@
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.5,
 			"hp": 1300.0,
-			"name": "Некромант",
+			"name": "Заклинатель",
 			"range": 56.0,
 			"short": "К",
 			"speed": 70.0,
@@ -239,7 +239,7 @@
 			"color": "#ef8f6a",
 			"damage": 8.5,
 			"hp": 30.0,
-			"name": "Орк-лучник",
+			"name": "Стрелок дозора",
 			"range": 300.0,
 			"short": "С",
 			"speed": 65.0,
@@ -255,12 +255,23 @@
 			"color": "#7f8c8d",
 			"damage": 22.0,
 			"hp": 1050.0,
-			"name": "Орк-наездник",
+			"name": "Всадник степи",
 			"range": 58.0,
 			"short": "ДЖ",
 			"speed": 40.0,
 			"texture": "juggernaut",
 			"xp_reward": 170.0
+		},
+		"priest_light": {
+			"attacks_per_second": 1.7,
+			"color": "#ffe694",
+			"damage": 8.5,
+			"hp": 30.0,
+			"name": "Жрец Рассвета",
+			"range": 300.0,
+			"short": "Ж",
+			"speed": 65.0,
+			"xp_reward": 12.0
 		},
 		"puppeteer": {
 			"attacks_per_second": 0.85,
@@ -270,7 +281,7 @@
 			"enrage_attack_speed": 1.5,
 			"enrage_threshold": 0.5,
 			"hp": 1900.0,
-			"name": "Кукловод",
+			"name": "Живой огонь",
 			"range": 56.0,
 			"short": "КУ",
 			"speed": 72.0,
@@ -289,7 +300,7 @@
 			"color": "#e76f51",
 			"damage": 18.0,
 			"hp": 650.0,
-			"name": "Медведь-опустошитель",
+			"name": "Медведь Севера",
 			"range": 56.0,
 			"short": "О",
 			"speed": 46.0,
@@ -301,7 +312,7 @@
 			"color": "#ff9f68",
 			"damage": 8.0,
 			"hp": 80.0,
-			"name": "Вервольф",
+			"name": "Волколак",
 			"range": 46.0,
 			"short": "Б",
 			"speed": 155.0,
@@ -313,9 +324,9 @@
 			"color": "#ef6a6a",
 			"damage": 4.0,
 			"hp": 30.0,
-			"name": "Нетопырь",
+			"name": "Крестьянин",
 			"range": 46.0,
-			"short": "Н",
+			"short": "Кр",
 			"speed": 105.0,
 			"xp_reward": 10.0
 		}
@@ -439,7 +450,7 @@
 					"armor"
 				],
 				"class": "guardian",
-				"name": "Топор Рыцаря",
+				"name": "Топор орка-воина",
 				"slot": "weapon",
 				"special_pool": "guardian",
 				"stats": {
@@ -454,7 +465,7 @@
 					"speed_pct"
 				],
 				"class": "archer",
-				"name": "Лук Стрелка",
+				"name": "Лук орка-лучника",
 				"slot": "weapon",
 				"special_pool": "archer",
 				"stats": {
@@ -470,7 +481,7 @@
 					"speed_pct"
 				],
 				"class": "archer",
-				"name": "Арбалет Стрелка",
+				"name": "Арбалет орка-лучника",
 				"slot": "weapon",
 				"special_pool": "archer",
 				"stats": {
@@ -516,7 +527,7 @@
 					"hp_pct"
 				],
 				"class": "lancer",
-				"name": "Копьё Латника",
+				"name": "Меч наездника",
 				"slot": "weapon",
 				"special_pool": "guardian",
 				"stats": {
@@ -532,7 +543,7 @@
 					"armor"
 				],
 				"class": "guardian",
-				"name": "Булава Рыцаря",
+				"name": "Булава орка-воина",
 				"slot": "weapon",
 				"special": "stun",
 				"special_pool": "guardian",
@@ -548,7 +559,7 @@
 					"speed_pct"
 				],
 				"class": "archer",
-				"name": "Колчан Стрелка",
+				"name": "Колчан орка-лучника",
 				"slot": "offhand",
 				"special_pool": "archer",
 				"stats": {
@@ -564,7 +575,7 @@
 					"speed_pct"
 				],
 				"class": "guardian",
-				"name": "Щит Рыцаря",
+				"name": "Щит орка-воина",
 				"slot": "offhand",
 				"special_pool": "guardian",
 				"stats": {
@@ -579,7 +590,7 @@
 					"hp_pct"
 				],
 				"class": "healer",
-				"name": "Посох Жреца",
+				"name": "Посох шамана",
 				"slot": "weapon",
 				"special": "double_heal",
 				"special_pool": "healer",
@@ -595,7 +606,7 @@
 					"armor"
 				],
 				"class": "guardian",
-				"name": "Меч Рыцаря",
+				"name": "Меч орка-воина",
 				"slot": "weapon",
 				"special": "cleave",
 				"special_pool": "guardian",
@@ -611,7 +622,7 @@
 					"hp_pct"
 				],
 				"class": "healer",
-				"name": "Тотем Жреца",
+				"name": "Тотем шамана",
 				"slot": "offhand",
 				"special_pool": "healer",
 				"stats": {
@@ -689,7 +700,7 @@
 			},
 			{
 				"boss_wave": 5.0,
-				"description": "Реликвия против брони: латники и боссы.",
+				"description": "Реликвия против брони: тяжёлая пехота и боссы.",
 				"id": "relic_ram",
 				"name": "Топор «Взломщик»",
 				"special": "armor_breaker",
@@ -780,7 +791,7 @@
 		},
 		"specials": {
 			"armor_breaker": {
-				"description": "Атаки владельца игнорируют 50% брони цели. Ситуативно против латников и боссов.",
+				"description": "Атаки владельца игнорируют 50% брони цели. Ситуативно против тяжёлой пехоты и боссов.",
 				"name": "Взлом брони",
 				"pierce": 0.5
 			},
@@ -976,7 +987,7 @@
 		}
 	},
 	"meta": {
-		"title": "КАЗНА ОТРЯДА",
+		"title": "КАЗНА ХАОСА",
 		"upgrades": {
 			"appraiser": {
 				"costs": [
@@ -995,11 +1006,11 @@
 					200.0,
 					460.0
 				],
-				"description": "Стрелки — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
+				"description": "Орки-лучники — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
-				"name": "Казарма стрелков"
+				"name": "Стрельбище"
 			},
 			"barracks_guardian": {
 				"costs": [
@@ -1007,11 +1018,11 @@
 					180.0,
 					420.0
 				],
-				"description": "Рыцари — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
+				"description": "Орки-воины — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
-				"name": "Казарма рыцарей"
+				"name": "Лагерь воинов"
 			},
 			"barracks_healer": {
 				"costs": [
@@ -1019,11 +1030,11 @@
 					120.0,
 					280.0
 				],
-				"description": "Жрецы — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
+				"description": "Шаманы — стартовые и призванные — появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
-				"name": "Лазарет жрецов"
+				"name": "Круг шаманов"
 			},
 			"barracks_lancer": {
 				"costs": [
@@ -1031,11 +1042,11 @@
 					100.0,
 					240.0
 				],
-				"description": "Латники с карт золота и заряда появляются на уровне 2 / 3 / 4.",
+				"description": "Орки-наездники с карт золота и доблести появляются на уровне 2 / 3 / 4.",
 				"effect_per_level": 1.0,
 				"kind": "unit_level",
 				"max_level": 3.0,
-				"name": "Казарма латников"
+				"name": "Волчий загон"
 			},
 			"extra_muster": {
 				"costs": [
@@ -1057,7 +1068,7 @@
 				"effect_per_level": 0.08,
 				"kind": "item_stats",
 				"max_level": 2.0,
-				"name": "Кузница"
+				"name": "Горнило Хаоса"
 			},
 			"generous": {
 				"costs": [
@@ -1165,6 +1176,26 @@
 				"kind": "spell_slot",
 				"max_level": 2.0,
 				"name": "Заклинательный зал"
+			},
+			"summon_demon": {
+				"name": "Призыв демона",
+				"description": "Открывает карту в магазине. Демон получает ещё 50 здоровья и 5 урона за каждый следующий уровень.",
+				"costs": [
+					100,
+					200,
+					350
+				],
+				"max_level": 3
+			},
+			"summon_necromancer": {
+				"name": "Призыв некроманта",
+				"description": "Открывает карту в магазине. Интервал подъёма скелетов сокращается с 3 до 2,5 и 2 секунд.",
+				"costs": [
+					100,
+					200,
+					350
+				],
+				"max_level": 3
 			},
 			"trophies": {
 				"costs": [
@@ -1291,7 +1322,7 @@
 			"color": "#58a6ff",
 			"description": "+8% брони союзникам до конца волны.",
 			"effect": "armor",
-			"name": "Тяжёлая колода I",
+			"name": "Панцирь I",
 			"price": 16.0,
 			"short": "Б1",
 			"type": "passive"
@@ -1301,7 +1332,7 @@
 			"color": "#58a6ff",
 			"description": "+16% брони союзникам до конца волны.",
 			"effect": "armor",
-			"name": "Тяжёлая колода II",
+			"name": "Панцирь II",
 			"price": 28.0,
 			"short": "Б2",
 			"type": "passive"
@@ -1311,7 +1342,7 @@
 			"color": "#58a6ff",
 			"description": "+24% брони союзникам до конца волны.",
 			"effect": "armor",
-			"name": "Тяжёлая колода III",
+			"name": "Панцирь III",
 			"price": 44.0,
 			"short": "Б3",
 			"type": "passive"
@@ -1333,7 +1364,7 @@
 			"description": "15% шанс критического урона ×1.75 у союзников.",
 			"effect": "critical",
 			"multiplier": 1.75,
-			"name": "Скрытая мощь I",
+			"name": "Злой рок I",
 			"price": 20.0,
 			"short": "К1",
 			"type": "passive"
@@ -1344,7 +1375,7 @@
 			"description": "30% шанс критического урона ×2 у союзников.",
 			"effect": "critical",
 			"multiplier": 2.0,
-			"name": "Скрытая мощь II",
+			"name": "Злой рок II",
 			"price": 36.0,
 			"short": "К2",
 			"type": "passive"
@@ -1355,7 +1386,7 @@
 			"description": "45% шанс критического урона ×2.25 у союзников.",
 			"effect": "critical",
 			"multiplier": 2.25,
-			"name": "Скрытая мощь III",
+			"name": "Злой рок III",
 			"price": 56.0,
 			"short": "К3",
 			"type": "passive"
@@ -1365,7 +1396,7 @@
 			"description": "8 сек. снижает урон любых юнитов внутри на 45%.",
 			"duration": 8.0,
 			"effect": "dome",
-			"name": "Купол жреца",
+			"name": "Полог тьмы",
 			"price": 50.0,
 			"radius": 120.0,
 			"reduction": 0.45,
@@ -1390,7 +1421,7 @@
 			"description": "Все враги замирают на 3 секунды.",
 			"duration": 3.0,
 			"effect": "freeze_all",
-			"name": "Ледяные оковы",
+			"name": "Час безмолвия",
 			"price": 56.0,
 			"short": "СТ",
 			"type": "instant"
@@ -1400,7 +1431,7 @@
 			"description": "6 сек. стягивает юнитов к центру и замедляет их на 40%.",
 			"duration": 6.0,
 			"effect": "gravity",
-			"name": "Гравитационный вихрь",
+			"name": "Пасть Бездны",
 			"price": 56.0,
 			"pull": 90.0,
 			"radius": 135.0,
@@ -1413,7 +1444,7 @@
 			"description": "Скорость атаки союзников ×1.2 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.2,
-			"name": "Боевой пыл I",
+			"name": "Бешенство I",
 			"price": 20.0,
 			"short": "С1",
 			"type": "passive"
@@ -1423,7 +1454,7 @@
 			"description": "Скорость атаки союзников ×1.4 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.4,
-			"name": "Боевой пыл II",
+			"name": "Бешенство II",
 			"price": 32.0,
 			"short": "С2",
 			"type": "passive"
@@ -1433,7 +1464,7 @@
 			"description": "Скорость атаки союзников ×1.65 до конца волны.",
 			"effect": "attack_speed",
 			"multiplier": 1.65,
-			"name": "Боевой пыл III",
+			"name": "Бешенство III",
 			"price": 50.0,
 			"short": "С3",
 			"type": "passive"
@@ -1443,7 +1474,7 @@
 			"color": "#73d99f",
 			"description": "Лечит всех юнитов в области на 55 HP, включая врагов.",
 			"effect": "heal_area",
-			"name": "Лечение области",
+			"name": "Кровь бога",
 			"price": 50.0,
 			"radius": 125.0,
 			"short": "ЛО",
@@ -1486,7 +1517,7 @@
 			"effect": "ice",
 			"freeze_count": 3.0,
 			"freeze_duration": 1.5,
-			"name": "Метель",
+			"name": "Чёрный снег",
 			"price": 56.0,
 			"radius": 120.0,
 			"short": "ЛС",
@@ -1498,7 +1529,7 @@
 			"damage": 42.0,
 			"description": "6 молний поражают случайных юнитов, включая союзников. Урон 42.",
 			"effect": "lightning",
-			"name": "Молнии",
+			"name": "Гнев небес",
 			"price": 48.0,
 			"short": "М",
 			"strikes": 6.0,
@@ -1508,7 +1539,7 @@
 			"color": "#f2cc60",
 			"description": "+50% к количеству добычи за эту волну.",
 			"effect": "loot",
-			"name": "Богатый лут",
+			"name": "Дань Хаосу",
 			"price": 36.0,
 			"quantity": 0.5,
 			"short": "Л",
@@ -1522,7 +1553,7 @@
 			"effect": "meteor",
 			"fire_dps": 10.0,
 			"fire_duration": 5.0,
-			"name": "Метеоритный удар",
+			"name": "Метеорит",
 			"price": 84.0,
 			"radius": 115.0,
 			"short": "МД",
@@ -1545,10 +1576,10 @@
 			"boss_stat_multiplier": 0.7,
 			"color": "#c793ff",
 			"count": 3.0,
-			"description": "До 3 случайных врагов на 5 сек. превращаются в нетопырей. Боссы не превращаются: их характеристики снижаются на 30%.",
+			"description": "До 3 случайных врагов на 5 сек. превращаются в крестьян. Боссы не превращаются: их характеристики снижаются на 30%.",
 			"duration": 5.0,
 			"effect": "polymorph",
-			"name": "Превращение",
+			"name": "Мутация",
 			"price": 60.0,
 			"short": "СД",
 			"type": "instant"
@@ -1572,7 +1603,7 @@
 			"description": "Воскрешает 1 случайного павшего союзника с 40% HP.",
 			"effect": "revive",
 			"health": 0.4,
-			"name": "Второй шанс I",
+			"name": "Оживление I",
 			"price": 36.0,
 			"short": "В1",
 			"type": "instant"
@@ -1583,7 +1614,7 @@
 			"description": "Воскрешает 2 случайных павших союзников с 40% HP.",
 			"effect": "revive",
 			"health": 0.4,
-			"name": "Второй шанс II",
+			"name": "Оживление II",
 			"price": 60.0,
 			"short": "В2",
 			"type": "instant"
@@ -1594,7 +1625,7 @@
 			"description": "Воскрешает 3 случайных павших союзников с 40% HP.",
 			"effect": "revive",
 			"health": 0.4,
-			"name": "Второй шанс III",
+			"name": "Оживление III",
 			"price": 90.0,
 			"short": "В3",
 			"type": "instant"
@@ -1603,7 +1634,7 @@
 			"color": "#c793ff",
 			"description": "Телепортирует врагов в случайные точки их половины и сбивает атаки.",
 			"effect": "shuffle",
-			"name": "Перемешивание",
+			"name": "Сдвиг мира",
 			"price": 36.0,
 			"short": "ПК",
 			"stun": 0.6,
@@ -1614,7 +1645,7 @@
 			"count": 3.0,
 			"description": "Мгновенно призывает 3 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
-			"name": "Призыв 3",
+			"name": "Из Бездны 3",
 			"price": 40.0,
 			"short": "П3",
 			"type": "instant"
@@ -1624,7 +1655,7 @@
 			"count": 5.0,
 			"description": "Мгновенно призывает 5 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
-			"name": "Призыв 5",
+			"name": "Из Бездны 5",
 			"price": 64.0,
 			"short": "П5",
 			"type": "instant"
@@ -1634,21 +1665,50 @@
 			"count": 8.0,
 			"description": "Мгновенно призывает 8 случайных союзников. Выжившие остаются в армии.",
 			"effect": "summon",
-			"name": "Призыв 8",
+			"name": "Из Бездны 8",
 			"price": 100.0,
 			"short": "П8",
 			"type": "instant"
 		},
+		"summon_demon": {
+			"name": "Призыв демона",
+			"short": "ДМ",
+			"type": "target",
+			"effect": "meteor",
+			"summon_kind": "abyss_demon",
+			"upgrade": "summon_demon",
+			"price": 90,
+			"color": "#ff783f",
+			"delay": 1,
+			"radius": 90,
+			"damage": 40,
+			"hp_per_level": 50,
+			"damage_per_level": 5,
+			"description": "Через 1 с метеорит наносит 40 урона обеим сторонам. На месте удара до конца боя появляется демон с огненным следом."
+		},
 		"summon_lancer": {
 			"color": "#a0a7b4",
 			"count": 1.0,
-			"description": "Призывает Латника — копейщика с сильной атакой. Выживший остаётся в армии.",
+			"description": "Призывает орка-наездника — воина с сильной атакой. Выживший остаётся в армии.",
 			"effect": "summon_unit",
-			"name": "Призыв Латника",
+			"name": "Зов стаи",
 			"price": 48.0,
-			"short": "ЛТ",
+			"short": "ОН",
 			"type": "instant",
 			"unit_id": "lancer"
+		},
+		"summon_necromancer": {
+			"name": "Призыв некроманта",
+			"short": "НК",
+			"type": "target",
+			"effect": "necromancer",
+			"upgrade": "summon_necromancer",
+			"price": 80,
+			"color": "#94e3a3",
+			"interval": 3,
+			"interval_reduction": 0.5,
+			"heal": 8,
+			"description": "До конца боя поднимает и лечит скелетов из павших обеих сторон. Сразу поднимает до трёх, затем по одному."
 		},
 		"wall": {
 			"color": "#a0a7b4",
@@ -1656,7 +1716,7 @@
 			"duration": 12.0,
 			"effect": "wall",
 			"height": 210.0,
-			"name": "Стена",
+			"name": "Каменная стена",
 			"price": 56.0,
 			"short": "ЩТ",
 			"type": "target",
@@ -1697,14 +1757,14 @@
 		"archer": {
 			"color": "#f2cc60",
 			"effect": "unit",
-			"name": "Стрелок",
+			"name": "Орк-лучник",
 			"short": "➤"
 		},
 		"charge": {
 			"amount": 0.25,
 			"color": "#c793ff",
 			"effect": "charge",
-			"name": "Заряд",
+			"name": "Доблесть",
 			"short": "↑",
 			"summon": "lancer"
 		},
@@ -1725,13 +1785,13 @@
 		"guardian": {
 			"color": "#58a6ff",
 			"effect": "unit",
-			"name": "Рыцарь",
+			"name": "Орк-воин",
 			"short": "Щ"
 		},
 		"healer": {
 			"color": "#73d99f",
 			"effect": "unit",
-			"name": "Жрец",
+			"name": "Орк-шаман",
 			"short": "+"
 		}
 	},
@@ -1780,7 +1840,7 @@
 		],
 		"10": [
 			{
-				"comment": "БОСС: Сборщик душ, призывает лучников.",
+				"comment": "БОСС: Бык лабиринта, призывает лучников.",
 				"enemies": {
 					"armored": 2.0,
 					"collector": 1.0,
@@ -1836,7 +1896,7 @@
 		],
 		"15": [
 			{
-				"comment": "ФИНАЛ: Король орков. Победа завершает кампанию.",
+				"comment": "ФИНАЛ: Король Рассвета. Победа завершает кампанию.",
 				"enemies": {
 					"armored": 2.0,
 					"orc_king": 1.0,
@@ -1874,7 +1934,7 @@
 		],
 		"3": [
 			{
-				"comment": "Вервольф обходит танка и идёт к дальним.",
+				"comment": "Волколак обходит танка и идёт к дальним.",
 				"enemies": {
 					"armored": 1.0,
 					"enemy_archer": 1.0,
@@ -1884,7 +1944,7 @@
 				"saved_at": "2026-12-11 15:27:40"
 			},
 			{
-				"comment": "Вервольф обходит танка и идёт к дальним.",
+				"comment": "Волколак обходит танка и идёт к дальним.",
 				"enemies": {
 					"runner": 1.0,
 					"swarmer": 4.0
@@ -1924,7 +1984,7 @@
 		],
 		"5": [
 			{
-				"comment": "БОСС: Орк-бруiser, AoE по площади.",
+				"comment": "БОСС: Капитан стражи, AoE по площади.",
 				"enemies": {
 					"bruiser": 1.0,
 					"swarmer": 2.0
@@ -2015,7 +2075,7 @@
 			"wave": 2.0
 		},
 		{
-			"comment": "Плотный рой под прикрытием Орков: проверка AoE и фронта.",
+			"comment": "Плотный рой под прикрытием ополченцев: проверка AoE и фронта.",
 			"enemies": {
 				"armored": 2.0,
 				"enemy_archer": 2.0,
@@ -2035,7 +2095,7 @@
 			"wave": 4.0
 		},
 		{
-			"comment": "БОСС: Орк-крушитель, AoE по площади под прикрытием Орков.",
+			"comment": "БОСС: Капитан стражи, AoE по площади под прикрытием ополченцев.",
 			"enemies": {
 				"armored": 4.0,
 				"bruiser": 1.0,
@@ -2089,7 +2149,7 @@
 			"wave": 9.0
 		},
 		{
-			"comment": "БОСС: Вожак орков, ярость и призыв вервольфов.",
+			"comment": "БОСС: Воевода, ярость и призыв волколаков.",
 			"enemies": {
 				"armored": 4.0,
 				"berserker": 1.0,
@@ -2121,7 +2181,7 @@
 			"wave": 12.0
 		},
 		{
-			"comment": "Максимальный рой и два Вожака: держите фронт и не дайте вервольфам прорваться к дальним.",
+			"comment": "Максимальный рой и два воеводы: держите фронт и не дайте волколакам прорваться к дальним.",
 			"enemies": {
 				"armored": 4.0,
 				"berserker": 2.0,
@@ -2134,7 +2194,7 @@
 			"wave": 13.0
 		},
 		{
-			"comment": "Элитный отряд перед финалом: два Вожака и рой.",
+			"comment": "Элитный отряд перед финалом: два воеводы и рой.",
 			"enemies": {
 				"armored": 6.0,
 				"berserker": 2.0,
@@ -2147,7 +2207,7 @@
 			"wave": 14.0
 		},
 		{
-			"comment": "ФИНАЛ: Король орков. Победа завершает кампанию.",
+			"comment": "ФИНАЛ: Король Рассвета. Победа завершает кампанию.",
 			"enemies": {
 				"armored": 4.0,
 				"bruiser": 2.0,

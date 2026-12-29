@@ -1,6 +1,7 @@
 """Фон экрана кампании. Дальний план из утверждённого макета и плитка земли."""
 import json, os, random, shutil, subprocess, tempfile
 from pathlib import Path
+import chaos
 
 root = Path(__file__).resolve().parents[2]
 cli = os.getenv('PIXELBOLT', str(Path.home() / 'Applications/PixelboltStudio/pixelbolt'))
@@ -18,11 +19,14 @@ for y in range(6,125,14):
         rect(x+4,v+1,12,1,'sun')
         rect(x+21,v-1,4,1,'shadow')
 soil = dict(version=1,name='soil',width=256,height=128,frames=[dict(name='floor',ops=ops)],animations={},
-            palette=dict(earth='#473739',dust='#51403C',clay='#3B3036',shadow='#332B32',sun='#655047'))
+            palette=dict(earth='#30233b',dust='#392a46',clay='#291d34',shadow='#21182b',sun='#533653'))
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     (folder/'soil.json').write_text(json.dumps(soil))
-    for src in [folder/'soil.json', root/'docs/forge/stage2/v6/valley.json']:
+    sky = json.loads((root/'docs/forge/stage2/v6/valley.json').read_text())
+    chaos.landscape(sky)
+    (folder/'valley.json').write_text(json.dumps(sky))
+    for src in [folder/'soil.json', folder/'valley.json']:
         subprocess.run([cli,'validate',src],check=True)
         subprocess.run([cli,'inspect',src,'--native','--diagnostics','--out',folder/(src.stem+'.png')],check=True,stdout=subprocess.DEVNULL)
         subprocess.run([cli,'render',src,'--plain','--out',folder/src.stem],check=True,stdout=subprocess.DEVNULL)

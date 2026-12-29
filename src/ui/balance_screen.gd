@@ -54,7 +54,7 @@ func _build_ui() -> void:
 	save.custom_minimum_size.x = 220
 	save.pressed.connect(_save)
 	buttons.add_child(save)
-	var treasury := UITheme.button("КАЗНА ОТРЯДА", UITheme.GOLD)
+	var treasury := UITheme.button("КАЗНА ХАОСА", UITheme.GOLD)
 	treasury.custom_minimum_size.x = 170
 	treasury.pressed.connect(func() -> void: GameState.show_meta())
 	buttons.add_child(treasury)
@@ -92,7 +92,7 @@ func _build_battle_tab(parent: VBoxContainer) -> void:
 	_add_number(general, "Скорость боя (1 = обычная)", ["battle", "time_scale"], 0.1, 2.0, 0.05)
 	_add_number(general, "Скорость при выборе цели заклинания", ["battle", "spell_targeting_time_scale"], 0.05, 1.0, 0.05)
 	_add_number(general, "Лимит боя, сек", ["battle", "max_seconds"], 5.0, 300.0, 1.0)
-	_add_number(general, "Дистанция Стрелка за танком", ["battle", "archer_backline_distance"], 0.0, 500.0, 1.0)
+	_add_number(general, "Дистанция орка-лучника за танком", ["battle", "archer_backline_distance"], 0.0, 500.0, 1.0)
 	_add_number(general, "Радиус столкновения", ["battle", "collision_radius"], 1.0, 100.0, 1.0)
 	_add_number(general, "Радиус столкновения боссов", ["battle", "boss_collision_radius"], 1.0, 150.0, 1.0)
 	var units_hint := UITheme.label("Названия, изображения, характеристики и комментарии юнитов настраиваются в отдельном редакторе — кнопка над вкладками.", 13, UITheme.MUTED)
@@ -108,7 +108,7 @@ func _build_economy_tab(parent: VBoxContainer) -> void:
 		_add_number(musters, "Стоимость призыва %d" % (index + 1), ["run", "muster_costs", index], 0.0, 1000000.0, 1.0)
 	_add_number(musters, "Множитель всех наград", ["run", "reward_multiplier"], 0.0, 20.0, 0.1)
 	_add_number(musters, "Золото за призыв", ["symbols", "gold", "amount"], 0.0, 10000.0, 1.0)
-	_add_number(musters, "Заряд урона за призыв", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
+	_add_number(musters, "Доблесть: бонус к урону за линию", ["symbols", "charge", "amount"], 0.0, 10.0, 0.05)
 	_add_heading(parent, "ЛУТ")
 	var loot := _make_grid(parent)
 	_add_number(loot, "Вероятность лута с обычного врага (0–1)", ["loot", "regular_drop_chance"], 0.0, 1.0, 0.01)

@@ -1,11 +1,11 @@
 extends RefCounted
 
 const Atlas = preload("atlas.gd")
-const INK := Color("#38251f")
-const TEXT := Color("#f7dfad")
-const GOLD := Color("#d1aa72")
-const MUTED := Color("#acbfd4")
-const NIGHT := Color("#111725")
+const INK := Color("#261633")
+const TEXT := Color("#fff0dc")
+const GOLD := Color("#ffbf78")
+const MUTED := Color("#cdbadb")
+const NIGHT := Color("#170f23")
 const GREEN := Color("#90c4a0")
 const RED := Color("#e88b70")
 const SHEETS := {

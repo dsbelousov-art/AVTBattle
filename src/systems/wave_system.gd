@@ -69,7 +69,7 @@ func special_description(wave: int, run_number: int = 1) -> String:
 		return "; ".join(bosses)
 	var traits: Array = []
 	if has_runner:
-		traits.append("Вервольфы обходят Рыцарей и атакуют дальнюю цель")
+		traits.append("Волколаки обходят орков-воинов и атакуют дальнюю цель")
 	if has_armor:
 		traits.append("Бронированные враги уменьшают получаемый урон")
 	if not traits.is_empty():

@@ -1,0 +1,30 @@
+
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e4b977;--line:#46333e;--ink:#f3e7d0}
+body{margin:auto;padding:28px 4vw 48px;background:#120e16;color:var(--ink);font:15px/1.45 system-ui,sans-serif;max-width:1680px}
+header,nav,footer,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.line{justify-content:space-between}
+h1,h2{font:normal clamp(27px,3vw,44px)/1.1 Georgia,serif;margin:6px 0}
+h2{font-size:26px}
+small,.counter{font:13px ui-monospace,monospace;color:var(--gold)}
+p{color:#c1b0bd;margin:8px 0 16px}
+button,select,textarea{font:inherit;color:inherit;background:#291e2b;border:1px solid #584351;border-radius:7px;padding:8px 12px;cursor:pointer}
+button:hover,select:hover,:focus-visible{border-color:var(--gold);outline-color:var(--gold)}
+button[aria-pressed=true],.gold{background:var(--gold);color:#20101a;border-color:transparent}
+nav{position:sticky;top:0;padding:13px 0;background:#120e16;z-index:1;border-block:1px solid var(--line)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:14px;margin:20px auto}
+.card{padding:0;text-align:left;background:#211626;overflow:hidden;border:1px solid var(--line)}
+.card b{font:normal 18px Georgia,serif}
+.card .line{padding:12px 14px;gap:5px}
+.card .line:last-child{border-top:1px solid #392637;font-size:13px;background:#1a131f;color:#c1b0bd}
+.art{aspect-ratio:416/280;background-size:800% 1100%;background-repeat:no-repeat;background-color:#211626}
+dialog{background:#1b1420;border:1px solid #6f5355;border-radius:12px;width:min(690px,96vw);padding:18px;color:inherit;max-height:95dvh}
+dialog::backdrop{background:#07050bd9}
+dialog .art{max-height:43vh;margin:12px auto;width:min(100%,63vh);border-radius:8px}
+input{accent-color:var(--gold);flex:1;min-width:80px}
+textarea{width:100%;margin-top:12px;cursor:text;resize:vertical}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+#memo{white-space:pre-wrap;color:var(--gold);font-size:14px}
+@media(max-width:600px){nav{position:static}body{padding:18px 12px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card b{font-size:15px}.card .line{padding:8px}button,select{font-size:14px}}
+
+a.link{color:var(--gold);text-decoration:none;padding:8px 12px;border:1px solid #584351;border-radius:7px}a.link:hover{border-color:var(--gold)}

@@ -71,7 +71,7 @@ func load_legendary_pity() -> int:
 func snapshot(units: Array) -> Array:
 	var army: Array = []
 	for unit in units:
-		if unit is UnitInstance and unit.side == "ally" and unit.is_alive():
+		if unit is UnitInstance and unit.side == "ally" and unit.summon_kind.is_empty() and unit.is_alive():
 			army.append({
 				"id": unit.data.id,
 				"hp": unit.hp,

@@ -1,6 +1,7 @@
 """Сборка интерфейса через Pixelbolt 0.25.0. Запуск из любого каталога."""
 import json, os, subprocess, tempfile, shutil, math
 from pathlib import Path
+import chaos
 
 root = Path(__file__).resolve().parents[2]
 out = root / 'assets/strongholds'
@@ -13,6 +14,7 @@ def read(path):
 data = read(root / 'data/balance.json')
 catalog = {}
 def export(name, recipe, columns):
+    chaos.heraldry(name,recipe)
     ids = [f['name'] for f in recipe['frames']]
     assert len(set(ids)) == len(ids)
     catalog[name] = dict(ids=ids, columns=columns, w=recipe['width'], h=recipe['height'])
@@ -246,10 +248,11 @@ def insignia(key):
 # Один рисунок на каждую запись справочника.
 badges=recipe('badges',32,32)
 for group,keys,motifs in [
-    ('meta',sorted(data['meta']['upgrades']),'eye target shield cross helm boot people anvil coins gem heart shield gem book chest tomb cards cup chest'),
+    ('meta',sorted(data['meta']['upgrades']),'eye target shield cross helm boot people anvil coins gem heart shield gem book chest tomb cards flame book cup chest'),
     ('stat',sorted(data['loot']['affixes']),'shield bolt flame cross heart gem chest target coins boot'),
     ('resource',['gold','treasury','experience','army','wave'],'coins chest book people flag')]:
-    for idx,(key,kind) in enumerate(zip(keys,motifs.split(),strict=True)):
+    assert len(keys) == len(motifs.split()), group
+    for idx,(key,kind) in enumerate(zip(keys,motifs.split())):
         frame(badges,group+'_'+key)
         a,h={'heart':(11,29),'cross':(31,34),'flame':(25,12),'gem':(38,39),'shield':(28,35),'target':(11,9),'book':(7,9),'boot':(6,18)}.get(kind,(8,20))
         if insignia(key):
@@ -269,13 +272,14 @@ for rank,key in enumerate(['gray','green','blue','purple','orange']):
 export('badges',badges,8)
 spells=recipe('spells',84,116)
 art=read(Path(__file__).with_name('spell_art.json'))
+art['rows'].update(summon_demon=[], summon_necromancer=[])
 assert set(art['rows']) == set(data['spells'])
 spells['palette'] = {**palette, **art['palette']}
 for key in sorted(data['spells']):
     frame(spells,key)
     base=cards['frames'][{'wall': 2, 'meteor': 1}.get(key, 0)]['ops']
     ops.extend(base[:10])
-    ops.append(dict(op='grid', x=0, y=0, rows=art['rows'][key]))
+    chaos.spell(ops,key,art['rows'][key])
     ops.extend(base[-41:])
 frame(spells,'locked')
 ops.extend(cards['frames'][3]['ops'])

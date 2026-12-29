@@ -1,6 +1,6 @@
 extends Control
 
-const HudScene := preload("res://scenes/components/hud.tscn")
+const BattleHud = preload("battle_hud.gd")
 const BattleFieldScene := preload("res://scenes/components/battle_field.tscn")
 
 var _summon_system := SummonSystem.new()
@@ -8,7 +8,7 @@ var _wave_system := WaveSystem.new()
 var _army_save := ArmySaveSystem.new()
 var _loot_system := LootSystem.new()
 var _magic := MagicSystem.new(false)
-var _hud: PanelContainer
+var _hud: BattleHud
 var _field: Control
 var _audio: BattleAudio
 var _spell_hand: SpellHand
@@ -19,19 +19,20 @@ var _redraw_buttons: Array[Button] = []
 var _spinning := false
 var _outcome := "Три в ряд по любой прямой"
 
+var _pull_start := 0.0
 var _confirm_recruit: Button
 var _fight_button: Button
 const Kit = preload("strongholds/kit.gd")
 const UI = preload("strongholds/campaign.gd")
 var _page: VBoxContainer
-var _levels: VBoxContainer
-var _report: VBoxContainer
-var _orders: VBoxContainer
-var _roster: Label
-var _hint: Label
-var _panorama: Control
-var _combat: VBoxContainer
-var _chronicle: Label
+var _cabinet_slot: Control
+var _cabinet: PanelContainer
+var _levels: HBoxContainer
+var _actions: HBoxContainer
+const Gates = preload("strongholds/gates.gd")
+var _runes: Array[TextureRect] = []
+const Trim = preload("strongholds/battle_trim.gd")
+const Meadow = preload("strongholds/meadow.gd")
 var _wave_editor: WaveEditor
 var _continue_button: Button
 var _retry_button: Button
@@ -40,9 +41,6 @@ var _menu_button: Button
 var _exit_confirm: ConfirmationDialog
 var _phase_before_exit: String = ""
 var _battle_active_before_exit: bool = false
-var _musters_label: Label
-var _slot_summary: Label
-var _cost_summary: Label
 var _allies: Array = []
 var _enemies: Array = []
 var _battle: BattleSystem
@@ -64,102 +62,112 @@ func _ready() -> void:
 	_enemies = _wave_system.create_enemies(RunState.wave, 1, RunState.enemy_power())
 	_field.set_units(_allies, _enemies)
 	_refresh_controls()
-	_add_log("Разведка завершена. Подкрепления доступны до начала боя.")
-	if not _allies.is_empty():
-		var source := "Перешли с прошлой волны" if not RunState.history.is_empty() else "Стартовый отряд"
-		_add_log("%s: %d бойцов." % [source, _allies.size()])
 
 func _build_ui() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_audio = BattleAudio.new()
 	add_child(_audio)
-	var background := Kit.panel("oak")
+	var background := ColorRect.new()
+	background.color = Color("#302231")
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page = VBoxContainer.new()
-	_page.add_theme_constant_override("separation",10)
+	_page.add_theme_constant_override("separation",9)
 	add_child(_page)
-	_hud = HudScene.instantiate()
+	_hud = BattleHud.new()
 	_page.add_child(_hud)
-	var main := UI.row(_page,10)
+	var main := UI.row(_page,1)
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var panel := UI.panel(main)
-	panel.custom_minimum_size.x = 344
-	var left := UI.stack(panel,10)
-	_levels = UI.stack(left,12)
-	_levels.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UI.text(_levels,"Сложность волны",24,Kit.TEXT,true)
-	UI.text(_levels,"Выберите один вариант до начала боя.",15,Kit.MUTED)
-	_levels.add_child(Kit.separator())
-	for i in range(RunState.DIFFICULTIES.size()):
-		var level: Dictionary = RunState.DIFFICULTIES[i]
-		var btn := UI.option(_levels,_select_difficulty.bind(i))
-		var inside := UI.interior(btn)
-		btn.size_flags_vertical = Control.SIZE_FILL
-		btn.custom_minimum_size.y = 104
-		var col := UI.column(inside,true)
-		UI.text(col,level.name,20,Kit.TEXT,true)
-		UI.text(col,"Враги  %d%%" % roundi(level.power*100),16,Kit.MUTED)
-		inside.add_child(Kit.picture("recruits","income"))
-		UI.text(inside,"+%d" % RunState.wave_reward(RunState.wave,i),20,Kit.GOLD,true)
-		btn.tooltip_text = "Здоровье и урон врагов: %d%%. Награда за победу: %d золота." % [roundi(level.power*100),RunState.wave_reward(RunState.wave,i)]
-		_difficulty_buttons.append(btn)
-	UI.text(_levels,"Процент показывает здоровье и урон врагов. Золото начисляется за победу.",16,Kit.MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_orders = UI.stack(left,7)
-	_orders.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UI.text(_orders,"Подкрепления",24,Kit.TEXT,true)
-	_musters_label = UI.text(_orders,"",16,Kit.MUTED)
-	_orders.add_child(Kit.separator())
-	_cost_summary = UI.text(_orders,"",16,Kit.GOLD)
+	# Единая планка проходит за обеими опорами Врат и под всеми картами.
+	var rail := Trim.trim("rail")
+	main.draw.connect(func(): main.draw_style_box(rail,Rect2(18,main.size.y-1,main.size.x-18,13)))
+	_cabinet_slot = Control.new()
+	main.add_child(_cabinet_slot)
+	_cabinet = PanelContainer.new()
+	_cabinet_slot.add_child(_cabinet)
+	var cabinet := Trim.trim("cabinet")
+	cabinet.content_margin_top = 173
+	cabinet.content_margin_left = 28
+	cabinet.content_margin_right = 28
+	cabinet.content_margin_bottom = 19
+	_cabinet.add_theme_stylebox_override("panel",cabinet)
+	var left := UI.stack(_cabinet,8)
+	var orders := UI.stack(left,2)
+	orders.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var reels := Control.new()
+	reels.custom_minimum_size.y = 312
+	reels.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	orders.add_child(reels)
 	_drum = Grid.new()
-	_orders.add_child(_drum)
-	var columns := UI.row(_orders,6)
-	for i in range(3):
-		var button := UI.action(columns,"↻  %d" % (i+1),_spin.bind(i))
-		button.custom_minimum_size.x = 0
-		button.tooltip_text = "Перекрутить столбец %d бесплатно. Награда только за новые линии." % (i+1)
+	reels.add_child(_drum)
+	_drum.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Шаг 87 соответствует центрам барабанов. По краям оставляем место под заклёпки.
+	var columns := UI.row(orders,17)
+	columns.alignment = BoxContainer.ALIGNMENT_CENTER
+	var studs := Trim.trim("studs")
+	columns.draw.connect(func(): columns.draw_style_box(studs,Rect2(-28,7,316,40)))
+	for i in 3:
+		var button := Gates.button(columns,"redraw","Бесплатно перекрутить столбец %d" % (i+1),_spin.bind(i))
+		button.custom_minimum_size = Vector2(70,51)
+		button.mouse_entered.connect(_highlight.bind(i))
+		button.mouse_exited.connect(_highlight.bind(-1))
+		button.focus_entered.connect(_highlight.bind(i))
+		button.focus_exited.connect(_highlight.bind(-1))
 		_redraw_buttons.append(button)
-	_confirm_recruit = UI.action(_orders,"Крутить",_spin)
-	_confirm_recruit.custom_minimum_size.y = 52
-	_orders.add_child(Kit.separator())
-	_combat = UI.stack(left,16)
-	_combat.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UI.text(_combat,"Ход боя",24,Kit.TEXT,true)
-	_combat.add_child(Kit.separator())
-	_chronicle = UI.text(_combat,"",17,Kit.MUTED)
-	_chronicle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_chronicle.max_lines_visible = 14
-	_combat.hide()
-	_report = UI.stack(left,16)
-	_report.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_report.hide()
-	_slot_summary = UI.text(left,"",19,Kit.TEXT,true)
-	_roster = UI.text(left,"",15,Kit.MUTED)
-	_roster.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_roster.max_lines_visible = 2
-	_hint = UI.text(left,"",15,Kit.GOLD)
-	_fight_button = UI.action(left,"Начать бой",_start_battle)
-	_fight_button.custom_minimum_size.y = 58
-	_fight_button.add_theme_font_override("font",Kit.font())
-	_fight_button.add_theme_font_size_override("font_size",22)
-	_continue_button = UI.action(left,"Продолжить",_continue)
-	_continue_button.visible = false
-	_retry_button = UI.action(left,"Второй шанс",_retry_wave)
-	_retry_button.visible = false
-	var actions := UI.row(left)
-	_backpack_button = UI.action(actions,"Рюкзак",_open_backpack)
-	_menu_button = UI.action(actions,"Выход",_ask_exit_to_menu)
-	var right := UI.stack(main,8)
+	var runes := UI.row(orders,16)
+	runes.custom_minimum_size.y = 58
+	runes.alignment = BoxContainer.ALIGNMENT_CENTER
+	var chain := Trim.trim("chain")
+	runes.draw.connect(func(): runes.draw_style_box(chain,Rect2(22,4,runes.size.x-44,51)))
+	for i in 4:
+		_runes.append(Gates.picture(runes,"lock",Vector2(48,49)))
+	var handle := UI.stack(reels,0)
+	handle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	handle.offset_left = -3
+	handle.offset_right = 36
+	handle.offset_top = -85
+	handle.offset_bottom = 85
+	handle.z_index = 2
+	_confirm_recruit = Gates.button(handle,"lever","",_spin)
+	_confirm_recruit.custom_minimum_size = Vector2(39,170)
+	_confirm_recruit.gui_input.connect(_pull_lever)
+	_menu_button = _hud.build_controls(_ask_exit_to_menu)
+	var footer := UI.stack(left,8)
+	footer.custom_minimum_size.x = 250
+	footer.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_backpack_button = _hud.build_wave_panel(footer,_open_backpack,_open_wave_editor)
+	_actions = UI.row(footer,6)
+	_actions.custom_minimum_size.y = 67
+	_fight_button = Gates.button(_actions,"fight","Начать бой",_start_battle)
+	_fight_button.size_flags_horizontal = SIZE_EXPAND_FILL
+	# Острые концы в атласе выходят за видимый кант прямоугольной рамки.
+	for state in ["normal","disabled","focus","pressed","hover","hover_pressed"]:
+		var style := _fight_button.get_theme_stylebox(state) as StyleBoxTexture
+		style.expand_margin_left = -1
+		style.expand_margin_right = -2
+	_continue_button = UI.action(_actions,"Продолжить",_continue)
+	_retry_button = UI.action(_actions,"Второй шанс",_retry_wave)
+	_retry_button.add_theme_font_size_override("font_size",14)
+	for btn in [_continue_button,_retry_button]:
+		btn.custom_minimum_size.x = 0
+		btn.hide()
+		Trim.action(btn)
+	var right := UI.stack(main,7)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var frame := UI.panel(right,"slate",6)
-	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var battlefield := UI.stack(frame,0)
-	_panorama = UI.Valley.new()
-	_panorama.mouse_filter = MOUSE_FILTER_IGNORE
-	battlefield.add_child(_panorama)
+	var battlefield := Meadow.new()
+	right.add_child(battlefield)
 	_field = BattleFieldScene.instantiate()
 	_field.spell_dropped.connect(_on_spell_dropped)
 	battlefield.add_child(_field)
+	_field.texture_filter = TEXTURE_FILTER_NEAREST
+	_field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_field.offset_left = 16
+	_field.offset_right = -16
+	_field.offset_bottom = -48
+	battlefield.resized.connect(func():
+		_field.offset_top = roundf(minf((battlefield.size.x-30)*0.18,(battlefield.size.y-20)*0.36))+10
+	)
+	_build_difficulty(battlefield)
 	_spell_hand = SpellHand.new()
 	_spell_hand.spell_requested.connect(_on_spell_requested)
 	_spell_hand.spell_targeting_started.connect(_on_spell_targeting_started)
@@ -177,14 +185,58 @@ func _build_ui() -> void:
 	_exit_confirm.canceled.connect(_cancel_exit_to_menu)
 	add_child(_exit_confirm)
 
+func _build_difficulty(battlefield: Control) -> void:
+	# Выбор занимает полосу неба и не участвует в раскладке Врат.
+	_levels = UI.row(battlefield,12)
+	_levels.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_levels.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_levels.position.y = 34
+	for i in RunState.DIFFICULTIES.size():
+		var level: Dictionary = RunState.DIFFICULTIES[i]
+		var power := roundi(level.power*100)
+		var reward := RunState.wave_reward(RunState.wave,i)
+		var btn := UI.option(_levels,_select_difficulty.bind(i))
+		Trim.action(btn)
+		btn.custom_minimum_size = Vector2(260,84)
+		var inside := UI.interior(btn)
+		inside.add_theme_constant_override("separation",10)
+		Gates.picture(inside,"rune%d"%i,Vector2(50,50))
+		var col := UI.column(inside,true)
+		UI.text(col,level.name,20,Gates.IVORY,true)
+		var details := UI.row(col,6)
+		details.mouse_filter = MOUSE_FILTER_IGNORE
+		UI.text(details,"Враги %d%%" % power,16,Kit.MUTED)
+		Gates.picture(details,"coins",Vector2(26,24))
+		UI.text(details,str(reward),17,Kit.GOLD,true)
+		btn.tooltip_text = "Здоровье и урон врагов: %d%%. Награда за победу: %d золота." % [power,reward]
+		_difficulty_buttons.append(btn)
+
 func _fit_page() -> void:
-	# На невысоких экранах сохраняем место под пять карт и избегаем мелких подписей.
-	var factor := clampf(size.x / 1360.0,1.0,1.2) if get_window().size.y < 900 else 1.0
+	var factor := minf(size.x/1672.0,size.y/941.0)
+	if factor <= 0:
+		return
 	_page.scale = Vector2.ONE * factor
-	_page.position = Vector2(12,10) * factor
-	_page.size = (size / factor).floor() - Vector2(24,20)
-	var compact := size.y / factor < 1000
-	_panorama.custom_minimum_size.y = 150 if compact else 232
+	_page.position = Vector2(10,2) * factor
+	_page.size = (size / factor).floor() - Vector2(16,18)
+	# Боковая панель доходит до нижнего канта под картами.
+	var height := _page.size.y - _hud.get_combined_minimum_size().y - _page.get_theme_constant("separation") + 12
+	var zoom := clampf(height/879.0,1.0,1.42)
+	_cabinet_slot.custom_minimum_size.x = ceilf(316*zoom)
+	_hud.set_tools_width(_cabinet_slot.custom_minimum_size.x)
+	_cabinet.scale = Vector2.ONE * zoom
+	# Ось верхнего канта проходит на 9-м пикселе Врат и на 5-м пикселе поля.
+	_cabinet.position.y = 5.0 - 9.0 * zoom
+	_cabinet.size = Vector2(316,floorf((height-_cabinet.position.y+6*(zoom-1.0))/zoom))
+
+func _highlight(column: int) -> void:
+	_drum.highlight = column if column >= 0 and not _redraw_buttons[column].disabled else -1
+
+func _pull_lever(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if _confirm_recruit.button_pressed and event.position.y > _pull_start + 24:
+			_spin()
+	elif event is InputEventMouseButton and event.pressed:
+		_pull_start = event.position.y
 
 func _spin(column := -1) -> void:
 	if _phase != "muster" or _spinning or not _ribbon.spin(column):
@@ -202,15 +254,17 @@ func _spin(column := -1) -> void:
 			_outcome += "  +%d зол." % effects.gold
 		if effects.damage_bonus:
 			_outcome += "  +%d%% урона" % roundi(effects.damage_bonus*100)
-	_add_log(_outcome)
 	_spinning = false
-	if RunState.musters_left <= 0 and _ribbon.redraws_left <= 0:
-		_start_battle()
-	else:
-		_refresh_controls()
+	_refresh_controls()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+	if not OS.is_debug_build() or not event is InputEventKey:
+		return
+	if not event.pressed or event.echo:
+		return
+	var edit_wave: bool = event.is_command_or_control_pressed() and event.physical_keycode == KEY_E
+	if (event.keycode == KEY_F8 or edit_wave) and _can_edit_wave():
+		get_viewport().set_input_as_handled()
 		_open_wave_editor()
 
 func _can_edit_wave() -> bool:
@@ -256,14 +310,15 @@ func _start_battle() -> void:
 	_battle_active = true
 	_awaiting_spell_target = false
 	_accumulator = 0.0
-	_hud.set_status("АВТОБОЙ", UITheme.RED)
-	_add_log("Бой начался. Досрочный старт завершает фазу призывов.")
 	_refresh_controls()
 
 func _process(delta: float) -> void:
 	if not _battle_active or _battle == null:
 		return
-	_accumulator += delta * _battle_time_scale()
+	var battle_speed := _battle_time_scale()
+	if _field.battle_time_scale != battle_speed:
+		_field.battle_time_scale = battle_speed
+	_accumulator += delta * battle_speed
 	var tick := float(BalanceData.get_data()["battle"]["tick_seconds"])
 	while _accumulator >= tick and not _battle.finished:
 		_battle.step(tick)
@@ -303,47 +358,18 @@ func _resolve_battle() -> void:
 	RunState.army_roster = _army_save.save_army(_allies, RunState.run_number, RunState.backpack, RunState.next_item_uid, RunState.legendary_pity)
 	if RunState.finished:
 		RunState.final_army = RunState.army_roster.duplicate(true)
-	var result_text := "ПОБЕДА" if _battle_result.victory else "ПОРАЖЕНИЕ"
-	var color := UITheme.GREEN if _battle_result.victory else UITheme.RED
-	_hud.set_status(result_text, color)
-	UI.text(_report,result_text,26,color,true)
-	UI.text(_report,RunState.DIFFICULTIES[RunState.difficulty].name + " волна",18,Kit.TEXT)
-	_report.add_child(Kit.separator())
-	UI.text(_report,"Время боя   %.1f с" % _battle_result.duration,18)
-	UI.text(_report,"Осталось врагов   %d" % _battle_result.remaining_enemies,18)
-	_report.add_child(Kit.separator())
-	UI.text(_report,"Добыча",22,Kit.TEXT,true)
-	UI.text(_report,"Золото   +%d" % gold_delta,18,Kit.GOLD)
-	UI.text(_report,"Новых предметов   %d" % RunState.pending_loot.size(),18)
-	UI.text(_report,"Спасено вещей   %d" % RunState.loot_report["recovered"].size(),16,Kit.MUTED)
-	UI.text(_report,"Потеряно вещей   %d" % RunState.loot_report["lost"].size(),16,Kit.MUTED)
-	if _battle_result.victory:
-		_add_log("Победа! Награда за волну: +%d золота." % gold_delta)
-	else:
-		_add_log("%s. Поход завершён." % _battle_result.reason)
-	_add_log("Добыча: %d • сохранено вещей погибших: %d • потеряно: %d" % [RunState.pending_loot.size(), RunState.loot_report["recovered"].size(), RunState.loot_report["lost"].size()])
-	if _battle_result.victory:
-		_continue_button.text = "Разобрать добычу  ·  %d" % RunState.pending_loot.size()
-	else:
-		_continue_button.text = "К итогам кампании"
-	_continue_button.visible = true
-	_retry_button.visible = not _battle_result.victory and RunState.can_retry_wave()
+	_hud.set_earned(gold_delta)
 	_refresh_controls()
 
 func _on_spell_targeting_started(index: int) -> void:
 	if _phase != "battle" or index < 0 or index >= RunState.spell_hand.size():
 		return
 	_awaiting_spell_target = true
-	var data := MagicSystem.spell_data(str(RunState.spell_hand[index]["id"]))
-	_hud.set_status("ВЫБЕРИТЕ ОБЛАСТЬ  •  %.2f×" % _battle_time_scale(), UITheme.GOLD)
-	_add_log("Перетащите «%s» на нужную область поля. Бой замедлен." % data["name"])
+	_hud.set_targeting_speed(_battle_time_scale())
 
 func _on_spell_targeting_finished(_index: int) -> void:
-	if not _awaiting_spell_target:
-		return
 	_awaiting_spell_target = false
-	if _phase == "battle":
-		_hud.set_status("АВТОБОЙ", UITheme.RED)
+	_hud.set_targeting_speed(0)
 
 func _on_spell_requested(index: int) -> void:
 	if _phase != "battle" or index < 0 or index >= RunState.spell_hand.size():
@@ -351,7 +377,6 @@ func _on_spell_requested(index: int) -> void:
 	var data := MagicSystem.spell_data(str(RunState.spell_hand[index]["id"]))
 	if data.get("type", "") == "target":
 		_awaiting_spell_target = false
-		_add_log("Перетащите «%s» на поле. Бой замедлится только во время перетаскивания." % data["name"])
 		return
 	_awaiting_spell_target = false
 	_cast_spell(index)
@@ -366,20 +391,16 @@ func _flush_battle_events() -> void:
 	for event in _battle.drain_events():
 		_field.handle_event(event)
 		_audio.handle_event(event)
-		if event["kind"] in ["death","summon","revive"]:
-			_refresh_army()
 		if event["kind"] != "attack":
-			_add_log(event["text"])
+			_events.append(event["text"])
+			if _events.size() > 3:
+				_events.pop_front()
 
 func _cast_spell(index: int, target: Vector2 = Vector2.INF) -> void:
 	var result := _magic.use_spell(index, _battle, target)
-	_add_log(result["message"])
 	if result["success"]:
 		_flush_battle_events()
 		_field.sync_units()
-		_hud.set_status("ЗАКЛИНАНИЕ ПРИМЕНЕНО", UITheme.GOLD)
-	else:
-		_hud.set_status("КАРТА СОХРАНЕНА", UITheme.RED)
 	_refresh_controls()
 
 func _continue() -> void:
@@ -391,7 +412,7 @@ func _continue() -> void:
 		GameState.finish_campaign()
 
 func _retry_wave() -> void:
-	if not RunState.retry_wave():
+	if _phase != "result" or _battle_result.victory or not RunState.retry_wave():
 		return
 	_retry_button.visible = false
 	GameState.show_run()
@@ -429,53 +450,35 @@ func _refresh_controls() -> void:
 	_hud.set_phase(phase_index)
 	_hud.refresh()
 	_levels.visible = phase == "difficulty"
-	_orders.visible = phase == "muster"
-	_combat.visible = phase in ["battle","resolving"]
-	_report.visible = phase == "result"
-	if _report.visible:
-		_hud.set_earned(RunState.history.back()["reward_delta"])
 	for btn in _difficulty_buttons:
 		btn.disabled = _phase != "difficulty"
-	if phase == "muster":
-		_hud.set_status("Подготовка  ·  " + RunState.DIFFICULTIES[RunState.difficulty].name)
-	_musters_label.text = "Осталось призывов   %d / %d" % [RunState.musters_left,RunState.max_musters_per_wave()]
-	_refresh_army()
 	var cost := RunState.next_muster_cost()
-	_cost_summary.text = "Барабаны вращаются…" if _spinning else _outcome
-	_hint.visible = phase == "muster"
-	_hint.text = "Перекрутка столбца · %d" % _ribbon.redraws_left
+	var capacity := RunState.max_musters_per_wave()
+	for i in _runes.size():
+		var state := "spent" if i < capacity - RunState.musters_left else "lit"
+		_runes[i].texture = Gates.texture("lock" if i >= capacity else state)
+	_drum.tooltip_text = _drum.rules + "\n" + _outcome
+	_highlight(-1)
 	for button in _redraw_buttons:
 		button.disabled = _spinning or _phase != "muster" or _ribbon.result == null or _ribbon.redraws_left == 0
 	_confirm_recruit.disabled = _spinning or _phase != "muster" or RunState.musters_left <= 0 or RunState.gold < cost
-	_confirm_recruit.text = "Крутить бесплатно" if cost == 0 else "Крутить за %d золота" % cost
-	if RunState.musters_left <= 0:
-		_confirm_recruit.text = "Призывы закончились"
+	_confirm_recruit.tooltip_text = "Крутить бесплатно" if cost == 0 else "Крутить за %d золота" % cost
+	if phase == "difficulty":
+		_confirm_recruit.tooltip_text = "Выберите сложность над полем боя"
+	elif RunState.musters_left <= 0:
+		_confirm_recruit.tooltip_text = "Призывы закончились"
 	elif RunState.gold < cost:
-		_confirm_recruit.text = "Не хватает %d золота" % (cost-RunState.gold)
-	_fight_button.visible = phase == "muster"
+		_confirm_recruit.tooltip_text = "Не хватает %d золота" % (cost-RunState.gold)
+	_fight_button.visible = phase != "result"
+	_continue_button.visible = phase == "result"
+	_retry_button.visible = phase == "result" and not _battle_result.victory and RunState.can_retry_wave()
+	if phase == "result":
+		_continue_button.text = "Разобрать добычу" if _battle_result.victory else "К итогам"
+		_continue_button.disabled = _phase != "result"
+		_retry_button.disabled = _phase != "result"
 	_fight_button.disabled = _spinning or _phase != "muster"
 	_spell_hand.set_battle_active(_phase == "battle" and _battle_active)
 	_field.accept_spell_drops = _phase == "battle" and _battle_active
-	_backpack_button.visible = _can_edit_wave()
+	_backpack_button.disabled = not _can_edit_wave()
 	_backpack_button.text = "Рюкзак  %d" % RunState.backpack.size()
 	_menu_button.disabled = _spinning or _phase in ["resolving", "exit_prompt"]
-
-func _add_log(text: String) -> void:
-	_events.append(text)
-	while _events.size() > 3:
-		_events.pop_front()
-	_chronicle.text = "\n\n".join(_events)
-
-func _refresh_army() -> void:
-	var members := {}
-	for ally in _allies:
-		if ally.is_alive():
-			members[ally.data.display_name] = int(members.get(ally.data.display_name,0))+1
-	var counts := PackedStringArray()
-	var total := 0
-	for key in members:
-		counts.append("%s ×%d" % [key,members[key]])
-		total += members[key]
-	_slot_summary.text = "В строю  ·  %d" % total
-	_roster.text = "   ".join(counts)
-	_roster.visible = not counts.is_empty()

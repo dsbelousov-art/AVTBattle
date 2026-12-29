@@ -16,6 +16,9 @@ func generate_offers() -> void:
 	for category in ["passive", "instant", "target"]:
 		var pool: Array = []
 		for spell_id in spells:
+			var upgrade := str(spells[spell_id].get("upgrade", ""))
+			if not upgrade.is_empty() and Services.run_state().spell_upgrades.get(upgrade, 0) == 0:
+				continue
 			if str(spells[spell_id]["type"]) == category:
 				pool.append(spell_id)
 		var count := 2 if category == "passive" else 1

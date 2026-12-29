@@ -17,6 +17,13 @@ var attack_direction: int = 0
 var equipment: Dictionary = {}
 var stun_remaining: float = 0.0
 var attacks_made: int = 0
+const RISE_TIME := 0.6
+var rise_remaining := 0.0
+var summon_kind := ""
+var summons_made := 0
+var summoner_uid := 0
+var raise_interval := 3.0
+var body_used := false
 var heals_made: int = 0
 var shield_hp: float = 0.0
 var invulnerable_remaining: float = 0.0
@@ -50,6 +57,9 @@ func _init(unit_data: UnitData = null, spawn_position: Vector2 = Vector2.ZERO) -
 	position = spawn_position
 	attack_direction = 0 if side == "ally" else 4
 	special_cooldown = float(data.raw.get("aoe_interval", data.raw.get("summon_interval", 0.0)))
+
+func can_revive() -> bool:
+	return not is_alive() and summon_kind.is_empty() and not body_used
 
 func is_alive() -> bool:
 	return hp > 0.0
@@ -148,6 +158,16 @@ func face_point(point: Vector2) -> void:
 func facing_vector() -> Vector2:
 	return Vector2.from_angle(float(attack_direction) * PI / 4.0)
 
+# Summons currently inherit the base stats of their matching combat role.
+static func summoned(kind: String, at: Vector2) -> UnitInstance:
+	var role := {"raised_guard":"guardian", "raised_bow":"archer", "abyss_demon":"lancer", "wraith":"archer"}
+	var actor := UnitInstance.new(UnitData.new(role[kind], "ally"), at)
+	actor.summon_kind = kind
+	if kind in ["raised_guard", "raised_bow"]:
+		actor.rise_remaining = RISE_TIME
+	actor.data.display_name = {"raised_guard":"Скелет-воин", "raised_bow":"Скелет-лучник", "abyss_demon":"Демон", "wraith":"Призрак-некромант"}[kind]
+	return actor
+
 func clone() -> UnitInstance:
 	var copy := UnitInstance.new(UnitData.new(data.id, side), position)
 	copy.equipment = equipment.duplicate(true)
@@ -159,6 +179,13 @@ func clone() -> UnitInstance:
 	copy.stun_remaining = stun_remaining
 	copy.attacks_made = attacks_made
 	copy.heals_made = heals_made
+	copy.data.display_name = data.display_name
+	copy.summon_kind = summon_kind
+	copy.rise_remaining = rise_remaining
+	copy.summons_made = summons_made
+	copy.summoner_uid = summoner_uid
+	copy.raise_interval = raise_interval
+	copy.body_used = body_used
 	copy.shield_hp = shield_hp
 	copy.invulnerable_remaining = invulnerable_remaining
 	copy.last_stand_used = last_stand_used
@@ -185,6 +212,9 @@ func _level_up() -> void:
 	_rebuild_stats()
 	hp = data.max_hp
 
+func is_armored_warrior() -> bool:
+	return side == "ally" and data.id == "guardian" and level >= 3
+
 func _rebuild_stats() -> void:
 	_cache_specials()
 	var rebuilt := UnitData.new(data.id, side)
@@ -205,10 +235,12 @@ func _rebuild_stats() -> void:
 	if has_special("bulwark"):
 		var bulwark: Dictionary = BalanceData.get_data()["loot"]["specials"].get("bulwark", {})
 		rebuilt.armor = clampf(rebuilt.armor + float(bulwark.get("armor", 0.0)), 0.0, 0.6)
+	if is_armored_warrior():
+		rebuilt.display_name = "Бронированный орк"
 	if data.id == "healer":
 		var staff_type := str(equipment.get("weapon", {}).get("type_id", ""))
 		if staff_type == "ice_staff":
-			rebuilt.display_name = "Ледяной волшебник"
+			rebuilt.display_name = "Ледяной шаман"
 		elif staff_type == "fire_staff":
-			rebuilt.display_name = "Огненный волшебник"
+			rebuilt.display_name = "Огненный шаман"
 	data = rebuilt

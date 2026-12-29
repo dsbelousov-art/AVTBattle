@@ -33,9 +33,10 @@ func _build_ui() -> void:
 	page.add_child(header)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(preload("strongholds/kit.gd").picture("crest", "strongholds", 2))
 	header.add_child(titles)
-	titles.add_child(UITheme.label("КАЗНА ОТРЯДА", 34, UITheme.GOLD))
-	var subtitle := UITheme.label("Золото, оставшееся после кампании, становится постоянным капиталом. Вкладывайте его в улучшения, которые переживают поражения и перезапуски.", 14, UITheme.MUTED)
+	titles.add_child(UITheme.label("ВЛАСТЕЛИН ХАОСА", 34, UITheme.GOLD))
+	var subtitle := UITheme.label("Ваша воля проникает в мир через разлом. Зовите слуг и искажайте реальность заклинаниями. Оставшееся золото пополнит казну Хаоса.", 14, UITheme.MUTED)
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(subtitle)
 	var treasury_box := VBoxContainer.new()

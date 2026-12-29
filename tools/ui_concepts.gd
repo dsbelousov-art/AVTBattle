@@ -187,7 +187,7 @@ class ConceptCanvas:
 	func _header() -> void:
 		panel(Rect2(18, 14, 1324, 72), color("panel"), color("border"), true)
 		icon("coin", Vector2(49, 49), color("accent"), 0.9)
-		text("КУЗНИЦА ЛЕГЕНД", Vector2(78, 48), 25, color("accent"), display)
+		text("ВЛАСТЕЛИН ХАОСА", Vector2(78, 48), 25, color("accent"), display)
 		text(str(p["name"]), Vector2(79, 70), 11, color("muted"))
 		text("КАМПАНИЯ", Vector2(540, 40), 11, color("muted"))
 		text("ВОЛНА 5 / 15", Vector2(540, 65), 20, color("text"), display)
@@ -228,7 +228,7 @@ class ConceptCanvas:
 		text("ПРИЗЫВЫ  2 / 3", Vector2(282, 176), 12, color("muted"))
 		draw_line(Vector2(38, 191), Vector2(384, 191), Color(color("accent"), 0.35), 1)
 		var kinds := ["guardian", "archer", "guardian", "healer", "guardian", "gold", "archer", "charge", "guardian"]
-		var names := ["Рыцарь", "Стрелок", "Рыцарь", "Жрец", "Рыцарь", "Золото", "Стрелок", "Заряд", "Рыцарь"]
+		var names := ["Рыцарь", "Стрелок", "Рыцарь", "Жрец", "Рыцарь", "Золото", "Стрелок", "Доблесть", "Рыцарь"]
 		for i in range(9):
 			var col := i % 3
 			var row := i / 3

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дальние рубежи · Просмотр анимаций</title>
+<link rel="stylesheet" href="review.css">
+<header><div><small>ВЛАСТЕЛИН ХАОСА　/　КАМПАНИЯ I</small><h1>Дальние рубежи</h1></div><a class="link" href="poses/index.html">Раскадровка ↗</a><a class="link" href="battles.html" target="_blank" rel="noopener">Бои ↗</a><button id="review">Замечания · 0</button></header>
+<p>Выберите бойца, чтобы остановить анимацию, разобрать движение по кадрам и оставить замечание.</p>
+<nav>
+<select id="team" aria-label="Отряд"><option value="all">Все бойцы</option><option value="dawn">Рассвет</option><option value="horde">Орки</option><option value="reserve">Призванные бойцы</option><option value="new">Новые анимации</option></select>
+<select id="mode" aria-label="Действие"><option value="all">Все действия</option></select>
+<button id="play">Пауза</button>
+<select id="speed" aria-label="Скорость"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<span class="counter" id="amount"></span>
+</nav>
+<main id="grid">
+  <section style="grid-column:1/-1">
+    <p>Если карточки не появились, откройте эту страницу в Safari или Chrome из папки проекта. Для управления кадрами нужен JavaScript.</p>
+    <a href="army.gif"><img src="army.gif" alt="Анимации бойцов" style="max-width:100%;height:auto"></a>
+  </section>
+</main>
+<p>В галерее бег Гончей показан в 32 кадрах. В бою длительность атаки зависит от текущей скорости бойца. Жрец доступен в редакторе. Скелеты, демон и некромант доступны через карты призыва.</p>
+<dialog id="detail">
+<div class="line"><h2 id="who"></h2><a class="link" id="fights" target="_blank" rel="noopener">В бою ↗</a><button id="close" aria-label="Закрыть">✕</button></div>
+<div class="art" id="large"></div>
+<div class="line"><select id="clip" aria-label="Анимация"></select><button id="toggle">Продолжить</button><small id="frame"></small></div>
+<div class="line" style="margin-top:12px"><button id="prev" aria-label="Предыдущий кадр">←</button><input id="seek" type="range" min="0" aria-label="Кадр"><button id="next" aria-label="Следующий кадр">→</button></div>
+<textarea id="comment" rows="2" placeholder="Что изменить в этом кадре?"></textarea>
+<div class="line"><span id="memo"></span><button id="add" class="gold">Добавить замечание</button></div>
+</dialog>
+<dialog id="notes">
+<div class="line"><h2>Замечания</h2><button id="dismiss" aria-label="Закрыть">✕</button></div>
+<p>Список хранится в этой вкладке. Скопируйте его в чат перед закрытием.</p>
+<textarea id="list" readonly rows="10"></textarea>
+<div class="line"><span id="status"></span><button class="gold" id="copy">Скопировать</button></div>
+</dialog>
+<script src="roster.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names={idle:'Ожидание',walk:'Движение',attack01:'Атака',block:'Блок',hurt:'Ранение',aoe:'Удар по площади',enrage:'Ярость',summon:'Призыв',heal:'Лечение',rise:'Подъём',death:'Гибель'};
+const number=i=>String(i+1).padStart(2,'0');
+const options=(id,keys)=>keys.forEach(k=>$(id).add(new Option(names[k],k)));
+options('mode',Object.keys(names));
+const notes=[],detail=$('detail');
+let cards=[],playing=true,active=null,last=0;
+function paint(card){
+ const [first,count]=card.unit.clips[card.key],n=first+card.frame;
+ card.art.style.backgroundPosition=(n%8*100/7)+'% '+Math.floor(n/8)*10+'%';
+ card.label.textContent=number(card.frame)+' / '+count;
+ if(card===active)$('seek').value=card.frame;
+ else card.caption.textContent=names[card.key];
+}
+function draw(){
+ cards=[];$('grid').replaceChildren();
+ roster.forEach((unit,i)=>{
+  const team=unit.id.startsWith('horde')?'horde':unit.id.startsWith('dawn')?'dawn':'reserve';
+  const filter=$('team').value,mode=$('mode').value;
+  if(filter==='new'?![3,4,5,7,8,9,17,18].includes(i):filter!=='all'&&filter!==team)return;
+  if(mode!=='all'&&!unit.clips[mode])return;
+  const btn=document.createElement('button');btn.className='card';
+  btn.innerHTML='<div class="line"><b>'+unit.name+'</b><small>'+number(i)+'</small></div><div class="art"></div><div class="line"><span></span><small></small></div>';
+  const keys=mode==='all'?Object.keys(unit.clips):[mode];
+  const card={unit,i,keys,key:keys[0],frame:0,art:btn.querySelector('.art'),caption:btn.querySelector('span'),label:btn.querySelector('.line:last-child small')};
+  card.art.style.backgroundImage='url('+unit.id+'.jpg)';
+  btn.onclick=()=>openCard(card);$('grid').append(btn);cards.push(card);paint(card);
+ });
+ $('amount').textContent=cards.length+' / '+roster.length;
+}
+function setPlaying(on){playing=on;$('play').textContent=on?'Пауза':'Продолжить'}
+function pause(on=true){active.paused=on;$('toggle').textContent=on?'Продолжить':'Пауза'}
+function openCard(card){
+ active={...card,art:$('large'),label:$('frame'),paused:true};
+ $('fights').href='battles.html?unit='+(card.i+1);
+ $('who').textContent=number(card.i)+' · '+card.unit.name;
+ $('large').style.backgroundImage=card.art.style.backgroundImage;
+ $('clip').replaceChildren();options('clip',Object.keys(card.unit.clips));$('clip').value=card.key;
+ $('seek').max=card.unit.clips[card.key][1]-1;
+ $('memo').textContent='';$('comment').value='';pause();paint(active);detail.showModal();
+}
+function step(card){
+ if(++card.frame>=card.unit.clips[card.key][1]){
+  card.frame=0;
+  if(card!==active)card.key=card.keys[(card.keys.indexOf(card.key)+1)%card.keys.length];
+ }
+ paint(card);
+}
+function tick(now){
+ const delta=Math.min(120,now-last);last=now;
+ if(!$('notes').open&&(active?!active.paused:playing)){
+  for(const card of active?[active]:cards){
+   card.elapsed=(card.elapsed||0)+delta*Number($('speed').value);
+   const interval=card.unit.id==='dawn_hound'&&card.key==='walk'?32:100;
+   while(card.elapsed>=interval){card.elapsed-=interval;step(card)}
+  }
+ }
+ requestAnimationFrame(tick);
+}
+function shift(by){pause();const count=active.unit.clips[active.key][1];active.frame=(active.frame+by+count)%count;paint(active)}
+$('clip').onchange=()=>{active.key=$('clip').value;active.frame=0;$('seek').max=active.unit.clips[active.key][1]-1;paint(active)};
+$('seek').oninput=()=>{pause();active.frame=Number($('seek').value);paint(active)};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('toggle').onclick=()=>pause(!active.paused);
+$('close').onclick=()=>detail.close();detail.onclose=()=>{active=null};
+$('play').onclick=()=>setPlaying(!playing);$('mode').onchange=$('team').onchange=draw;
+$('comment').onfocus=()=>pause();
+$('add').onclick=()=>{
+ const text=$('comment').value.trim();if(!text)return;
+ pause();notes.push($('who').textContent+' · '+names[active.key]+' · кадр '+number(active.frame)+' — '+text);
+ $('review').textContent='Замечания · '+notes.length;$('memo').textContent='Добавлено · '+notes.length;$('comment').value='';
+};
+$('review').onclick=()=>{$('list').value=notes.join('\n');$('status').textContent=notes.length?'':'Пока нет замечаний';$('notes').showModal()};
+$('dismiss').onclick=()=>$('notes').close();
+$('copy').onclick=async()=>{
+ $('list').select();
+ try{await navigator.clipboard.writeText($('list').value);$('status').textContent='Скопировано'}
+ catch{$('status').textContent='Нажмите ⌘C или Ctrl+C'}
+};
+document.onkeydown=e=>{
+ if(!active||['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();shift(e.key==='ArrowRight'?1:-1)}
+};
+draw();requestAnimationFrame(tick);
+</script>
+</html>

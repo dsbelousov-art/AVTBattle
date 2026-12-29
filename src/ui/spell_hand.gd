@@ -11,14 +11,12 @@ var _can_revive := false
 var _cards: Array[SpellCard] = []
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel",UI.border("slate",12))
-	var row := UI.row(self,6)
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	var row := UI.row(self,2)
 	for i in range(5):
-		var slot := CenterContainer.new()
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(slot)
 		var card := SpellCard.new()
-		slot.add_child(card)
+		card.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(card)
 		card.pressed.connect(spell_requested.emit.bind(i))
 		card.spell_drag_started.connect(spell_targeting_started.emit)
 		card.spell_drag_finished.connect(spell_targeting_finished.emit)
@@ -33,7 +31,7 @@ func set_battle_active(value: bool) -> void:
 		refresh()
 
 func update_revive(battle: BattleSystem) -> void:
-	var available := not battle.finished and battle.allies.any(func(unit: UnitInstance) -> bool: return not unit.is_alive())
+	var available := not battle.finished and battle.allies.any(func(unit: UnitInstance) -> bool: return unit.can_revive())
 	if available == _can_revive:
 		return
 	_can_revive = available

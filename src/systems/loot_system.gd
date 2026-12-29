@@ -26,6 +26,7 @@ func drop_count(base_chance: float, quantity_bonus: float) -> int:
 
 func resolve_after_battle(allies: Array, enemies: Array) -> Dictionary:
 	var state := Services.run_state()
+	allies = allies.filter(func(unit: UnitInstance) -> bool: return unit.summon_kind.is_empty())
 	var drops := generate_drops(enemies, state.battle_loot_bonuses, state.wave, state.run_number, allies)
 	state.pending_loot.clear()
 	for item in drops:

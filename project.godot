@@ -1,7 +1,10 @@
 config_version=5
 
 [application]
-config/name="Кузница легенд"
+config/name="Властелин Хаоса"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Кузница легенд"
+config/custom_user_dir_name.linux="godot/app_userdata/Кузница легенд"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 

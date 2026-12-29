@@ -44,7 +44,7 @@ func _build_ui() -> void:
 	var treasury_box := VBoxContainer.new()
 	treasury_box.add_theme_constant_override("separation", 4)
 	treasury_panel.add_child(treasury_box)
-	var treasury_title := UITheme.label("КАЗНА ОТРЯДА", 13, UITheme.MUTED)
+	var treasury_title := UITheme.label("КАЗНА ХАОСА", 13, UITheme.MUTED)
 	treasury_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	treasury_box.add_child(treasury_title)
 	var treasury_value := UITheme.label("%d ЗОЛОТА" % int(meta["treasury"]), 30, UITheme.GOLD)

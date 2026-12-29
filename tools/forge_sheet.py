@@ -107,7 +107,7 @@ def t(x,y,s,size=18,k=9,f='Arial',anchor='lm'):
  font=ImageFont.truetype('/System/Library/Fonts/Supplemental/'+f+'.ttf',size)
  d.text((2*x,2*y),s,c[k],font,anchor=anchor)
 t(23,23,'Т Р И   Т В Е Р Д Ы Н И      /      Л И С Т   0 1',17,8,'Arial Bold')
-t(22,56,'Кузница легенд',65,9,'Georgia Bold')
+t(22,56,'Властелин Хаоса',65,9,'Georgia Bold')
 t(24,90,'Обжитая суровость    •    Свет и материалы пограничья',21,18,'Georgia')
 for y,s in [(124,'01     ПАЛИТРА'),(188,'02     МАТЕРИАЛЫ'),(297,'03     СОСТОЯНИЯ КНОПКИ')]:t(23,y,s,17,8,'Arial Bold')
 for i,v in enumerate(p[:13]):t(47+52*i,164,'#'+v,16,9,'Arial','mm')

@@ -1,30 +1,53 @@
 class_name UnitArt
 extends RefCounted
 
+const HD_SHEETS := {
+	"dawn_runner": "dawn_hound",
+	"dawn_bruiser": "dawn_captain",
+	"dawn_priest_light": "dawn_priest",
+	"dawn_orc_king": "dawn_inquisitor",
+	"raised_guard": "raised_guard",
+	"raised_bow": "raised_bow",
+	"abyss_demon": "abyss_demon",
+	"wraith": "wraith",
+	"dawn_berserker": "dawn_berserker",
+	"dawn_armored": "dawn_militia",
+	"dawn_swarmer": "dawn_peasant",
+	"dawn_enemy_archer": "dawn_archer",
+	"chaos_warrior": "horde_warrior",
+	"chaos_iron": "horde_iron",
+	"chaos_bow": "horde_bow",
+	"chaos_rider": "horde_rider",
+	"chaos_shaman": "horde_shaman",
+	"chaos_fire": "horde_fire",
+	"chaos_ice": "horde_ice"
+}
+
 const PROFILES := {
-	"guardian": "soldier",
-	"archer": "soldier",
-	"healer": "priest",
-	"lancer": "lancer",
-	"armored": "armored_orc",
-	"bruiser": "orc",
-	"necromancer": "necromancer",
-	"enemy_archer": "skeleton_archer",
+	"guardian": "chaos_warrior",
+	"archer": "chaos_bow",
+	"healer": "chaos_shaman",
+	"lancer": "chaos_rider",
+	"armored": "knight",
+	"bruiser": "soldier",
+	"necromancer": "wizard",
+	"enemy_archer": "archer",
 	"runner": "werewolf",
-	"swarmer": "bat",
+	"swarmer": "dawn_swarmer",
+	"priest_light": "dawn_priest_light",
 	"ravager": "werebear",
-	"berserker": "elite_orc",
+	"berserker": "lancer",
 	"juggernaut": "orc_rider",
 	"colossus": "armored_orc",
 	"dark_priest": "necromancer",
 	"puppeteer": "necromancer",
 	"collector": "necromancer",
-	"orc_king": "orc_rider"
+	"orc_king": "knight"
 }
 
 const ASSET_PACK_01 := [
 	"guardian", "archer", "healer", "lancer", "soldier", "knight", "priest", "wizard",
-	"swarmer", "runner", "armored", "bruiser", "enemy_archer", "necromancer", "ravager",
+	"swarmer", "priest_light", "runner", "armored", "bruiser", "enemy_archer", "necromancer", "ravager",
 	"berserker", "juggernaut"
 ]
 const ASSET_PACK_02 := [
@@ -37,23 +60,24 @@ const ASSET_ORDER := ASSET_PACK_01 + ASSET_PACK_02
 const FLYING_PROFILES := ["bat", "blood_monster_b", "ghostfire", "hellbat"]
 
 const LABELS := {
-	"guardian": "Рыцарь",
-	"archer": "Стрелок",
-	"healer": "Жрец",
-	"lancer": "Латник",
+	"guardian": "Орк-воин",
+	"archer": "Орк-лучник",
+	"healer": "Орк-шаман",
+	"lancer": "Орк-наездник",
 	"soldier": "Солдат",
 	"knight": "Рыцарь Tiny RPG",
 	"priest": "Жрец",
 	"wizard": "Маг",
-	"swarmer": "Нетопырь",
-	"runner": "Вервольф",
-	"armored": "Латный орк",
-	"bruiser": "Орк",
-	"enemy_archer": "Орк-лучник",
-	"necromancer": "Некромант",
+	"swarmer": "Крестьянин",
+	"priest_light": "Жрец Рассвета",
+	"runner": "Волколак",
+	"armored": "Капитан стражи",
+	"bruiser": "Ополченец",
+	"enemy_archer": "Стрелок дозора",
+	"necromancer": "Заклинатель",
 	"ravager": "Медведь",
-	"berserker": "Элитный орк",
-	"juggernaut": "Орк-наездник",
+	"berserker": "Воевода",
+	"juggernaut": "Всадник степи",
 	"black_knight_a": "Чёрный рыцарь A",
 	"black_knight_b": "Чёрный рыцарь B",
 	"black_knight_c": "Чёрный рыцарь C",
@@ -84,7 +108,7 @@ static func idle_file(profile: String) -> String:
 
 static func profile_for(art_id: String) -> String:
 	var profile: String = PROFILES.get(art_id, art_id)
-	if ResourceLoader.exists("res://assets/tiny_rpg/%s/%s.png" % [profile, idle_file(profile)]):
+	if profile in HD_SHEETS or ResourceLoader.exists("res://assets/tiny_rpg/%s/%s.png" % [profile, idle_file(profile)]):
 		return profile
 	return ""
 
@@ -99,10 +123,12 @@ static func portrait(art_id: String) -> Texture2D:
 	if art_id == "archer" and profile == "soldier":
 		file = "attack03"
 		frame_index = 6
-	var sheet: Texture2D = load("res://assets/tiny_rpg/%s/%s.png" % [profile, file])
+	var sheet: Texture2D = load("res://assets/tiny_rpg/%s/%s.png" % [HD_SHEETS.get(profile, profile), file])
 	var texture := AtlasTexture.new()
 	texture.atlas = sheet
 	texture.region = Rect2(frame_index * 100, 0, 100, 100)
+	if profile in HD_SHEETS:
+		texture.region = Rect2(Vector2.ZERO, sheet.get_size() / 3.0)
 	_portraits[art_id] = crop_transparent(texture)
 	return _portraits[art_id]
 

@@ -510,7 +510,9 @@ func _self_check() -> void:
 	_check(RunState.choose_difficulty(0))
 	RunState.ribbon = ["guardian"]
 	_check(drum.spin() and drum.awarded.size() == 8)
-	_check(_summons.resolve_lines(drum.awarded).units.size() == 16)
+	_check(_summons.resolve_lines(drum.awarded).units.size() == 8)
+	for role in ["guardian", "archer", "healer"]:
+		_check(_summons.reinforcement(role).units == [role], "Один боец за линию: " + role)
 	_check(drum.spin(0) and drum.awarded.is_empty() and not drum.spin(1))
 	_check(RunState.gold == before_gold and RunState.musters_left == 1)
 	RunState.ribbon = ["charge"]
@@ -586,7 +588,7 @@ func _self_check() -> void:
 	var duel_allies := _summons.create_allies(["guardian"])
 	var duel_enemies := [UnitInstance.new(UnitData.new("armored", "enemy"), Vector2(735, 170))]
 	var duel := BattleSystem.new().simulate(duel_allies, duel_enemies)
-	_check(duel.duration < float(BalanceData.get_data()["battle"]["max_seconds"]), "Рыцарь и Броневик должны сблизиться и завершить дуэль")
+	_check(duel.duration < float(BalanceData.get_data()["battle"]["max_seconds"]), "Орк-воин и Броневик должны сблизиться и завершить дуэль")
 	_check(duel.log.filter(func(event: Dictionary) -> bool: return event["kind"] == "attack").size() >= 2)
 	var leveled: UnitInstance = _summons.create_allies(["guardian"])[0]
 	leveled.hp = 50
@@ -638,7 +640,7 @@ func _self_check() -> void:
 	formation_battle.setup(formation, [UnitInstance.new(UnitData.new("swarmer", "enemy"), Vector2(850, 170))])
 	for step_index in range(10):
 		formation_battle.step(0.1)
-	_check(formation[1].position.x <= formation[0].position.x - 25.0, "Стрелок должен держаться за Рыцарем")
+	_check(formation[1].position.x <= formation[0].position.x - 25.0, "Орк-лучник должен держаться за орком-воином")
 	var five_archers := _summons.create_allies(["archer", "archer", "archer", "archer", "archer"])
 	for archer in five_archers:
 		archer.set_progress(5, 0.0, archer.data.max_hp)
@@ -722,6 +724,9 @@ func _self_check() -> void:
 		_check(first_grid[index] == wave_screen._ribbon.result.grid[index])
 	_check(wave_screen._redraw_buttons[0].disabled and RunState.musters_left == 1)
 	await wave_screen._spin()
+	_check(wave_screen._phase == "muster" and not wave_screen._battle_active)
+	_check(wave_screen._confirm_recruit.disabled and not wave_screen._fight_button.disabled)
+	wave_screen._fight_button.pressed.emit()
 	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
 	_check(RunState.difficulty == 1 and is_equal_approx(wave_screen._battle.enemy_power, 1.4))
 	_check(wave_screen._battle_active)
@@ -745,6 +750,9 @@ func _self_check() -> void:
 		await wave_screen._spin()
 	_check(RunState.musters_left == 0 and wave_screen._phase == "muster")
 	await wave_screen._spin(0)
+	_check(wave_screen._phase == "muster" and not wave_screen._battle_active)
+	_check(wave_screen._redraw_buttons[0].disabled and not wave_screen._fight_button.disabled)
+	wave_screen._fight_button.pressed.emit()
 	_check(wave_screen._phase == "battle" and wave_screen._battle_active)
 	wave_screen._battle_active = false
 	wave_screen._audio.stop_effects()
@@ -756,14 +764,14 @@ func _self_check() -> void:
 	_check(RunState.extra_musters == 1 and RunState.max_musters_per_wave() == 3)
 	_check(RunState.extra_spell_slots == 2 and RunState.max_spell_hand() == 5)
 	_check(RunState.spawn_level_for("guardian") == 3 and RunState.spawn_level_for("archer") == 4, "Казармы рыцарей и стрелков дают разные уровни")
-	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У жрецов и латников свои уровни")
+	_check(RunState.spawn_level_for("healer") == 3 and RunState.spawn_level_for("lancer") == 2, "У шаманов и наездников свои уровни")
 	var roster_levels_ok := true
 	for entry in RunState.army_roster:
 		if int(entry.get("level", 1)) != RunState.spawn_level_for(str(entry["id"])):
 			roster_levels_ok = false
 	_check(roster_levels_ok, "Стартовый отряд получает уровень своей ветки")
 	_check(RunState.muster_discount == 2, "Снабжение сохраняет купленные уровни")
-	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Кузница 2: +16% статов предметов")
+	_check(is_equal_approx(RunState.meta_item_stats, 0.16), "Горнило Хаоса 2: +16% статов предметов")
 	_check(is_equal_approx(RunState.meta_gold_line, 0.5), "Ювелир 2: +50% золота с карты")
 	_check(is_equal_approx(RunState.meta_experience, 0.5), "Наставник 2: +50% опыта")
 	_check(is_equal_approx(RunState.extra_defeat_treasury_ratio, 0.2), "Страховка 2: +20 п.п. к казне")
@@ -790,7 +798,7 @@ func _self_check() -> void:
 	var spawned: UnitInstance = SummonSystem.new().create_allies(["archer"])[0]
 	_check(spawned.level == 4, "Призванные стрелки получают уровень Казармы стрелков")
 	var spawned_lancer: UnitInstance = SummonSystem.new().create_allies(["lancer"])[0]
-	_check(spawned_lancer.level == 2, "Латники получают уровень Казармы латников")
+	_check(spawned_lancer.level == 2, "Орки-наездники получают уровень Волчьего загона")
 	var meta_save: ArmySaveSystem = GameState.meta_save
 	var original_save_path := meta_save.save_path
 	meta_save.save_path = "user://meta_flow_test.json"
@@ -830,7 +838,7 @@ func _editor_self_check() -> void:
 		_check(ordered.size() == units.size())
 		for index in range(1, ordered.size()):
 			_check(float(units[ordered[index - 1]]["hp"]) <= float(units[ordered[index]]["hp"]))
-	_check(UnitArt.ASSET_PACK_02.size() == 20 and UnitArt.ASSET_ORDER.size() == 37, "В палитре должны быть 17 изображений первого набора и все 20 моделей второго")
+	_check(UnitArt.ASSET_PACK_02.size() == 20 and UnitArt.ASSET_ORDER.size() == 38, "В палитре должны быть 18 изображений первого набора и все 20 моделей второго")
 	for art_id in UnitArt.ASSET_ORDER:
 		var atlas := UnitArt.portrait(art_id) as AtlasTexture
 		_check(atlas != null and atlas.atlas != null)
@@ -843,9 +851,9 @@ func _editor_self_check() -> void:
 	var guardian: UnitInstance = _summons.create_allies(["guardian"])[0]
 	var archer: UnitInstance = _summons.create_allies(["archer"])[0]
 	var enemy_archer := UnitInstance.new(UnitData.new("enemy_archer", "enemy"), Vector2.ZERO)
-	_assert_unit_preview(guardian, "soldier", "idle")
-	_assert_unit_preview(archer, "soldier", "attack03")
-	_assert_unit_preview(enemy_archer, "skeleton_archer", "idle")
+	_assert_unit_preview(guardian, "chaos_warrior", "idle")
+	_assert_unit_preview(archer, "chaos_bow", "idle")
+	_assert_unit_preview(enemy_archer, "dawn_enemy_archer", "idle")
 	var portrait := UnitArtButton.new()
 	portrait.section = "allies"
 	portrait.unit_id = "archer"
@@ -855,7 +863,7 @@ func _editor_self_check() -> void:
 	portrait.queue_free()
 	BalanceData.get_data()["allies"]["guardian"]["texture"] = "bruiser"
 	var reskinned: UnitInstance = _summons.create_allies(["guardian"])[0]
-	_check(reskinned.data.texture_id == "bruiser" and UnitAnimation.profile_for(reskinned) == "orc")
+	_check(reskinned.data.texture_id == "bruiser" and UnitAnimation.profile_for(reskinned) == "soldier")
 	BalanceData.reset_to_defaults()
 	var unit_editor := UnitEditor.new()
 	root.add_child(unit_editor)
@@ -863,7 +871,7 @@ func _editor_self_check() -> void:
 	_check(BalanceData.get_data()["allies"].has(unit_id) and BalanceData.get_data()["symbols"].has(unit_id))
 	unit_editor._assign_art("bruiser", "allies", unit_id)
 	var created: UnitInstance = _summons.create_allies([unit_id])[0]
-	_check(created.data.texture_id == "bruiser" and UnitAnimation.profile_for(created) == "orc")
+	_check(created.data.texture_id == "bruiser" and UnitAnimation.profile_for(created) == "soldier")
 	unit_editor._swap_art({"section": "allies", "unit_id": unit_id}, {"section": "allies", "unit_id": "archer"})
 	_check(BalanceData.read_value(["allies", unit_id, "texture"]) == "archer")
 	_check(BalanceData.read_value(["allies", "archer", "texture"]) == "bruiser")
@@ -1239,7 +1247,7 @@ func _magic_self_check() -> void:
 	_check(run_screen._battle_active)
 	_check(is_equal_approx(float(run_screen._battle._spell_modifiers["experience"]), 2.0))
 	var revived_ally: UnitInstance = run_screen._allies[0]
-	_check(revived_ally.data.display_name == "Латник")
+	_check(revived_ally.data.display_name == "Орк-наездник")
 	RunState.spell_hand[1] = {"uid": 2, "id": "revive_1"}
 	EventBus.spells_changed.emit()
 	var cards: Array = run_screen._spell_hand._cards
@@ -1266,7 +1274,7 @@ func _magic_self_check() -> void:
 	_check(is_equal_approx(revived_ally.hp, revived_ally.data.max_hp * 0.4))
 	_check(revived_ally.burn_remaining == 0 and revived_ally.sunder_stacks == 0)
 	_check(run_screen._field._spell_bursts.back().position == revived_ally.position)
-	_check(run_screen._events.back().contains("Латник"))
+	_check(run_screen._events.back().contains("Орк-наездник"))
 	RunState.spell_hand[1] = {"uid": 2, "id": "rage"}
 	EventBus.spells_changed.emit()
 	_check(revived_ally.is_alive() and revived_view.visible)

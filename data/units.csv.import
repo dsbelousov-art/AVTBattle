@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bx5wmxkq55a24"
+
+[deps]
+
+files=["res://data/units.id.translation", "res://data/units.aoe.translation", "res://data/units.aoe.translation", "res://data/units.aoe.translation", "res://data/units.armor.translation", "res://data/units.attacks.translation", "res://data/units.boss.translation", "res://data/units.color.translation", "res://data/units.damage.translation", "res://data/units.enrage.translation", "res://data/units.enrage.translation", "res://data/units.heal.translation", "res://data/units.hp.translation", "res://data/units.name.translation", "res://data/units.range.translation", "res://data/units.role.translation", "res://data/units.short.translation", "res://data/units.speed.translation", "res://data/units.summon.translation", "res://data/units.summon.translation", "res://data/units.summon.translation", "res://data/units.summonable.translation", "res://data/units.target.translation", "res://data/units.texture.translation", "res://data/units.xp.translation"]
+
+source_file="res://data/units.csv"
+dest_files=["res://data/units.id.translation", "res://data/units.aoe.translation", "res://data/units.aoe.translation", "res://data/units.aoe.translation", "res://data/units.armor.translation", "res://data/units.attacks.translation", "res://data/units.boss.translation", "res://data/units.color.translation", "res://data/units.damage.translation", "res://data/units.enrage.translation", "res://data/units.enrage.translation", "res://data/units.heal.translation", "res://data/units.hp.translation", "res://data/units.name.translation", "res://data/units.range.translation", "res://data/units.role.translation", "res://data/units.short.translation", "res://data/units.speed.translation", "res://data/units.summon.translation", "res://data/units.summon.translation", "res://data/units.summon.translation", "res://data/units.summonable.translation", "res://data/units.target.translation", "res://data/units.texture.translation", "res://data/units.xp.translation"]
+
+[params]
+
+compress=true
+delimiter=0

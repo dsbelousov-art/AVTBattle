@@ -46,7 +46,7 @@ func _ready() -> void:
 	place(board,Kit.panel("oak"),0,0,1200,94)
 	place(board,Kit.panel(),7,7,1186,80)
 	place(board,Kit.picture("crest","strongholds"),30,21)
-	place(board,Kit.label("Кузница легенд",30,Kit.TEXT,true),90,15)
+	place(board,Kit.label("Властелин Хаоса",30,Kit.TEXT,true),90,15)
 	place(board,Kit.label("ТРИ ТВЕРДЫНИ     /     МАСТЕРСКАЯ ИНТЕРФЕЙСА",13,Kit.GOLD),92,57)
 	for i in range(3):
 		var btn := Kit.button(SECTIONS[i])
@@ -78,8 +78,8 @@ func show_section(which: int) -> void:
 
 func _overview() -> void:
 	place(content,Kit.panel(),0,0,452,274)
-	title(24,18,"Подкрепления")
-	var names := ["Рыцари","Стрелки","Жрецы","Золото","Заряд"]
+	title(24,18,"Врата Хаоса")
+	var names := ["Орки-воины","Орки-лучники","Шаманы","Золото","Доблесть"]
 	for i in range(5):
 		var x := 22+82*i
 		place(content,Kit.panel("iron"),x,62,80,86)
@@ -192,7 +192,7 @@ func _badges() -> void:
 		var i := 0
 		for key in groups[j]:
 			var u: int = x+18+(i%2)*286 if j<2 else x+18
-			var v: int = y+53+(floori(i/2.0) if j<2 else i)*(52 if j==0 else 45)
+			var v: int = y+53+(floori(i/2.0) if j<2 else i)*(49 if j==0 else 45)
 			var id: String = ["meta_","stat_","rarity_","resource_"][j]+key
 			place(content,Kit.picture("badges",id),u,v)
 			var tag := Kit.label(groups[j][key].name,16)

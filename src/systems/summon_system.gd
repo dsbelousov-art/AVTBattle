@@ -4,7 +4,7 @@ func reinforcement(id: String) -> Dictionary:
 	var data: Dictionary = BalanceData.get_data()["symbols"].get(id, {})
 	match data.get("effect", ""):
 		"unit":
-			return {"units": [id, id], "gold": 0, "damage_bonus": 0.0}
+			return {"units": [id], "gold": 0, "damage_bonus": 0.0}
 		"gold", "charge":
 			var gold := 0
 			var bonus := 0.0

@@ -4,6 +4,10 @@ extends RefCounted
 var allies: Array = []
 var enemies: Array = []
 var units: Array = []
+const TRAIL_LIFE := 3.0
+const TRAIL_RADIUS := 16.0
+const TRAIL_DPS := 8.0
+var fire_trail: Array = []
 var rifts: Array = []
 var elapsed: float = 0.0
 var finished: bool = false
@@ -27,6 +31,7 @@ func setup(spawned_allies: Array, spawned_enemies: Array, ally_damage_bonus: flo
 	enemies = spawned_enemies
 	units = allies + enemies
 	rifts.clear()
+	fire_trail.clear()
 	damage_bonus = ally_damage_bonus
 	enemy_power = summoned_enemy_power
 	elapsed = 0.0
@@ -109,7 +114,7 @@ func cast_spell(data: Dictionary, target: Vector2) -> Dictionary:
 			_rage_remaining = maxf(_rage_remaining, float(data["duration"]))
 			_rage_data = data.duplicate(true)
 		"revive":
-			var candidates: Array = allies.filter(func(unit: UnitInstance) -> bool: return not unit.is_alive())
+			var candidates: Array = allies.filter(func(unit: UnitInstance) -> bool: return unit.can_revive())
 			if candidates.is_empty():
 				return {"success": false, "message": "Нет павших союзников — карта сохранена"}
 			for index in range(mini(int(data["count"]), candidates.size())):
@@ -154,6 +159,12 @@ func cast_spell(data: Dictionary, target: Vector2) -> Dictionary:
 					count += 1
 		"fire_wall", "wall", "gravity", "poison", "dome", "ice":
 			_add_zone(data, target)
+		"necromancer":
+			var ghost := _spawn_summon("wraith", target)
+			ghost.raise_interval = float(data.interval) - _extra_ranks(data) * float(data.interval_reduction)
+			ghost.data.heal_per_second = float(data.heal)
+			ghost.data.attacks_per_second = 1.0
+			_raise_skeletons(ghost, 3)
 		"meteor":
 			var delayed := data.duplicate(true)
 			delayed["position"] = target
@@ -182,6 +193,8 @@ func step(delta: float) -> void:
 	if finished:
 		return
 	elapsed += delta
+	if not fire_trail.is_empty():
+		_tick_fire(delta)
 	_process_spell_effects(delta)
 	if finished:
 		return
@@ -193,6 +206,7 @@ func step(delta: float) -> void:
 		if unit.is_alive():
 			unit.cooldown = maxf(0.0, unit.cooldown - delta)
 			unit.special_cooldown = maxf(0.0, unit.special_cooldown - delta)
+			unit.rise_remaining = maxf(0.0, unit.rise_remaining - delta)
 			unit.stun_remaining = maxf(0.0, unit.stun_remaining - delta)
 			unit.invulnerable_remaining = maxf(0.0, unit.invulnerable_remaining - delta)
 			unit.taunt_remaining = maxf(0.0, unit.taunt_remaining - delta)
@@ -214,10 +228,10 @@ func step(delta: float) -> void:
 			if unit.revive_remaining <= 0.0 and not _alive(allies).is_empty():
 				_revive(unit)
 	for unit in units.duplicate():
-		if unit.is_alive() and unit.stun_remaining <= 0.0:
+		if unit.is_alive() and unit.stun_remaining <= 0.0 and unit.rise_remaining <= 0.0:
 			_process_special(unit)
 	for unit in units.duplicate():
-		if not unit.is_alive() or unit.stun_remaining > 0.0:
+		if not unit.is_alive() or unit.stun_remaining > 0.0 or unit.rise_remaining > 0.0:
 			continue
 		var targets := _alive(enemies if unit.side == "ally" else allies)
 		if targets.is_empty():
@@ -225,6 +239,14 @@ func step(delta: float) -> void:
 		var target := _select_target(unit, targets)
 		if target == null:
 			continue
+		if unit.summon_kind == "wraith":
+			_raise_skeletons(unit, 1)
+			_try_heal(unit)
+			continue
+		if unit.data.id == "priest_light":
+			var demon_in_range: bool = target.summon_kind == "abyss_demon" and unit.position.distance_to(target.position) <= unit.data.attack_range
+			if unit.cooldown > 0.0 or (not demon_in_range and _priest_heal(unit)):
+				continue
 		unit.face_point(target.position)
 		if _try_heal(unit):
 			continue
@@ -234,7 +256,10 @@ func step(delta: float) -> void:
 			_try_attack(unit, target)
 		else:
 			var travel: float = minf(distance - unit.data.attack_range, _movement_rate(unit) * delta)
+			var previous: Vector2 = unit.position
 			_move_unit(unit, target.position, travel)
+			if unit.summon_kind == "abyss_demon" and previous != unit.position:
+				fire_trail.append({"start":previous, "end":unit.position, "life":TRAIL_LIFE, "source":unit.uid})
 			unit.moving_remaining = 0.2
 	_separate_units()
 	for ally in _alive(allies):
@@ -343,14 +368,82 @@ func _process_ally_special(unit: UnitInstance) -> void:
 			if unit.position.distance_to(ally.position) <= float(data["radius"]):
 				ally.hp = minf(ally.data.max_hp, ally.hp + unit.data.heal_per_second * float(data["heal_multiplier"]))
 				ally.haste_remaining = maxf(ally.haste_remaining, float(data["haste_duration"]))
-				targets.append(ally)
+				targets.append(ally.uid)
 		_set_special_cooldown(unit, "healing_ring", float(data["interval"]))
-		_log("heal", "Кольцо восстановления: целей — %d" % targets.size(), unit.uid)
+		_log("heal", "Кольцо восстановления: целей — %d" % targets.size(), unit.uid, 0, targets)
+
+func _tick_fire(delta: float) -> void:
+	# Several segments under one foot still count as one fire.
+	for target in _alive(enemies):
+		var exposure := 0.0
+		var owner := 0
+		for segment in fire_trail:
+			var contact := Geometry2D.get_closest_point_to_segment(target.position, segment.start, segment.end)
+			if contact.distance_squared_to(target.position) <= TRAIL_RADIUS * TRAIL_RADIUS and segment.life > exposure:
+				exposure = minf(segment.life, delta)
+				owner = segment.source
+				if exposure >= delta:
+					break
+		if exposure > 0.0:
+			_apply_damage(target, TRAIL_DPS * exposure, owner)
+	for segment in fire_trail:
+		segment.life -= delta
+	fire_trail = fire_trail.filter(func(segment): return segment.life > 0.000001)
+
+func _extra_ranks(spell: Dictionary) -> int:
+	return maxi(0, int(Services.run_state().spell_upgrades.get(spell.upgrade, 0)) - 1)
+
+func _spawn_summon(kind: String, point: Vector2) -> UnitInstance:
+	var actor := UnitInstance.summoned(kind, point)
+	_push_out_of_walls(actor)
+	allies.append(actor)
+	units.append(actor)
+	return actor
+
+func _raise_skeletons(unit: UnitInstance, limit: int) -> void:
+	if unit.special_cooldown > 0.0:
+		return
+	var bodies := units.filter(func(actor: UnitInstance) -> bool:
+		return actor.can_revive() and not actor.data.is_boss and actor.revive_remaining <= 0.0
+	)
+	for index in mini(limit, bodies.size()):
+		var body: UnitInstance = bodies.pop_at(Services.rng().index(bodies.size()))
+		body.body_used = true
+		unit.face_point(body.position)
+		var skeleton := _spawn_summon("raised_bow" if body.data.attack_range >= 120.0 else "raised_guard", body.position)
+		skeleton.summoner_uid = unit.uid
+		var title := skeleton.data.display_name
+		skeleton.set_progress(body.level, 0.0, INF)
+		skeleton.data.display_name = title
+		unit.summons_made += 1
+		unit.special_cooldown = unit.raise_interval
+		_log("summon", "Некромант поднимает скелета", unit.uid)
+
+func _priest_heal(unit: UnitInstance) -> bool:
+	var patient: UnitInstance
+	for other in _alive(enemies):
+		if other == unit or other.health_ratio() >= 1.0 or unit.position.distance_to(other.position) > unit.data.attack_range:
+			continue
+		if patient == null or other.health_ratio() < patient.health_ratio():
+			patient = other
+	if patient == null:
+		return false
+	unit.face_point(patient.position)
+	unit.cooldown = 1.0 / _attack_rate(unit)
+	unit.heals_made += 1
+	var amount := minf(unit.data.damage, patient.data.max_hp - patient.hp)
+	patient.hp += amount
+	_log("heal", "Жрец Рассвета лечит: +%.1f HP" % amount, unit.uid, patient.uid)
+	return true
 
 func _try_heal(unit: UnitInstance) -> bool:
 	if unit.side != "ally" or unit.data.heal_per_second <= 0.0 or unit.cooldown > 0.0:
 		return false
-	var candidates := _alive(allies).filter(func(ally: UnitInstance) -> bool: return ally.health_ratio() < 1.0)
+	var candidates := _alive(allies).filter(func(ally: UnitInstance) -> bool:
+		if unit.summon_kind == "wraith" and (ally.summoner_uid != unit.uid or unit.position.distance_to(ally.position) > unit.data.attack_range):
+			return false
+		return ally.health_ratio() < 1.0
+	)
 	if candidates.is_empty():
 		return false
 	candidates.sort_custom(func(first: UnitInstance, second: UnitInstance) -> bool: return first.health_ratio() < second.health_ratio())
@@ -362,7 +455,7 @@ func _try_heal(unit: UnitInstance) -> bool:
 	for index in range(mini(target_count, candidates.size())):
 		var target: UnitInstance = candidates[index]
 		target.hp = minf(target.data.max_hp, target.hp + amount)
-		_log("heal", "Жрец лечит: +%d HP" % int(amount), unit.uid, target.uid)
+		_log("heal", "%s лечит: +%d HP" % [unit.data.display_name, int(amount)], unit.uid, target.uid)
 		if unit.has_special("cleanse"):
 			_cleanse(target)
 		if unit.has_special("echo") and unit.heals_made % int(_special_data("echo")["every"]) == 0:
@@ -376,6 +469,8 @@ func _try_attack(unit: UnitInstance, target: UnitInstance) -> void:
 	unit.cooldown = 1.0 / _attack_rate(unit)
 	unit.attacks_made += 1
 	var amount := unit.data.damage * (1.0 + damage_bonus if unit.side == "ally" else 1.0)
+	if unit.data.id == "priest_light" and target.summon_kind == "abyss_demon":
+		amount *= 3.0
 	if unit.side == "ally":
 		if _rage_remaining > 0.0:
 			amount *= float(_rage_data.get("damage", 1.0))
@@ -466,7 +561,7 @@ func _apply_damage(target: UnitInstance, amount: float, source_uid: int = 0, dir
 	if not target.is_alive() or target.invulnerable_remaining > 0.0:
 		return 0.0
 	if direct_attack and target.data.id == "guardian" and str(target.equipment.get("offhand", {}).get("type_id", "")) == "shield" and Services.rng().randf() < 0.2:
-		_log("block", "Рыцарь блокирует атаку", source_uid, target.uid)
+		_log("block", "%s блокирует атаку" % target.data.display_name, source_uid, target.uid)
 		return 0.0
 	var modified := amount
 	if target.side == "enemy":
@@ -517,12 +612,16 @@ func _handle_death(target: UnitInstance, source_uid: int) -> void:
 	if target.side == "enemy":
 		_grant_experience(float(target.data.raw.get("xp_reward", 0.0)))
 		return
+	if not target.summon_kind.is_empty():
+		return
 	if target.has_special("last_prayer"):
 		var prayer := _special_data("last_prayer")
+		var recipients := []
 		for ally in _alive(allies):
+			recipients.append(ally.uid)
 			ally.hp = minf(ally.data.max_hp, ally.hp + ally.data.max_hp * float(prayer["heal_ratio"]))
 			ally.shield_hp += ally.data.max_hp * float(prayer["shield_ratio"])
-		_log("heal", "Последняя молитва %s" % target.data.display_name, target.uid)
+		_log("heal", "Последняя молитва %s" % target.data.display_name, target.uid, 0, recipients)
 	if target.has_special("death_charge"):
 		var charge := _special_data("death_charge")
 		for enemy in _alive(enemies):
@@ -599,11 +698,15 @@ func _grant_experience(amount: float) -> void:
 	var decay := float(BalanceData.get_data()["progression"].get("xp_run_decay", 1.0))
 	var scaled_amount := amount * pow(decay, run_number - 1) * float(_spell_modifiers.get("experience", 1.0))
 	for ally in _alive(allies):
+		if not ally.summon_kind.is_empty():
+			continue
 		var levels: int = ally.gain_experience(scaled_amount)
 		if levels > 0:
 			_log("level_up", "%s: уровень %d — характеристики выросли, HP восстановлено" % [ally.data.display_name, ally.level], ally.uid)
 
 func _hold_backline(unit: UnitInstance) -> void:
+	if unit.summon_kind == "wraith" or unit.rise_remaining > 0.0:
+		return
 	if unit.side != "ally" or unit.data.id not in ["archer", "healer"]:
 		return
 	var frontline: UnitInstance = null
@@ -622,6 +725,10 @@ func _select_target(unit: UnitInstance, targets: Array) -> UnitInstance:
 			if taunter != null and taunter.is_alive() and targets.has(taunter):
 				return taunter
 		targets = _visible_targets(targets)
+		if unit.data.id == "priest_light":
+			var demons := targets.filter(func(actor): return actor.summon_kind == "abyss_demon" and unit.position.distance_to(actor.position) <= unit.data.attack_range)
+			if not demons.is_empty():
+				targets = demons
 	if targets.is_empty():
 		return null
 	if unit.side == "ally" and _battle_staff_type(unit) == "fire_staff":
@@ -774,7 +881,14 @@ func _process_spell_effects(delta: float) -> void:
 		if float(spell["remaining"]) > 0.0:
 			continue
 		_area_damage(spell["position"], float(spell["radius"]), float(spell["damage"]))
-		_zones.append({"kind": "fire", "position": spell["position"], "radius": float(spell["radius"]), "remaining": float(spell["fire_duration"]), "duration": float(spell["fire_duration"]), "dps": float(spell["fire_dps"])})
+		if spell.get("summon_kind") == "abyss_demon":
+			var demon := _spawn_summon("abyss_demon", spell.position)
+			var ranks := _extra_ranks(spell)
+			demon.data.max_hp += ranks * float(spell.hp_per_level)
+			demon.hp = demon.data.max_hp
+			demon.data.damage += ranks * float(spell.damage_per_level)
+		else:
+			_zones.append({"kind": "fire", "position": spell["position"], "radius": float(spell["radius"]), "remaining": float(spell["fire_duration"]), "duration": float(spell["fire_duration"]), "dps": float(spell["fire_dps"])})
 		_spell_log("meteor_hit", "Метеорит достиг поля", spell["position"], float(spell["radius"]))
 		_delayed_spells.remove_at(index)
 	for index in range(_zones.size() - 1, -1, -1):
@@ -934,9 +1048,11 @@ func _check_end() -> void:
 		reason = "Армия уничтожена, призывы закончились"
 		_log("defeat", reason)
 
-func _log(kind: String, text: String, source_uid: int = 0, target_uid: int = 0) -> void:
+func _log(kind: String, text: String, source_uid: int = 0, target_uid: int = 0, heal_targets: Array = []) -> void:
 	if not record_events:
 		return
 	var event := {"kind": kind, "text": text, "time": elapsed, "source": source_uid, "target": target_uid}
+	if not heal_targets.is_empty():
+		event["heal_targets"] = heal_targets
 	_pending_events.append(event)
 	_full_log.append(event)

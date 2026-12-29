@@ -14,7 +14,7 @@ func _ready() -> void:
 	add_child(content)
 	_count = UITheme.label("", 18, UITheme.GOLD)
 	content.add_child(_count)
-	var hint := UITheme.label("Выберите символ, чтобы удалить его. Каждая копия даёт один выбор за волну.", 13, UITheme.MUTED)
+	var hint := UITheme.label("Выберите символ, чтобы удалить его. Чем больше копий, тем чаще выпадает символ.", 13, UITheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
 	_grid = GridContainer.new()
@@ -51,7 +51,7 @@ func refresh() -> void:
 	for symbol_id in counts:
 		var symbol := RibbonSymbol.new(symbol_id)
 		parts.append("%s ×%d" % [symbol.display_name, counts[symbol_id]])
-	_stats.text = "Запас:  " + "  •  ".join(parts)
+	_stats.text = "Лента:  " + "  •  ".join(parts)
 
 func _select(index: int) -> void:
 	selected_index = index
