@@ -55,7 +55,7 @@ func load_army() -> Array:
 				"hp": maxf(0.01, float(entry.get("hp", 1.0))),
 				"level": maxi(1, int(entry.get("level", 1))),
 				"experience": maxf(0.0, float(entry.get("experience", 0.0))),
-				"equipment": _valid_equipment(entry.get("equipment", {}))
+				"equipment": _valid_equipment(entry.get("equipment", {}), entry["id"])
 			})
 	return army
 
@@ -229,7 +229,7 @@ func _write_data(data: Dictionary) -> bool:
 	file.store_string(JSON.stringify(data))
 	return true
 
-func _valid_equipment(source: Variant) -> Dictionary:
+func _valid_equipment(source: Variant, _unit_id: String) -> Dictionary:
 	var result: Dictionary = {}
 	if not source is Dictionary:
 		return result
