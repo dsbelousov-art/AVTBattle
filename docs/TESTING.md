@@ -24,6 +24,7 @@ godot --headless --path . --quit-after 5
 ```sh
 godot --headless --path . --script tools/balance_sim.gd -- --self-check-only
 godot --headless --path . --script tools/chaos_check.gd
+godot --headless --path . --script tools/chaos_events_check.gd
 godot --headless --path . --script tools/summon_cards_check.gd
 godot --headless --path . --script tools/strongholds_check.gd
 godot --headless --path . --fixed-fps 60 --script tools/attack_speed_check.gd
@@ -36,6 +37,7 @@ godot --headless --path . --fixed-fps 20 --script tools/strongholds/horde/previe
 |---|---|---|
 | [balance_sim](../tools/balance_sim.gd) | Игровые правила, экраны, предметы и метапрогрессия | Все проверки завершены |
 | [chaos_check](../tools/chaos_check.gd) | Шкала ХАОСа, одна проверка за действие, расход и частота событий | `Chaos checks: 0 failures` |
+| [chaos_events_check](../tools/chaos_events_check.gd) | Выбор, применимость, откат, повтор и расход на тестовых событиях | `Chaos events: 0 failures` |
 | [summon_cards_check](../tools/summon_cards_check.gd) | Открытие карт, покупку, выбор точки, тела павших, состав сохранённой армии | `Summon cards OK` |
 | [strongholds_check](../tools/strongholds_check.gd) | Атласы, карточки и границы элементов галереи | Ошибок 0 |
 | [attack_speed_check](../tools/attack_speed_check.gd) | Длительность действия при изменении скорости | `Timed animation checks passed` |

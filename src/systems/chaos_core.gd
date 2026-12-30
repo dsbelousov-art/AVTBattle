@@ -74,7 +74,7 @@ func _gain(source: String, detail: Variant) -> int:
 ## One action, including all simultaneous sources. Battle time is measured from phase start.
 ## Returns the pre-cost snapshot, or an empty dictionary for invalid input.
 func resolve(action: Dictionary, roll: Callable, choose_scale: Callable,
-		bonus: int = 0, seconds: float = 0.0) -> Dictionary:
+		bonus: int = 0, seconds: float = 0.0, prepare_event: Callable = Callable()) -> Dictionary:
 	var gain := bonus
 	var coefficient := 0.0
 	for source in action:
@@ -87,8 +87,6 @@ func resolve(action: Dictionary, roll: Callable, choose_scale: Callable,
 	value = clampi(value + gain, 0, 100)
 	var chance := clampf(base_chance() * coefficient * _multiplier, 0.0, 1.0)
 	if _quiet_actions > 0 or seconds < _quiet_until:
-		if not action.is_empty():
-			_quiet_actions = maxi(0, _quiet_actions - 1)
 		chance = 0.0
 	var result := {"value": value, "rune": rune(), "chance": chance, "scale": 0}
 	if value == 100:
@@ -101,6 +99,14 @@ func resolve(action: Dictionary, roll: Callable, choose_scale: Callable,
 			return {}
 		result.scale = scale
 	if result.scale > 0:
+		if not prepare_event.is_null():
+			var event: Variant = prepare_event.call(result.scale)
+			if event is not Dictionary or event.is_empty():
+				value = previous
+				return {}
+			result.event = event
 		value = maxi(0, value - int(rules.costs[result.scale - 1]))
 		_after_event(seconds)
+	elif _quiet_actions > 0 and not action.is_empty():
+		_quiet_actions -= 1
 	return result

@@ -7,7 +7,7 @@ var rolls := 0
 
 func _initialize() -> void:
 	for test in [_example, _absolute, _preparation, _battle, _curve, _sources,
-			_coefficients, _wave, _replay, _invalid_input]:
+			_coefficients, _wave, _replay, _invalid_input, _missing_event]:
 		rolls = 0
 		if test.call() != true:
 			_check(false, "Сценарий прерван")
@@ -151,4 +151,16 @@ func _invalid_input() -> bool:
 	_check(core.value == 90 and rolls == 0, "Некорректный источник отклонён до начисления")
 	_check(core.resolve({"reroll": true}, _roll, func(_v): return 7).is_empty(), "Нет такого масштаба")
 	_check(core.value == 90, "Нет списания при ошибке выбора")
+	return true
+
+func _missing_event() -> bool:
+	var core := Core.new(92)
+	core.resolve({"spin": true}, _roll, _first)
+	var reject := func(_scale): return {}
+	var failed := core.resolve({"spin": true}, _roll, _first, 10, 0.0, reject)
+	_check(failed.is_empty() and core.value == 90, "Нет абсолютного события, откат прироста и расхода")
+	var quiet := core.resolve({"spin": true}, _roll, _first)
+	_check(quiet.chance == 0 and rolls == 1, "Ошибка сохраняет затишье")
+	var normal := core.resolve({"reroll": true}, func(): return 0.0, _first, 0, 0.0, reject)
+	_check(normal.is_empty() and core.value == 90, "Нет обычного события, оплата отменена")
 	return true
