@@ -91,6 +91,36 @@
 		],
 		"waves": 15.0
 	},
+	"chaos": {
+		"thresholds": [0, 20, 40, 60, 80, 100],
+		"costs": [2, 5, 10, 15, 25, 40],
+		"wave_decay": 5,
+		"gain": {
+			"spin": 0,
+			"reroll": 2,
+			"summon": [0, 0, 2, 5, 10, 15],
+			"spell": {"weak": 3, "medium": 6, "strong": 10, "exceptional": [15, 20]},
+			"battle_tick": 0,
+			"chest": 0
+		},
+		"coefficients": {
+			"spin": 1.0,
+			"reroll": 1.0,
+			"summon": 1.0,
+			"spell": 1.0,
+			"battle_tick": 1.0,
+			"chest": 1.0
+		},
+		"chance_percent": [
+			[0, 0], [10, 0.5], [20, 2], [30, 4], [40, 7], [50, 11],
+			[60, 16], [70, 22], [80, 30], [90, 40], [99, 55], [100, 100]
+		],
+		"preparation_quiet_actions": 1,
+		"preparation_suppression": 0.8,
+		"battle_tick_seconds": 5,
+		"battle_quiet_seconds": 5,
+		"battle_suppression": 0.3
+	},
 	"enemies": {
 		"armored": {
 			"armor": 0.2,
